@@ -1,3 +1,25 @@
+#' Find URL for the Excel data file
+#' 
+#' @description
+#' Searches the webpage to find the location of the Excel spreadsheet
+#' containing the UEC Daily SitRep data.
+#' 
+#' @details
+#' For each reporting period, there is an Excel spreadsheet containing daily
+#' figures. The filename of the Excel spreadsheet is not always the same, and
+#' from a particular year the filename has a different format, however the
+#' file name always contains the string "UEC-Daily-SitRep" and is in .xlsx
+#' format, so we search the page for a hyperlink matching this format. There
+#' is no guarantee that this will continue to remain consistent going into the
+#' future.
+#' 
+#' @param year_end The end year for a data reporting period. For example,
+#'   the 2022-23 period has a `year_end` value of 2023. A vector of year end
+#'   values can be provided, and each of those pages will be searched to find
+#'   the Excel data file for that year.
+#' @return The URL for the Excel data sheet containing UEC Daily SitRep data
+#'   for the reporting period.
+#' @export
 get_download_url <- function(year_end) {
   get_site_url(year_end = year_end) |>
     rvest::read_html() |>
