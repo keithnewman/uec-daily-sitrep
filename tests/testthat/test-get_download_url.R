@@ -1,3 +1,15 @@
+test_that("get_download_url() finds the Excel data file", {
+  skip_if_offline(host = "www.england.nhs.uk")
+  expect_identical(
+    get_download_url(2022),
+    c(href = "https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2022/04/UEC-Daily-SitRep-Web-File-Timeseries.xlsx")
+  )
+  expect_identical(
+    get_download_url(2025),
+    c(href = "https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2025/04/Web-File-Timeseries-UEC-Daily-SitRep.xlsx")
+  )
+})
+
 test_that("get_site_url() returns correct URL for atomic year input", {
   expect_identical(
     get_site_url(2020),
