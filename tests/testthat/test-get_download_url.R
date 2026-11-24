@@ -2,11 +2,11 @@ test_that("get_download_url() finds the Excel data file", {
   skip_if_offline(host = "www.england.nhs.uk")
   expect_identical(
     get_download_url(2022),
-    c(href = "https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2022/04/UEC-Daily-SitRep-Web-File-Timeseries.xlsx")
+    c(href = "https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2022/04/UEC-Daily-SitRep-Web-File-Timeseries.xlsx") #nolint: line_length_linter
   )
   expect_identical(
     get_download_url(2025),
-    c(href = "https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2025/04/Web-File-Timeseries-UEC-Daily-SitRep.xlsx")
+    c(href = "https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2025/04/Web-File-Timeseries-UEC-Daily-SitRep.xlsx") #nolint: line_length_linter
   )
 })
 
