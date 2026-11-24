@@ -1,3 +1,5 @@
+^renv$
+^renv\.lock$
 ^uec-daily-sitrep\.Rproj$
 ^\.Rproj\.user$
 ^LICENSE\.md$
