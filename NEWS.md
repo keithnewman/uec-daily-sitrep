@@ -1,4 +1,4 @@
-# uec.daily.sitrep (development version)
+# uec.daily.sitrep v0.0.0.9000
 
 * Create new initial package structure.
 * Pull helper functions from my previous NHS Flu dashboard.
