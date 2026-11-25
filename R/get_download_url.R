@@ -17,17 +17,32 @@
 #'   the 2022-23 period has a `year_end` value of 2023. A vector of year end
 #'   values can be provided, and each of those pages will be searched to find
 #'   the Excel data file for that year.
-#' @return The URL for the Excel data sheet containing UEC Daily SitRep data
-#'   for the reporting period.
+#' @return A character vector of URLs for the Excel data sheets containing UEC
+#'   Daily SitRep data, with one element per `year_end`. If the webpage or the
+#'   Excel file does not (yet) exist for a year, that element is `NA` and a
+#'   warning is raised for that year.
 #' @export
 get_download_url <- function(year_end) {
-  # TODO: Sometimes data won't exist for a year yet. For any year where this
-  # webpage doesn't yet exist, or the excel file doesn't yet exist, we should
-  # gracefully drop that year from the result (or return NA) and provide a
-  # cli::cli_warn() for that year.
-  get_site_url(year_end = year_end) |>
-    rvest::read_html() |>
-    find_xlsx_links()
+  purrr::map_chr(year_end, get_one_download_url)
+}
+
+get_one_download_url <- function(year_end) {
+  url <- get_site_url(year_end = year_end)
+  page <- tryCatch(rvest::read_html(url), error = function(e) NULL)
+  if (is.null(page)) {
+    cli::cli_warn(
+      "No SitRep page found for {.var year_end} {.val {year_end}} at {.url {url}}."
+    )
+    return(NA_character_)
+  }
+  links <- find_xlsx_links(page)
+  if (length(links) == 0L) {
+    cli::cli_warn(
+      "No Excel file found for {.var year_end} {.val {year_end}} at {.url {url}}."
+    )
+    return(NA_character_)
+  }
+  links[[1L]]
 }
 
 # Pure parsing step, separated from the web request so it can be tested

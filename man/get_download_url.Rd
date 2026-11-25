@@ -13,8 +13,10 @@ values can be provided, and each of those pages will be searched to find
 the Excel data file for that year.}
 }
 \value{
-The URL for the Excel data sheet containing UEC Daily SitRep data
-for the reporting period.
+A character vector of URLs for the Excel data sheets containing UEC
+Daily SitRep data, with one element per \code{year_end}. If the webpage or the
+Excel file does not (yet) exist for a year, that element is \code{NA} and a
+warning is raised for that year.
 }
 \description{
 Searches the webpage to find the location of the Excel spreadsheet

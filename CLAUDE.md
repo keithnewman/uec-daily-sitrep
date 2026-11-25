@@ -62,6 +62,6 @@ This was checked against the 2024-25 and 2025-26 files in `inst/extdata/`; earli
 ## Conventions
 
 - Long URLs stay on one line with `#nolint: line_length_linter`.
-- Errors and warnings use `cli::cli_abort()` / `cli::cli_warn()` with `{.var ...}` markup.
+- Errors and warnings use `cli::cli_abort()` / `cli::cli_warn()`. Pick cli inline markup by meaning: `{.var}` for argument or variable names, `{.val}` for values, `{.fn}` for functions, `{.file}` / `{.path}` for files, `{.url}` for URLs, `{.pkg}` for packages, `{.code}` for code. See <https://cli.r-lib.org/reference/inline-markup.html> for the full list.
 - CI (`.github/workflows/R-CMD-check.yaml`) runs R CMD check on macOS, Windows and Ubuntu, across R devel/release/oldrel-1.
 - Add a `NEWS.md` entry for user-visible changes.
