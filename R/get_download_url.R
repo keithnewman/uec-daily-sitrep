@@ -59,6 +59,6 @@ get_site_url <- function(year_end) {
   sprintf(
     "https://www.england.nhs.uk/statistics/statistical-work-areas/uec-sitrep/urgent-and-emergency-care-daily-situation-reports-%d-%d/",  #nolint: line_length_linter
     year_end - 1L,
-    year_end - 2000L
+    year_end %% 100L
   )
 }
