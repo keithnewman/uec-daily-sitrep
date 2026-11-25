@@ -1,8 +1,8 @@
-requireNamespace("targets", quietly = TRUE)
 library(targets)
-# TODO (module 5): replace tar_source() with tar_option_set(packages = ...) and
-# run via an installed copy of this script. An installed package has no R/ dir.
-targets::tar_source(system.file("R", package = "uec.daily.sitrep"))
+# Pipeline steps are exported functions of the package, so the package must be
+# installed (or loaded) before the pipeline runs. tar_source() cannot be used here:
+# an installed package has no R/ directory, so system.file("R", ...) is "".
+tar_option_set(packages = "uec.daily.sitrep")
 
 list(
   tar_target(years, 2022:get_year_end(Sys.Date())),
