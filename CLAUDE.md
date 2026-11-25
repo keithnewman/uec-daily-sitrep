@@ -33,7 +33,7 @@ From a shell, `Rscript -e 'devtools::test()'` works the same way. Roxygen uses m
 
 This was checked against the 2024-25 and 2025-26 files in `inst/extdata/`; earlier seasons are not yet checked.
 
-- There are 15 sheets per workbook. Rows 1–10 are metadata ("Period:", "Published:" and so on). Row 14 holds the Region / Code / Name headers. Two England aggregate rows come first, then trusts, then footnotes.
+- There are 15 sheets per workbook. (Row numbers below count from the first non-blank row, as `readxl` does by default. The sheet's first Excel row is blank, so add 1 for the Excel row numbers that the bronze `row` column uses.)  Rows 1–10 are metadata ("Period:", "Published:" and so on). Row 14 holds the Region / Code / Name headers. Two England aggregate rows come first, then trusts, then footnotes.
 - Dates are Excel serial numbers. Single-metric sheets (A&E Closures/Diverts) have one column per day. The other sheets have repeating 2–3 column blocks per day: the date is in row 13 above the first column only, and the metric label is in row 14.
 - **The row 11 variable codes are wrong on several sheets** (e.g. the Flu and RSV sheets say `Beds_Closed_Noro`). Derive metric names from sheet name + row 14 label instead.
 - The footnotes describe trust mergers and data-quality incidents. Trust codes and names change between seasons.
