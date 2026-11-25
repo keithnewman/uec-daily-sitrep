@@ -1,2 +1,5 @@
 .Rproj.user
 ROADMAP.md
+inst/dashboard/node_modules/
+inst/dashboard/dist/
+inst/dashboard/public/data/

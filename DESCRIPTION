@@ -8,13 +8,18 @@ Description: Perform data pre-processing view a HTML dashboard for data in
 License: GPL (>= 3)
 Imports: 
     cli,
+    dplyr,
     lubridate,
+    nanoparquet,
+    pointblank,
     purrr,
+    readxl,
     rvest,
-    stringr
-Suggests: 
-    curl,
+    stringr,
     targets,
+    tidyr
+Suggests:
+    curl,
     xml2,
     testthat (>= 3.0.0)
 Config/roxygen2/version: 8.1.1
