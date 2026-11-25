@@ -1,0 +1,67 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+`uec.daily.sitrep` is an R package with three intended parts:
+
+1. **Acquisition:** download each winter season's NHS England UEC Daily SitRep Excel workbook (2021-22 onwards).
+2. **Processing:** a `targets` pipeline with bronze → silver → gold (medallion) layers, validated with `pointblank`. It exports gold tables as Parquet, and runs on a schedule in GitHub Actions.
+3. **Dashboard:** a fully client-side React dashboard in `inst/dashboard/`, deployed to GitHub Pages together with the Parquet files.
+
+The point of the project is to show what can be done with only free, open-source tools and static hosting. Do not introduce anything that needs a server, a database, a paid service or user accounts. The data is public, under the Open Government Licence; no auth is needed.
+
+Current state: only `get_year_end()` and `get_download_url()` exist. `ROADMAP.md` holds the module-by-module plan and the observed workbook layout. Read it before starting pipeline or dashboard work, and update it when a module's design changes.
+
+## Commands
+
+The project uses renv. `.Rprofile` sources `renv/activate.R`, so on first use run `renv::restore()`. `renv/settings.json` has `snapshot.type: explicit`, so a new dependency must go in `DESCRIPTION` before `renv::snapshot()` will record it. CI restores from `renv.lock`, so anything missing there fails in Actions.
+
+```r
+devtools::load_all()                      # load the package for interactive work
+devtools::test()                          # run all tests
+devtools::test(filter = "get_year_end")   # run one test file (filter matches file name)
+devtools::document()                      # regenerate man/ and NAMESPACE from roxygen
+devtools::check()                         # full R CMD check (what CI runs)
+lintr::lint_package()                     # lint (.lintr: line length 100)
+```
+
+From a shell, `Rscript -e 'devtools::test()'` works the same way. Roxygen uses markdown. Edit the `#'` comments, never `NAMESPACE` or `man/` directly.
+
+## Source workbook layout (drives all parsing)
+
+This was checked against the 2024-25 and 2025-26 files in `inst/extdata/`; earlier seasons are not yet checked.
+
+- There are 15 sheets per workbook. Rows 1–10 are metadata ("Period:", "Published:" and so on). Row 14 holds the Region / Code / Name headers. Two England aggregate rows come first, then trusts, then footnotes.
+- Dates are Excel serial numbers. Single-metric sheets (A&E Closures/Diverts) have one column per day. The other sheets have repeating 2–3 column blocks per day: the date is in row 13 above the first column only, and the metric label is in row 14.
+- **The row 11 variable codes are wrong on several sheets** (e.g. the Flu and RSV sheets say `Beds_Closed_Noro`). Derive metric names from sheet name + row 14 label instead.
+- The footnotes describe trust mergers and data-quality incidents. Trust codes and names change between seasons.
+- A season's workbook starts in late November (e.g. 24 Nov 2025), before the 1 December boundary used by `get_year_end()`. Assign the season from the source file, not from the observation date.
+- Each sample workbook is about 2.5 MB. Use them as offline test fixtures rather than adding more.
+
+## Architecture
+
+- `get_year_end()`: season logic. A season runs 1 Dec – 30 Nov and is identified by the year it ends (`2025-26` → `2026`). Everything is keyed by `year_end`.
+- `get_site_url()` (internal) turns `year_end` into the NHS statistics page address. `get_download_url()` scrapes that page with rvest for links matching `UEC-Daily-SitRep.*\.xlsx$`. NHS file names vary between years; that regex is the fragile point.
+- `R/download_sitrep_files.R` is a stub. `inst/_targets.R` currently uses `tar_source(system.file("R", ...))`, which won't work: an installed package has no `R/` directory. The planned fix is to make pipeline steps exported package functions, load them via `tar_option_set(packages = "uec.daily.sitrep")`, and run with `tar_make(script = system.file("_targets.R", package = ...))`.
+- Keep pipeline logic in package functions under `R/`, so it is unit-testable. `_targets.R` should only wire targets together.
+
+## Dashboard and deployment constraints
+
+- GitHub Pages cannot fetch Actions artifacts at runtime, and release assets lack CORS headers. The Parquet files must be copied into the dashboard build and deployed with it in the Pages artifact.
+- The dashboard source lives inside the R package (`inst/dashboard/`). Its `node_modules/`, `dist/` and generated data must be listed in `.Rbuildignore` (and `.gitignore`), or `R CMD check` breaks.
+- **WCAG 2.2 AA compliance is a requirement for all dashboard work.** Every chart needs a text summary and a table alternative, and must not rely on colour alone. Use native or accessible headless form controls, with targets of at least 24×24 px. Announce filter results in a live region. The layout must reflow at 320 px. See the accessibility section of `ROADMAP.md` for the full list, and check new UI against it.
+- The planned stack is Vite + React + TypeScript, with hyparquet for reading Parquet; see `ROADMAP.md` module 6. The user is new to React, so explain React-specific patterns when introducing them.
+
+## Testing notes
+
+- testthat edition 3. `test-get_download_url.R` makes no requests to the NHS website, to keep load on it down. `rvest::read_html` is mocked to return saved copies of the NHS pages in `tests/testthat/fixtures/` (2021-22 and 2024-25). If the NHS page layout or file names change, these tests will not notice. Re-download the fixtures by hand (a couple of requests, not on every run).
+- Internal functions such as `get_site_url()` are tested directly; testthat loads the package namespace.
+
+## Conventions
+
+- Long URLs stay on one line with `#nolint: line_length_linter`.
+- Errors and warnings use `cli::cli_abort()` / `cli::cli_warn()` with `{.var ...}` markup.
+- CI (`.github/workflows/R-CMD-check.yaml`) runs R CMD check on macOS, Windows and Ubuntu, across R devel/release/oldrel-1.
+- Add a `NEWS.md` entry for user-visible changes.

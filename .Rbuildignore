@@ -5,3 +5,5 @@
 ^LICENSE\.md$
 ^\.lintr$
 ^\.github$
+^CLAUDE\.md$
+^ROADMAP\.md$

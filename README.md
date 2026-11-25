@@ -1,0 +1,84 @@
+# uec.daily.sitrep
+
+<!-- badges: start -->
+[![R-CMD-check](https://github.com/keithnewman/uec-daily-sitrep/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/keithnewman/uec-daily-sitrep/actions/workflows/R-CMD-check.yaml)
+<!-- badges: end -->
+
+An open-source pipeline and public dashboard for NHS England's **Urgent and Emergency Care (UEC) Daily Situation Reports**: winter hospital bed availability and occupancy, including beds occupied by patients with flu, norovirus/diarrhoea and vomiting, and RSV, for every acute trust in England.
+
+> **Status:** early development. The package can currently find each season's data file on the NHS England website. The pipeline and dashboard are being built; see [ROADMAP.md](ROADMAP.md).
+
+## Why
+
+Every winter, NHS England publishes daily UEC SitRep figures as an Excel workbook, updated weekly, on its [statistics website](https://www.england.nhs.uk/statistics/statistical-work-areas/uec-sitrep/). The workbooks are hard to explore as published: wide sheets, one column per day, a separate file per season.
+
+This project turns them into tidy, validated data and an interactive dashboard, **using only free, open-source tools and static hosting**:
+
+- data processing runs on a schedule in **GitHub Actions**, not on a server;
+- the dashboard runs **entirely in the browser** and is hosted on **GitHub Pages**;
+- no licensed server products, databases or user accounts are needed.
+
+It follows on from the [flu.dashboard](https://github.com/jumpingrivers/flu.dashboard) project, which showed a similar dashboard on Posit Connect, but only for beds occupied by confirmed cases of Flu. This version shows the same kind of result for more illnesses can be achieved with free static hosting alone.
+
+## How it works
+
+```
+NHS England website ──► GitHub Actions (weekly, during winter)
+                          │
+                          ├─ 1. Download each season's workbook (2021-22 onwards)
+                          ├─ 2. {targets} pipeline, medallion-style:
+                          │       bronze  raw cells, as published
+                          │       silver  tidy, typed, validated with {pointblank}
+                          │       gold    dashboard-ready summaries
+                          └─ 3. Export gold tables as Parquet
+                                   │
+                                   ▼
+                      React dashboard (inst/dashboard/), built and
+                      deployed to GitHub Pages with the Parquet files
+```
+
+In the dashboard you can filter by illness, bed type, NHS region and trust. In the spirit of meeting the requirements that a public body like NHS England has to meet, it is being built to meet [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA.
+
+## Installation
+
+```r
+# install.packages("pak")
+pak::pak("keithnewman/uec-daily-sitrep")
+```
+
+## Usage
+
+```r
+library(uec.daily.sitrep)
+
+# Which season is a date in? Seasons run 1 December – 30 November and are
+# identified by the year they end in.
+get_year_end(as.Date("2025-12-15"))
+#> [1] 2026
+
+# Find the Excel file for the 2024-25 season
+get_download_url(2025)
+```
+
+## Development
+
+This project uses [renv](https://rstudio.github.io/renv/). After cloning, open the project in R and run:
+
+```r
+renv::restore()
+devtools::test()
+devtools::check()
+lintr::lint_package()
+```
+
+Two sample workbooks (2024-25 and 2025-26) are included in `inst/extdata/` for offline development and testing.
+
+## Data source and licence
+
+The data is published by NHS England under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) (see NHS England's [terms and conditions](https://www.england.nhs.uk/terms-and-conditions/)). It contains public sector information licensed under the Open Government Licence v3.0.
+
+The code in this repository is licensed under GPL (>= 3); see [LICENSE.md](LICENSE.md).
+
+## Acknowledgements
+
+My thanks to Andy McCann and the DS Team within NUCT at NHS ML who created the original inspiration for this app with their ['flu-tracker Shiny application](https://nhsml-nuct.shinyapps.io/NationalFlu/) ([source code](https://github.com/MLCSU/NationalFlu)).
