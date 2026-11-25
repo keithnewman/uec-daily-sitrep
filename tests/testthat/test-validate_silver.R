@@ -110,3 +110,17 @@ test_that("NA values pass the value checks", {
   s$trust$value[[1]] <- NA
   expect_true(all(run_validation(s)$passed))
 })
+
+test_that("every season passes silver validation (local pipeline-data/raw files only)", {
+  raw <- testthat::test_path("..", "..", "pipeline-data", "raw")
+  files <- list.files(raw, pattern = "^uec_sitrep_.*\\.xlsx$", full.names = TRUE)
+  testthat::skip_if(length(files) == 0L, "no workbooks in pipeline-data/raw")
+  bronze <- lapply(files, read_sitrep_workbook)
+  cells <- dplyr::bind_rows(lapply(bronze, `[[`, "cells"))
+  silver <- tidy_sitrep_cells(cells)
+  trusts <- build_trust_dim(silver$trust)
+  # Soft checks may warn on real data; only hard failures matter here.
+  report <- suppressWarnings(validate_silver(silver, trusts, sitrep_periods(cells)))
+  expect_true(all(report$passed[report$severity == "stop"]))
+  expect_identical(nrow(sitrep_periods(cells)), length(files))
+})

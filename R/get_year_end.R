@@ -17,3 +17,7 @@ get_year_end <- function(date) {
   this_month <- lubridate::month(date)
   ifelse(this_month <= 11, this_year, this_year + 1L)
 }
+
+season_label <- function(year_end) {
+  sprintf("%d-%02d", as.integer(year_end) - 1L, as.integer(year_end) %% 100L)
+}

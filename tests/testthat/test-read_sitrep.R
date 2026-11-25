@@ -1,7 +1,3 @@
-sample_2425 <- function() {
-  system.file("extdata", "Web-File-Timeseries-UEC-Daily-SitRep.xlsx", package = "uec.daily.sitrep")
-}
-
 test_that("read_sitrep_sheet() returns one row per non-empty cell, all text", {
   x <- read_sitrep_sheet(sample_2425(), "Total G&A beds", year_end = 2025)
   expect_named(
