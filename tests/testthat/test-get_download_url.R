@@ -1,5 +1,23 @@
+# The fixtures are saved copies of the NHS pages, so these tests make no
+# requests to the NHS website. Refresh them by hand if the page layout changes.
+mock_nhs_pages <- function(env = parent.frame()) {
+  testthat::local_mocked_bindings(
+    read_html = function(x, ...) {
+      fixture <- switch(
+        x,
+        "https://www.england.nhs.uk/statistics/statistical-work-areas/uec-sitrep/urgent-and-emergency-care-daily-situation-reports-2021-22/" = "sitrep-page-2021-22.html", #nolint: line_length_linter
+        "https://www.england.nhs.uk/statistics/statistical-work-areas/uec-sitrep/urgent-and-emergency-care-daily-situation-reports-2024-25/" = "sitrep-page-2024-25.html", #nolint: line_length_linter
+        stop("No fixture for URL: ", x)
+      )
+      xml2::read_html(test_path("fixtures", fixture))
+    },
+    .package = "rvest",
+    .env = env
+  )
+}
+
 test_that("get_download_url() finds the Excel data file", {
-  skip_if_offline(host = "www.england.nhs.uk")
+  mock_nhs_pages()
   expect_identical(
     get_download_url(2022),
     c(href = "https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2022/04/UEC-Daily-SitRep-Web-File-Timeseries.xlsx") #nolint: line_length_linter

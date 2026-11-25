@@ -27,6 +27,13 @@ get_download_url <- function(year_end) {
   # cli::cli_warn() for that year.
   get_site_url(year_end = year_end) |>
     rvest::read_html() |>
+    find_xlsx_links()
+}
+
+# Pure parsing step, separated from the web request so it can be tested
+# against a saved/inline HTML document without hitting the NHS website.
+find_xlsx_links <- function(page) {
+  page |>
     rvest::html_elements("a") |>
     rvest::html_attrs() |>
     purrr::keep(~ stringr::str_detect(.x["href"], "UEC-Daily-SitRep.*\\.xlsx$")) |>
