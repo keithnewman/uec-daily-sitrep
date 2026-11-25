@@ -12,6 +12,7 @@ Imports:
     cli,
     dplyr,
     gt,
+    jsonlite,
     lubridate,
     nanoparquet,
     pointblank,

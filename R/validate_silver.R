@@ -43,7 +43,8 @@
 #' @param tolerance Relative tolerance for the trust-sum check. Differences of
 #'   up to 1 are always allowed.
 #' @param report_file Path of an HTML report to write, or `NULL` for none.
-#' @param validation The object returned by `interrogate_silver()`.
+#' @param validation The object returned by `interrogate_silver()` or
+#'   [interrogate_gold()].
 #' @param path Path of the HTML file to write. Its directory is created if
 #'   needed.
 #' @return
@@ -53,7 +54,8 @@
 #'   evaluated has `passed = FALSE` and missing counts.
 #' * `interrogate_silver()` returns a `uec_validation` object: a list with the
 #'   interrogated pointblank `agents` (with the checked data removed, so it
-#'   stays small), their `severity`, the summary `report`, a `title`, some
+#'   stays small), their `severity`, the summary `report`, a `title`, the
+#'   `stage` (`"silver"`, or `"gold"` from [interrogate_gold()]), some
 #'   `context` (seasons and row counts) and the time it was `created`.
 #' * `write_validation_report()` returns `path`, so it can be used as a
 #'   `format = "file"` target.
@@ -156,6 +158,7 @@ interrogate_silver <- function(silver, trusts, periods, tolerance = 0.02) {
   structure(
     list(
       title = "Silver validation report",
+      stage = "silver",
       agents = agents,
       severity = severity,
       report = dplyr::bind_rows(purrr::map2(agents, severity, agent_report)),

@@ -4,6 +4,9 @@ library(targets)
 # an installed package has no R/ directory, so system.file("R", ...) is "".
 tar_option_set(packages = "uec.daily.sitrep")
 
+# Gold Parquet files and manifest.json; module 8 copies this directory into the dashboard.
+gold_dir <- "pipeline-data/gold"
+
 list(
   tar_target(years, 2022:get_year_end(Sys.Date())),
   # Seasons whose workbook is published; unpublished ones are warned about and skipped.
@@ -75,5 +78,65 @@ list(
       silver_validation_report # dependency: the report is written before any error
       check_validation(silver_interrogation)
     }
+  ),
+  # Gold layer: dashboard-shaped Parquet files in gold_dir, one file per table per season
+  # (e.g. beds_daily/season=2025-26.parquet), so module 5 can reuse past seasons' files.
+  tar_target(
+    gold_season,
+    {
+      silver_validation # dependency: a hard silver failure stops gold
+      build_gold_season(silver_branch, silver_footnotes)
+    },
+    pattern = map(silver_branch),
+    iteration = "list"
+  ),
+  tar_target(
+    gold_season_files,
+    write_gold_season(gold_season, gold_dir),
+    pattern = map(gold_season),
+    format = "file"
+  ),
+  # Cross-season tables are rebuilt from the per-season files, never from silver, so they
+  # stay correct when module 5 restores past seasons from the cache.
+  tar_target(gold_trusts, build_trust_dim(read_gold(gold_season_files)$trust_seasons)),
+  tar_target(gold_shared_files, write_gold_shared(gold_trusts, gold_dir), format = "file"),
+  # Gold checks run on the files as written, in the same three steps as silver.
+  tar_target(
+    gold_interrogation,
+    interrogate_gold(read_gold(c(gold_season_files, gold_shared_files)))
+  ),
+  tar_target(
+    gold_validation_report,
+    write_validation_report(gold_interrogation, "pipeline-data/reports/gold_validation.html"),
+    format = "file"
+  ),
+  tar_target(
+    gold_validation,
+    {
+      gold_validation_report # dependency: the report is written before any error
+      check_validation(gold_interrogation)
+    }
+  ),
+  tar_target(
+    gold_validation_file,
+    {
+      gold_validation # dependency: only a passing run is summarised for publishing
+      write_gold_validation(list(silver_interrogation, gold_interrogation), gold_dir)
+    },
+    format = "file"
+  ),
+  # The manifest is written last: its presence marks a complete, validated gold directory.
+  tar_target(
+    gold_manifest,
+    write_gold_manifest(
+      gold_dir,
+      c(gold_season_files, gold_shared_files, gold_validation_file),
+      seasons = dplyr::left_join(
+        silver_periods,
+        dplyr::tibble(year_end = available_years, source_url = sitrep_url),
+        by = "year_end"
+      )
+    ),
+    format = "file"
   )
 )

@@ -29,3 +29,16 @@
   failing rows) and `check_validation()` warns or stops. `validate_silver()` gains
   `report_file`. The pipeline writes `pipeline-data/reports/silver_validation.html`
   before any hard failure stops it.
+* New gold layer: `build_gold_season()` turns one season of silver data into
+  dashboard-shaped tables (`beds_daily`, `illness_daily`, `ae_daily`, `region_daily`,
+  `england_daily`, `trust_seasons` and `footnotes`). The data dictionary is
+  `gold_dictionary()`, built from `inst/extdata/gold_tables.csv`,
+  `inst/extdata/gold_schema.csv` and the new `topic` column of `metric_lookup.csv`.
+  `write_gold_season()`, `write_gold_shared()`, `write_gold_validation()` and
+  `write_gold_manifest()` write one Parquet file per table per season, the
+  cross-season `trusts`, `dictionary` and `validation` tables, and `manifest.json`
+  (with checksums and row counts); `read_gold()` reads them back.
+  `interrogate_gold()` checks the files as written, and works with
+  `write_validation_report()` and `check_validation()`. `inst/_targets.R` gains the gold
+  targets, writing to `pipeline-data/gold/`.
+* Validation objects now record their `stage` (`"silver"` or `"gold"`).

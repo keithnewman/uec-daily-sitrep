@@ -153,7 +153,10 @@ report_css <- function() {
 check_validation_object <- function(validation) {
   if (!inherits(validation, "uec_validation")) {
     cli::cli_abort(
-      "{.var validation} must be the object returned by {.fn interrogate_silver}."
+      paste(
+        "{.var validation} must be the object returned by {.fn interrogate_silver} or",
+        "{.fn interrogate_gold}."
+      )
     )
   }
   invisible(TRUE)

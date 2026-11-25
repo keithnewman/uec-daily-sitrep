@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The point of the project is to show what can be done with only free, open-source tools and static hosting. Do not introduce anything that needs a server, a database, a paid service or user accounts. The data is public, under the Open Government Licence; no auth is needed.
 
-Current state: modules 0–3 are done (acquisition, bronze and silver layers, wired into `inst/_targets.R`); module 4 (gold and Parquet export) is next. `ROADMAP.md` holds the module-by-module plan and the observed workbook layout. Read it before starting pipeline or dashboard work, and update it when a module's design changes.
+Current state: modules 0–4 are done (acquisition, bronze, silver and gold layers with Parquet export to `pipeline-data/gold/`, wired into `inst/_targets.R`); module 5 (orchestration in GitHub Actions) is next. The gold schema is the data dictionary: `inst/extdata/gold_tables.csv`, `gold_schema.csv` and the `topic` column of `metric_lookup.csv`. Change those, not code, to add or move columns, and bump `pipeline_version()` when gold output changes. `ROADMAP.md` holds the module-by-module plan and the observed workbook layout. Read it before starting pipeline or dashboard work, and update it when a module's design changes.
 
 ## Commands
 

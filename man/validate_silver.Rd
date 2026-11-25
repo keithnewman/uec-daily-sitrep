@@ -28,7 +28,8 @@ up to 1 are always allowed.}
 
 \item{report_file}{Path of an HTML report to write, or \code{NULL} for none.}
 
-\item{validation}{The object returned by \code{interrogate_silver()}.}
+\item{validation}{The object returned by \code{interrogate_silver()} or
+\code{\link[=interrogate_gold]{interrogate_gold()}}.}
 
 \item{path}{Path of the HTML file to write. Its directory is created if
 needed.}
@@ -41,7 +42,8 @@ per check: \code{table}, \code{check}, \code{column}, \code{severity} (\code{"st
 evaluated has \code{passed = FALSE} and missing counts.
 \item \code{interrogate_silver()} returns a \code{uec_validation} object: a list with the
 interrogated pointblank \code{agents} (with the checked data removed, so it
-stays small), their \code{severity}, the summary \code{report}, a \code{title}, some
+stays small), their \code{severity}, the summary \code{report}, a \code{title}, the
+\code{stage} (\code{"silver"}, or \code{"gold"} from \code{\link[=interrogate_gold]{interrogate_gold()}}), some
 \code{context} (seasons and row counts) and the time it was \code{created}.
 \item \code{write_validation_report()} returns \code{path}, so it can be used as a
 \code{format = "file"} target.
