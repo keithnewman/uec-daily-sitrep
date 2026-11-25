@@ -27,5 +27,14 @@ list(
     },
     pattern = map(available_years, sitrep_url),
     format = "file"
-  )
+  ),
+  # Bronze layer: faithful long-format copies of each workbook, one branch per season.
+  tar_target(
+    bronze,
+    read_sitrep_workbook(sitrep_file, year_end = available_years),
+    pattern = map(sitrep_file, available_years),
+    iteration = "list"
+  ),
+  tar_target(bronze_cells, dplyr::bind_rows(lapply(bronze, `[[`, "cells"))),
+  tar_target(bronze_footnotes, dplyr::bind_rows(lapply(bronze, `[[`, "footnotes")))
 )

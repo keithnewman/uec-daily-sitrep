@@ -9,3 +9,7 @@
 * New `download_sitrep_files()` downloads the workbook for each season to
   `uec_sitrep_<yyyy>-<yy>.xlsx`, via a temporary file so failures leave no
   partial download. `inst/_targets.R` gains season-branched acquisition targets.
+* New bronze layer: `read_sitrep_sheet()`, `read_sitrep_footnotes()` and
+  `read_sitrep_workbook()` read a workbook as long-format text cells (with the
+  workbook metadata on every row) and a separate footnotes table. `inst/_targets.R`
+  gains `bronze_cells` and `bronze_footnotes` targets.

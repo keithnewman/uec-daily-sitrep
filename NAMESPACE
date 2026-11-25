@@ -3,3 +3,6 @@
 export(download_sitrep_files)
 export(get_download_url)
 export(get_year_end)
+export(read_sitrep_footnotes)
+export(read_sitrep_sheet)
+export(read_sitrep_workbook)
