@@ -110,9 +110,7 @@ check_sheet <- function(path, sheet) {
 # Row numbers are Excel row numbers (the sheet's first row is blank, so "Title:" is row 2).
 # The layout of every sheet is: metadata in rows 1-11, the table from row 12, and below the
 # table a blank row followed by the footnotes. `NA` as `last` reads to the end of the sheet.
-metadata_rows <- c(1L, 11L)
-table_first_row <- 12L
-
+# The layout is held in the default arguments of the readers below, not in package-level objects.
 read_block <- function(path, sheet, first, last = NA_integer_) {
   readxl::read_excel(
     path,
@@ -125,7 +123,7 @@ read_block <- function(path, sheet, first, last = NA_integer_) {
 }
 
 # Read 1: the metadata rows at the top.
-read_metadata_block <- function(path, sheet) {
+read_metadata_block <- function(path, sheet, metadata_rows = c(1L, 11L)) {
   extract_metadata(read_block(path, sheet, metadata_rows[[1]], metadata_rows[[2]]))
 }
 
@@ -133,7 +131,7 @@ read_metadata_block <- function(path, sheet) {
 # the block is cut at the blank row that follows the trust rows (the first blank row after
 # the one that separates the England aggregates from the trusts, below the "Region" header).
 # `end_row` is that blank row, or `NA` if the table runs to the end of the sheet.
-read_cell_block <- function(path, sheet) {
+read_cell_block <- function(path, sheet, table_first_row = 12L) {
   raw <- read_block(path, sheet, table_first_row)
   blank <- which(rowSums(!is.na(raw)) == 0L)
   header <- which(stringr::str_detect(raw[[1]], "Region"))
