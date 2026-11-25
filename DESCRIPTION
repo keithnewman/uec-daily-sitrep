@@ -1,12 +1,14 @@
 Package: uec.daily.sitrep
 Title: UEC Daily SitRep Processing
 Version: 0.1.0
-Authors@R: 
+Authors@R:
     person("Keith", "Newman", , "knewma@hotmail.com", role = c("aut", "cre"))
 Description: Perform data pre-processing view a HTML dashboard for data in
     the NHS England UEC Daily SitRep datasets.
 License: GPL (>= 3)
-Imports: 
+Depends:
+    R (>= 4.1.0)
+Imports:
     cli,
     dplyr,
     lubridate,
@@ -20,9 +22,9 @@ Imports:
     tidyr
 Suggests:
     curl,
-    xml2,
     testthat (>= 3.0.0),
-    withr
+    withr,
+    xml2
 Config/roxygen2/version: 8.1.1
 Config/testthat/edition: 3
 Encoding: UTF-8
