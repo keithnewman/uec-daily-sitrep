@@ -23,7 +23,7 @@ list(
     sitrep_file,
     {
       sitrep_url # dependency: re-download when the remote file changes
-      download_sitrep_files(available_years, dest = "data/raw")
+      download_sitrep_files(available_years, dest = "pipeline-data/raw")
     },
     pattern = map(available_years, sitrep_url),
     format = "file"
