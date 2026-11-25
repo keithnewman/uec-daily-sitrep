@@ -124,3 +124,45 @@ test_that("every season passes silver validation (local pipeline-data/raw files 
   expect_true(all(report$passed[report$severity == "stop"]))
   expect_identical(nrow(sitrep_periods(cells)), length(files))
 })
+
+test_that("interrogate_silver() keeps small agents and a summary, without warning", {
+  s <- silver_fixture()
+  i <- which(s$trust$metric == "ga_adult_beds_occupied")[[1]]
+  s$trust$value[[i]] <- 150
+  s <- with_england(s$trust)
+  v <- expect_no_warning(interrogate_silver(s, build_trust_dim(s$trust), periods_fixture()))
+  expect_s3_class(v, "uec_validation")
+  expect_length(v$agents, length(v$severity))
+  expect_null(v$agents[[1]]$tbl)
+  expect_false("tbl_checked" %in% names(v$agents[[1]]$validation_set))
+  expect_false(all(v$report$passed))
+  expect_warning(check_validation(v), "occupied beds")
+})
+
+test_that("write_validation_report() writes a self-contained HTML report", {
+  s <- silver_fixture()
+  s$trust$value[[occupied_row(s)]] <- -1
+  s <- with_england(s$trust)
+  v <- interrogate_silver(s, build_trust_dim(s$trust), periods_fixture())
+  path <- file.path(withr::local_tempdir(), "reports", "silver.html")
+  expect_identical(write_validation_report(v, path), path)
+  html <- paste(readLines(path, warn = FALSE), collapse = "\n")
+  expect_match(html, "<html lang=\"en\">", fixed = TRUE)
+  expect_match(html, "Result: Failed", fixed = TRUE)
+  expect_match(html, "values are non-negative or missing", fixed = TRUE)
+  expect_match(html, "Trust daily values (trust)", fixed = TRUE)
+  expect_no_match(html, "<script", fixed = TRUE)
+  expect_error(write_validation_report(list(), path), "interrogate_silver")
+})
+
+test_that("validate_silver() writes the report before stopping", {
+  s <- silver_fixture()
+  s$trust$value[[occupied_row(s)]] <- -1
+  s <- with_england(s$trust)
+  path <- file.path(withr::local_tempdir(), "silver.html")
+  expect_error(
+    validate_silver(s, build_trust_dim(s$trust), periods_fixture(), report_file = path),
+    class = "uec_validation_error"
+  )
+  expect_true(file.exists(path))
+})

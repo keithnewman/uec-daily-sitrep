@@ -50,14 +50,30 @@ list(
   tar_target(silver_periods, sitrep_periods(bronze_cells)),
   tar_target(trusts, build_trust_dim(silver_trust)),
   tar_target(silver_footnotes, tidy_sitrep_footnotes(bronze_footnotes, silver_trust)),
-  # Errors (and so stops everything downstream) if a hard check fails; soft-check warnings
-  # are kept in the returned report.
+  # Validation runs in three steps so the HTML report is written even when a hard check
+  # fails: interrogate (never errors), write the report, then check (errors on a hard
+  # failure, stopping everything downstream; soft failures only warn).
   tar_target(
-    silver_validation,
-    validate_silver(
+    silver_interrogation,
+    interrogate_silver(
       list(trust = silver_trust, england = silver_england),
       trusts = trusts,
       periods = silver_periods
     )
+  ),
+  tar_target(
+    silver_validation_report,
+    write_validation_report(
+      silver_interrogation,
+      "pipeline-data/reports/silver_validation.html"
+    ),
+    format = "file"
+  ),
+  tar_target(
+    silver_validation,
+    {
+      silver_validation_report # dependency: the report is written before any error
+      check_validation(silver_interrogation)
+    }
   )
 )

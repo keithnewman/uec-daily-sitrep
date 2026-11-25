@@ -23,3 +23,9 @@
   and workbook periods. `validate_silver()` runs pointblank checks: hard failures
   stop the pipeline; soft ones warn and go into a report. `inst/_targets.R` gains
   the silver targets.
+* Silver validation writes an HTML report for review: `interrogate_silver()` runs the
+  checks, `write_validation_report()` writes a self-contained page (summary of every
+  check, failed ones first, plus pointblank's report per table with CSV extracts of
+  failing rows) and `check_validation()` warns or stops. `validate_silver()` gains
+  `report_file`. The pipeline writes `pipeline-data/reports/silver_validation.html`
+  before any hard failure stops it.

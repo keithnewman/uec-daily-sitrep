@@ -1,12 +1,27 @@
 #' Validate the silver tables before they move on to gold
 #'
 #' @description
-#' Runs [pointblank][pointblank::create_agent] checks over the silver tables.
+#' Runs [pointblank][pointblank::create_agent] checks over the silver tables,
+#' optionally writes an HTML report of the results, and stops if a hard check
+#' fails.
+#'
+#' * `validate_silver()` does all three steps.
+#' * `interrogate_silver()` runs the checks and returns the results without
+#'   warning or stopping.
+#' * `write_validation_report()` writes those results as a self-contained HTML
+#'   page: a summary table of every check, then pointblank's detailed report
+#'   for each table checked, with downloadable CSV extracts of failing rows.
+#' * `check_validation()` warns about failed soft checks and stops on failed
+#'   hard checks.
+#'
+#' In the pipeline these are separate targets, so the report is written even
+#' when validation fails.
+#'
 #' There are two kinds of check:
 #'
-#' * **Hard checks** stop the pipeline. If any fails, `validate_silver()`
+#' * **Hard checks** stop the pipeline. If any fails, `check_validation()`
 #'   throws an error of class `uec_validation_error` listing the failed
-#'   checks; the report is attached to the condition as `report`.
+#'   checks; the summary is attached to the condition as `report`.
 #'   - The key columns are not missing.
 #'   - `(season, date, trust_code, metric)` is unique (and
 #'     `(season, date, aggregate, metric)` for the England table).
@@ -27,10 +42,21 @@
 #' @param periods The workbook periods from [sitrep_periods()].
 #' @param tolerance Relative tolerance for the trust-sum check. Differences of
 #'   up to 1 are always allowed.
-#' @return A tibble with one row per check: `table`, `check`, `column`,
-#'   `severity` (`"stop"` or `"warn"`), `n` (rows checked), `n_failed` and
-#'   `passed`. A check that could not be evaluated has `passed = FALSE` and
-#'   missing counts.
+#' @param report_file Path of an HTML report to write, or `NULL` for none.
+#' @param validation The object returned by `interrogate_silver()`.
+#' @param path Path of the HTML file to write. Its directory is created if
+#'   needed.
+#' @return
+#' * `validate_silver()` and `check_validation()` return a tibble with one row
+#'   per check: `table`, `check`, `column`, `severity` (`"stop"` or `"warn"`),
+#'   `n` (rows checked), `n_failed` and `passed`. A check that could not be
+#'   evaluated has `passed = FALSE` and missing counts.
+#' * `interrogate_silver()` returns a `uec_validation` object: a list with the
+#'   interrogated pointblank `agents` (with the checked data removed, so it
+#'   stays small), their `severity`, the summary `report`, a `title`, some
+#'   `context` (seasons and row counts) and the time it was `created`.
+#' * `write_validation_report()` returns `path`, so it can be used as a
+#'   `format = "file"` target.
 #' @export
 #' @examples
 #' f <- system.file("extdata", "Web-File-Timeseries-UEC-Daily-SitRep.xlsx",
@@ -38,9 +64,22 @@
 #' if (nzchar(f)) {
 #'   bronze <- read_sitrep_workbook(f, year_end = 2025)
 #'   silver <- tidy_sitrep_cells(bronze$cells)
-#'   validate_silver(silver, build_trust_dim(silver$trust), sitrep_periods(bronze$cells))
+#'   validate_silver(
+#'     silver, build_trust_dim(silver$trust), sitrep_periods(bronze$cells),
+#'     report_file = tempfile(fileext = ".html")
+#'   )
 #' }
-validate_silver <- function(silver, trusts, periods, tolerance = 0.02) {
+validate_silver <- function(silver, trusts, periods, tolerance = 0.02, report_file = NULL) {
+  validation <- interrogate_silver(silver, trusts, periods, tolerance)
+  if (!is.null(report_file)) {
+    write_validation_report(validation, report_file)
+  }
+  check_validation(validation)
+}
+
+#' @rdname validate_silver
+#' @export
+interrogate_silver <- function(silver, trusts, periods, tolerance = 0.02) {
   if (!is.list(silver) || !all(c("trust", "england") %in% names(silver))) {
     cli::cli_abort("{.var silver} must be the list returned by {.fn tidy_sitrep_cells}.")
   }
@@ -53,7 +92,7 @@ validate_silver <- function(silver, trusts, periods, tolerance = 0.02) {
   merged <- trusts[!is.na(trusts$successor_code), ]
 
   hard <- list(
-    pointblank::create_agent(trust, tbl_name = "trust") |>
+    pointblank::create_agent(trust, tbl_name = "trust", label = "Trust daily values") |>
       pointblank::col_vals_not_null(
         columns = c("year_end", "date", "region", "trust_code", "trust_name", "metric"),
         label = "keys are not missing"
@@ -71,7 +110,7 @@ validate_silver <- function(silver, trusts, periods, tolerance = 0.02) {
         columns = "trust_code", set = trusts$trust_code,
         label = "trust codes are in the trust dimension"
       ),
-    pointblank::create_agent(england, tbl_name = "england") |>
+    pointblank::create_agent(england, tbl_name = "england", label = "England aggregates") |>
       pointblank::col_vals_not_null(
         columns = c("year_end", "date", "aggregate", "metric"), label = "keys are not missing"
       ) |>
@@ -80,9 +119,9 @@ validate_silver <- function(silver, trusts, periods, tolerance = 0.02) {
         label = "(season, date, aggregate, metric) is unique"
       ) |>
       value_checks(),
-    pointblank::create_agent(trusts, tbl_name = "trusts") |>
+    pointblank::create_agent(trusts, tbl_name = "trusts", label = "Trust dimension") |>
       pointblank::rows_distinct(columns = "trust_code", label = "one row per trust code"),
-    pointblank::create_agent(merged, tbl_name = "trust_mergers") |>
+    pointblank::create_agent(merged, tbl_name = "trust_mergers", label = "Trust mergers") |>
       pointblank::col_vals_in_set(
         columns = "successor_code", set = trusts$trust_code,
         label = "merger successors are in the trust dimension"
@@ -90,14 +129,17 @@ validate_silver <- function(silver, trusts, periods, tolerance = 0.02) {
   )
 
   soft <- list(
-    pointblank::create_agent(open_occupied_pairs(silver$trust), tbl_name = "occupied_vs_open") |>
+    pointblank::create_agent(
+      open_occupied_pairs(silver$trust),
+      tbl_name = "occupied_vs_open", label = "Occupied and open beds"
+    ) |>
       pointblank::col_vals_expr(
         expr = ~ is.na(occupied) | is.na(open) | occupied <= open,
         label = "occupied beds do not exceed open beds"
       ),
     pointblank::create_agent(
       trust_sum_vs_england(silver$trust, silver$england, tolerance),
-      tbl_name = "trust_sum_vs_england"
+      tbl_name = "trust_sum_vs_england", label = "Sum of trusts against the England aggregate"
     ) |>
       pointblank::col_vals_expr(
         expr = ~ difference <= allowed,
@@ -105,20 +147,44 @@ validate_silver <- function(silver, trusts, periods, tolerance = 0.02) {
       )
   )
 
-  report <- dplyr::bind_rows(
-    purrr::map(hard, \(a) agent_report(pointblank::interrogate(a, progress = FALSE), "stop")),
-    purrr::map(soft, \(a) agent_report(pointblank::interrogate(a, progress = FALSE), "warn"))
+  agents <- purrr::map(
+    c(hard, soft),
+    \(a) strip_agent(pointblank::interrogate(a, progress = FALSE))
   )
+  severity <- rep(c("stop", "warn"), c(length(hard), length(soft)))
+  seasons <- sort(unique(silver$trust$season))
+  structure(
+    list(
+      title = "Silver validation report",
+      agents = agents,
+      severity = severity,
+      report = dplyr::bind_rows(purrr::map2(agents, severity, agent_report)),
+      context = c(
+        "Seasons" = paste(seasons, collapse = ", "),
+        "Trust rows" = format(nrow(silver$trust), big.mark = ","),
+        "England rows" = format(nrow(silver$england), big.mark = ","),
+        "Trusts" = format(nrow(trusts), big.mark = ",")
+      ),
+      created = Sys.time()
+    ),
+    class = "uec_validation"
+  )
+}
 
+#' @rdname validate_silver
+#' @export
+check_validation <- function(validation) {
+  check_validation_object(validation)
+  report <- validation$report
   failed <- report[!report$passed, ]
   if (any(failed$severity == "warn")) {
     warn <- failed[failed$severity == "warn", ]
-    cli::cli_warn(c("Silver validation warnings:", report_bullets(warn, "!")))
+    cli::cli_warn(c(paste0(validation$title, ": warnings"), report_bullets(warn, "!")))
   }
   if (any(failed$severity == "stop")) {
     stop <- failed[failed$severity == "stop", ]
     cli::cli_abort(
-      c("Silver validation failed.", report_bullets(stop, "x")),
+      c(paste0(validation$title, ": validation failed."), report_bullets(stop, "x")),
       class = "uec_validation_error",
       report = report
     )
@@ -171,6 +237,14 @@ trust_sum_vs_england <- function(trust, england, tolerance) {
   out$difference <- abs(out$trust_total - out$england)
   out$allowed <- pmax(1, tolerance * out$england)
   out
+}
+
+# Interrogated agents keep the checked table twice (`tbl` and, per step, `tbl_checked`).
+# Dropping them keeps the stored result small; the pointblank report doesn't need them.
+strip_agent <- function(agent) {
+  agent$tbl <- NULL
+  agent$validation_set$tbl_checked <- NULL
+  agent
 }
 
 agent_report <- function(agent, severity) {
