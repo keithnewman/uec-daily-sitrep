@@ -6,7 +6,7 @@
 
 An open-source pipeline and public dashboard for NHS England's **Urgent and Emergency Care (UEC) Daily Situation Reports**: winter hospital bed availability and occupancy, including beds occupied by patients with flu, norovirus/diarrhoea and vomiting, and RSV, for every acute trust in England.
 
-> **Status:** early development. The package can currently find each season's data file on the NHS England website. The pipeline and dashboard are being built; see [ROADMAP.md](ROADMAP.md).
+> **Status:** early development. The data pipeline works and runs weekly in GitHub Actions; the dashboard is being built. See [ROADMAP.md](ROADMAP.md).
 
 ## Why
 
@@ -58,7 +58,17 @@ get_year_end(as.Date("2025-12-15"))
 
 # Find the Excel file for the 2024-25 season
 get_download_url(2025)
+
+# Run the whole pipeline: download, process and validate every season, writing
+# Parquet files to pipeline-data/gold/ and validation reports to
+# pipeline-data/reports/.
+run_pipeline()
+
+# Reuse the published files for past seasons, so only recent ones are rebuilt.
+run_pipeline(cache = "https://keithnewman.github.io/uec-daily-sitrep/data")
 ```
+
+`run_pipeline()` runs the installed package's pipeline, so reinstall the package (`devtools::install()`) after changing its code.
 
 ## Development
 

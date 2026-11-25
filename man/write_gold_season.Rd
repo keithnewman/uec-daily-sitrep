@@ -35,7 +35,9 @@ read_gold(files)
 
 \item{seasons}{A table with one row per season: \code{season}, \code{year_end},
 \code{period_start}, \code{period_end}, \code{published} and \code{source_url} (the workbook
-address). Every season with files must be in it.}
+address). Every season with files must be in it. An optional \code{built_at}
+column (text, as in the manifest) keeps the build time of a season
+restored from the cache; seasons without one get \code{built_at}.}
 
 \item{built_at}{When the files were built.}
 }

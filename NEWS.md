@@ -42,3 +42,17 @@
   `write_validation_report()` and `check_validation()`. `inst/_targets.R` gains the gold
   targets, writing to `pipeline-data/gold/`.
 * Validation objects now record their `stage` (`"silver"` or `"gold"`).
+* New `run_pipeline()` runs the pipeline shipped in the package, the same way locally
+  and in GitHub Actions. Its output directory, cache and rebuild request reach
+  `inst/_targets.R` through `pipeline_settings()`.
+* New `plan_gold_seasons()` reuses past seasons' published gold files as a cache. A
+  season is reused only when it is frozen (older than the current season and past 30
+  April of the following year), listed in the cached `manifest.json` with the current
+  `pipeline_version`, and every file matches its checksum; otherwise it is built from
+  source. If the cache can't be read, every season is built, with a warning. Reused
+  seasons are never downloaded, and gold validation still runs on their files.
+* `write_gold_manifest()` keeps a reused season's original `built_at`.
+* New `available_seasons()` and `gold_manifest_seasons()` pipeline helpers.
+* New GitHub Actions workflow `pipeline.yaml` runs the pipeline every Thursday from
+  November to April (and on demand, with an optional `rebuild_all`), and uploads the
+  gold files and validation reports as artifacts.

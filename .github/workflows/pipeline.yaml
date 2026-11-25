@@ -1,0 +1,86 @@
+# Runs the data pipeline and uploads the gold Parquet files and validation reports.
+# Module 8 adds a second job that builds the dashboard and deploys it with the data.
+on:
+  schedule:
+    # NHS England publishes the UEC Daily SitRep on Thursdays at 09:30 UK time during the
+    # winter season (late November to the start of April). 11:30 UTC leaves some margin.
+    - cron: "30 11 * 1-4,11-12 4"
+  workflow_dispatch:
+    inputs:
+      rebuild_all:
+        description: "Rebuild every season from source, ignoring the published files"
+        type: boolean
+        default: false
+
+name: pipeline.yaml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      RENV_PATHS_ROOT: ~/.cache/R/renv
+      # Let renv::restore() install packages with pak (parallel downloads, binary packages).
+      RENV_CONFIG_PAK_ENABLED: TRUE
+      # The published gold files, used as the cache for frozen seasons. Until the site is
+      # deployed (module 8) this returns 404, so every season is built from source.
+      UEC_CACHE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data
+      UEC_REBUILD_ALL: ${{ inputs.rebuild_all || false }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      - name: Cache packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.RENV_PATHS_ROOT }}
+          key: ${{ runner.os }}-renv-${{ hashFiles('**/renv.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-renv-
+
+      - name: Restore packages and install uec.daily.sitrep
+        shell: Rscript {0}
+        run: |
+          if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv")
+          if (!requireNamespace("pak", quietly = TRUE)) install.packages("pak")
+          renv::restore()
+          install.packages(".", repos = NULL, type = "source")
+
+      - name: Run pipeline
+        shell: Rscript {0}
+        run: |
+          uec.daily.sitrep::run_pipeline(
+            output_dir = "pipeline-data",
+            cache = Sys.getenv("UEC_CACHE_URL"),
+            rebuild_all = identical(Sys.getenv("UEC_REBUILD_ALL"), "true")
+          )
+
+      # The reports explain a validation failure, so upload them whatever happened.
+      - name: Upload validation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-reports
+          path: pipeline-data/reports/
+          if-no-files-found: ignore
+
+      # Only a run that passed validation gets here, so the gold files are safe to deploy.
+      - name: Upload gold data
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-data
+          path: pipeline-data/gold/
+          if-no-files-found: error

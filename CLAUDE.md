@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The point of the project is to show what can be done with only free, open-source tools and static hosting. Do not introduce anything that needs a server, a database, a paid service or user accounts. The data is public, under the Open Government Licence; no auth is needed.
 
-Current state: modules 0–4 are done (acquisition, bronze, silver and gold layers with Parquet export to `pipeline-data/gold/`, wired into `inst/_targets.R`); module 5 (orchestration in GitHub Actions) is next. The gold schema is the data dictionary: `inst/extdata/gold_tables.csv`, `gold_schema.csv` and the `topic` column of `metric_lookup.csv`. Change those, not code, to add or move columns, and bump `pipeline_version()` when gold output changes. `ROADMAP.md` holds the module-by-module plan and the observed workbook layout. Read it before starting pipeline or dashboard work, and update it when a module's design changes.
+Current state: modules 0–5 are done (acquisition, bronze, silver and gold layers with Parquet export to `pipeline-data/gold/`, wired into `inst/_targets.R`, run by `run_pipeline()` and weekly by `.github/workflows/pipeline.yaml`); module 6 (dashboard scaffold) is next. The gold schema is the data dictionary: `inst/extdata/gold_tables.csv`, `gold_schema.csv` and the `topic` column of `metric_lookup.csv`. Change those, not code, to add or move columns, and bump `pipeline_version()` when gold output changes. `ROADMAP.md` holds the module-by-module plan and the observed workbook layout. Read it before starting pipeline or dashboard work, and update it when a module's design changes.
 
 ## Commands
 
@@ -44,7 +44,8 @@ This was checked against the 2024-25 and 2025-26 files in `inst/extdata/`, and a
 
 - `get_year_end()`: season logic. A season runs 1 Dec – 30 Nov and is identified by the year it ends (`2025-26` → `2026`). Everything is keyed by `year_end`.
 - `get_site_url()` (internal) turns `year_end` into the NHS statistics page address. `get_download_url()` scrapes that page with rvest for links matching `UEC-Daily-SitRep.*\.xlsx$`. NHS file names vary between years; that regex is the fragile point.
-- `R/download_sitrep_files.R` is a stub. `inst/_targets.R` currently uses `tar_source(system.file("R", ...))`, which won't work: an installed package has no `R/` directory. The planned fix is to make pipeline steps exported package functions, load them via `tar_option_set(packages = "uec.daily.sitrep")`, and run with `tar_make(script = system.file("_targets.R", package = ...))`.
+- `inst/_targets.R` loads the *installed* package via `tar_option_set(packages = "uec.daily.sitrep")`, so it can only call exported functions; reinstall after code changes before running it. `run_pipeline()` runs it with `tar_make(script = system.file("_targets.R", ...))`, passing settings through the `UEC_DATA_DIR`, `UEC_CACHE` and `UEC_REBUILD_ALL` environment variables (read back by `pipeline_settings()`).
+- Past seasons are restored from the previously published gold files by `plan_gold_seasons()` (`R/gold_cache.R`), because every Actions run starts with an empty `targets` store. Silver covers only the seasons built in a run; gold validation covers every season. Every season must build correctly with no cache.
 - Keep pipeline logic in package functions under `R/`, so it is unit-testable. `_targets.R` should only wire targets together.
 
 ## Dashboard and deployment constraints

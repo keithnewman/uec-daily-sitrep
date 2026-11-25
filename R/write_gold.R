@@ -28,7 +28,9 @@
 #'   `write_gold_manifest()`.
 #' @param seasons A table with one row per season: `season`, `year_end`,
 #'   `period_start`, `period_end`, `published` and `source_url` (the workbook
-#'   address). Every season with files must be in it.
+#'   address). Every season with files must be in it. An optional `built_at`
+#'   column (text, as in the manifest) keeps the build time of a season
+#'   restored from the cache; seasons without one get `built_at`.
 #' @param built_at When the files were built.
 #' @return
 #' * The `write_` functions return the paths of the files written, so they
@@ -131,7 +133,7 @@ write_gold_manifest <- function(dir, files, seasons, built_at = Sys.time()) {
         published = format_date(s$published),
         source_url = s$source_url,
         pipeline_version = pipeline_version(),
-        built_at = built,
+        built_at = if ("built_at" %in% names(s) && !is.na(s$built_at)) s$built_at else built,
         files = file_list(info[!is.na(info$season) & info$season == s$season, ])
       )
     }),

@@ -2,17 +2,31 @@ library(targets)
 # Pipeline steps are exported functions of the package, so the package must be
 # installed (or loaded) before the pipeline runs. tar_source() cannot be used here:
 # an installed package has no R/ directory, so system.file("R", ...) is "".
+# Run it with uec.daily.sitrep::run_pipeline(), which sets these from its arguments.
 tar_option_set(packages = "uec.daily.sitrep")
+settings <- uec.daily.sitrep::pipeline_settings()
 
 # Gold Parquet files and manifest.json; module 8 copies this directory into the dashboard.
-gold_dir <- "pipeline-data/gold"
+gold_dir <- settings$gold_dir
 
 list(
   tar_target(years, 2022:get_year_end(Sys.Date())),
-  # Seasons whose workbook is published; unpublished ones are warned about and skipped.
+  # Which seasons to build from source, and which to reuse from the cache (the previously
+  # published gold files). Reused seasons' files are copied into gold_dir. It always runs,
+  # because the date, the cache and the rebuild request can all change between runs.
+  tar_target(
+    season_plan,
+    plan_gold_seasons(
+      years, cache = settings$cache, dir = gold_dir, rebuild_all = settings$rebuild_all
+    ),
+    cue = tar_cue("always")
+  ),
+  tar_target(restored_files, as.character(unlist(season_plan$files)), format = "file"),
+  # Seasons to build whose workbook is published; unpublished ones are warned about and
+  # skipped. Reused seasons are never downloaded, so a broken old link can't fail a run.
   tar_target(
     available_years,
-    years[!is.na(get_download_url(years))]
+    available_seasons(season_plan$year_end[season_plan$action == "build"])
   ),
   # format = "url" tracks the remote ETag / Last-Modified, so a season is only
   # downloaded again when NHS England republishes it.
@@ -26,7 +40,7 @@ list(
     sitrep_file,
     {
       sitrep_url # dependency: re-download when the remote file changes
-      download_sitrep_files(available_years, dest = "pipeline-data/raw")
+      download_sitrep_files(available_years, dest = settings$raw_dir)
     },
     pattern = map(available_years, sitrep_url),
     format = "file"
@@ -42,6 +56,7 @@ list(
   tar_target(bronze_footnotes, dplyr::bind_rows(lapply(bronze, `[[`, "footnotes"))),
   # Silver layer: tidy, typed tables. Each season is tidied in its own branch, so only a
   # republished season is redone; the cross-season tables are cheap and always rebuilt.
+  # Silver covers only the seasons built this run: reused seasons skip straight to gold.
   tar_target(
     silver_branch,
     tidy_sitrep_cells(bronze$cells),
@@ -68,7 +83,7 @@ list(
     silver_validation_report,
     write_validation_report(
       silver_interrogation,
-      "pipeline-data/reports/silver_validation.html"
+      file.path(settings$reports_dir, "silver_validation.html")
     ),
     format = "file"
   ),
@@ -80,7 +95,7 @@ list(
     }
   ),
   # Gold layer: dashboard-shaped Parquet files in gold_dir, one file per table per season
-  # (e.g. beds_daily/season=2025-26.parquet), so module 5 can reuse past seasons' files.
+  # (e.g. beds_daily/season=2025-26.parquet), so past seasons can be reused from the cache.
   tar_target(
     gold_season,
     {
@@ -96,18 +111,23 @@ list(
     pattern = map(gold_season),
     format = "file"
   ),
+  # Every season's files: built this run or restored from the cache.
+  tar_target(gold_files, c(gold_season_files, restored_files), format = "file"),
   # Cross-season tables are rebuilt from the per-season files, never from silver, so they
-  # stay correct when module 5 restores past seasons from the cache.
-  tar_target(gold_trusts, build_trust_dim(read_gold(gold_season_files)$trust_seasons)),
+  # stay correct when past seasons are restored from the cache.
+  tar_target(gold_trusts, build_trust_dim(read_gold(gold_files)$trust_seasons)),
   tar_target(gold_shared_files, write_gold_shared(gold_trusts, gold_dir), format = "file"),
-  # Gold checks run on the files as written, in the same three steps as silver.
+  # Gold checks run on the files as written (restored ones too, so a bad earlier
+  # deployment can't persist), in the same three steps as silver.
   tar_target(
     gold_interrogation,
-    interrogate_gold(read_gold(c(gold_season_files, gold_shared_files)))
+    interrogate_gold(read_gold(c(gold_files, gold_shared_files)))
   ),
   tar_target(
     gold_validation_report,
-    write_validation_report(gold_interrogation, "pipeline-data/reports/gold_validation.html"),
+    write_validation_report(
+      gold_interrogation, file.path(settings$reports_dir, "gold_validation.html")
+    ),
     format = "file"
   ),
   tar_target(
@@ -130,12 +150,8 @@ list(
     gold_manifest,
     write_gold_manifest(
       gold_dir,
-      c(gold_season_files, gold_shared_files, gold_validation_file),
-      seasons = dplyr::left_join(
-        silver_periods,
-        dplyr::tibble(year_end = available_years, source_url = sitrep_url),
-        by = "year_end"
-      )
+      c(gold_files, gold_shared_files, gold_validation_file),
+      seasons = gold_manifest_seasons(season_plan, silver_periods, available_years, sitrep_url)
     ),
     format = "file"
   )
