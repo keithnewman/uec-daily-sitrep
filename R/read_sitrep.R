@@ -15,9 +15,10 @@
 #' 12 down to the blank row before the footnotes), with columns `source_file`,
 #' `year_end`, `sheet`, `row`, `col` and `value`, followed by the workbook
 #' metadata `period`, `published` and `revised` from the rows above it. `row`
-#' is the Excel row number (the first row of every sheet is blank). The metadata is repeated on every row, and is kept as the text found
-#' in the workbook (`published` is a date string in some seasons and an Excel
-#' serial number in others).
+#' is the Excel row number (the first row of every sheet is blank). The
+#' metadata is repeated on every row, and is kept as the text found in the
+#' workbook (`published` is a date string in some seasons and an Excel serial
+#' number in others).
 #'
 #' The footnote table has columns `source_file`, `year_end`, `sheet`, `row`,
 #' `footnote_no` and `text`.
@@ -186,6 +187,11 @@ resolve_year_end <- function(path, year_end) {
   as.integer(m[1, 2]) + 1L
 }
 
+# Melts the cell block into one row per non-empty cell (like `pivot_longer()` with
+# `values_drop_na = TRUE`), keyed by position. It goes through a matrix instead of
+# `pivot_longer()` because the block is read with `.name_repair = "minimal"`, so its
+# columns have empty and duplicate names that tidyr rejects; position is the key here
+# anyway. Rows come out in row-major order.
 long_cells <- function(raw, first_row) {
   m <- as.matrix(raw)
   idx <- which(!is.na(m), arr.ind = TRUE)

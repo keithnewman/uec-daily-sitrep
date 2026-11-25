@@ -42,9 +42,10 @@ The cell table has one row per non-empty cell of the table (from Excel row
 12 down to the blank row before the footnotes), with columns \code{source_file},
 \code{year_end}, \code{sheet}, \code{row}, \code{col} and \code{value}, followed by the workbook
 metadata \code{period}, \code{published} and \code{revised} from the rows above it. \code{row}
-is the Excel row number (the first row of every sheet is blank). The metadata is repeated on every row, and is kept as the text found
-in the workbook (\code{published} is a date string in some seasons and an Excel
-serial number in others).
+is the Excel row number (the first row of every sheet is blank). The
+metadata is repeated on every row, and is kept as the text found in the
+workbook (\code{published} is a date string in some seasons and an Excel serial
+number in others).
 
 The footnote table has columns \code{source_file}, \code{year_end}, \code{sheet}, \code{row},
 \code{footnote_no} and \code{text}.
