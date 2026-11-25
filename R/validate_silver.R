@@ -1,0 +1,199 @@
+#' Validate the silver tables before they move on to gold
+#'
+#' @description
+#' Runs [pointblank][pointblank::create_agent] checks over the silver tables.
+#' There are two kinds of check:
+#'
+#' * **Hard checks** stop the pipeline. If any fails, `validate_silver()`
+#'   throws an error of class `uec_validation_error` listing the failed
+#'   checks; the report is attached to the condition as `report`.
+#'   - The key columns are not missing.
+#'   - `(season, date, trust_code, metric)` is unique (and
+#'     `(season, date, aggregate, metric)` for the England table).
+#'   - Values are non-negative whole numbers, or missing.
+#'   - Dates fall within the period stated in the workbook.
+#'   - Trust codes are 3 to 5 capital letters or digits, and are in the trust
+#'     dimension table. The dimension table has one row per trust code, and
+#'     every merger successor is itself a known trust.
+#' * **Soft checks** only warn, and are recorded in the report.
+#'   - Occupied beds do not exceed open beds (for each open/occupied pair of
+#'     metrics).
+#'   - The sum over trusts is within `tolerance` of the England "All Acute
+#'     Trusts" aggregate, for each season, date and metric.
+#'
+#' @param silver The list returned by [tidy_sitrep_cells()], with elements
+#'   `trust` and `england`.
+#' @param trusts The trust dimension table from [build_trust_dim()].
+#' @param periods The workbook periods from [sitrep_periods()].
+#' @param tolerance Relative tolerance for the trust-sum check. Differences of
+#'   up to 1 are always allowed.
+#' @return A tibble with one row per check: `table`, `check`, `column`,
+#'   `severity` (`"stop"` or `"warn"`), `n` (rows checked), `n_failed` and
+#'   `passed`. A check that could not be evaluated has `passed = FALSE` and
+#'   missing counts.
+#' @export
+#' @examples
+#' f <- system.file("extdata", "Web-File-Timeseries-UEC-Daily-SitRep.xlsx",
+#'                  package = "uec.daily.sitrep")
+#' if (nzchar(f)) {
+#'   bronze <- read_sitrep_workbook(f, year_end = 2025)
+#'   silver <- tidy_sitrep_cells(bronze$cells)
+#'   validate_silver(silver, build_trust_dim(silver$trust), sitrep_periods(bronze$cells))
+#' }
+validate_silver <- function(silver, trusts, periods, tolerance = 0.02) {
+  if (!is.list(silver) || !all(c("trust", "england") %in% names(silver))) {
+    cli::cli_abort("{.var silver} must be the list returned by {.fn tidy_sitrep_cells}.")
+  }
+  check_columns(trusts, c("trust_code", "successor_code"), "trusts")
+  check_columns(periods, c("year_end", "period_start", "period_end"), "periods")
+
+  bounds <- periods[c("year_end", "period_start", "period_end")]
+  trust <- dplyr::left_join(silver$trust, bounds, by = "year_end")
+  england <- dplyr::left_join(silver$england, bounds, by = "year_end")
+  merged <- trusts[!is.na(trusts$successor_code), ]
+
+  hard <- list(
+    pointblank::create_agent(trust, tbl_name = "trust") |>
+      pointblank::col_vals_not_null(
+        columns = c("year_end", "date", "region", "trust_code", "trust_name", "metric"),
+        label = "keys are not missing"
+      ) |>
+      pointblank::rows_distinct(
+        columns = c("year_end", "date", "trust_code", "metric"),
+        label = "(season, date, trust_code, metric) is unique"
+      ) |>
+      value_checks() |>
+      pointblank::col_vals_regex(
+        columns = "trust_code", regex = "^[A-Z0-9]{3,5}$",
+        label = "trust codes are 3 to 5 capital letters or digits"
+      ) |>
+      pointblank::col_vals_in_set(
+        columns = "trust_code", set = trusts$trust_code,
+        label = "trust codes are in the trust dimension"
+      ),
+    pointblank::create_agent(england, tbl_name = "england") |>
+      pointblank::col_vals_not_null(
+        columns = c("year_end", "date", "aggregate", "metric"), label = "keys are not missing"
+      ) |>
+      pointblank::rows_distinct(
+        columns = c("year_end", "date", "aggregate", "metric"),
+        label = "(season, date, aggregate, metric) is unique"
+      ) |>
+      value_checks(),
+    pointblank::create_agent(trusts, tbl_name = "trusts") |>
+      pointblank::rows_distinct(columns = "trust_code", label = "one row per trust code"),
+    pointblank::create_agent(merged, tbl_name = "trust_mergers") |>
+      pointblank::col_vals_in_set(
+        columns = "successor_code", set = trusts$trust_code,
+        label = "merger successors are in the trust dimension"
+      )
+  )
+
+  soft <- list(
+    pointblank::create_agent(open_occupied_pairs(silver$trust), tbl_name = "occupied_vs_open") |>
+      pointblank::col_vals_expr(
+        expr = ~ is.na(occupied) | is.na(open) | occupied <= open,
+        label = "occupied beds do not exceed open beds"
+      ),
+    pointblank::create_agent(
+      trust_sum_vs_england(silver$trust, silver$england, tolerance),
+      tbl_name = "trust_sum_vs_england"
+    ) |>
+      pointblank::col_vals_expr(
+        expr = ~ difference <= allowed,
+        label = "sum of trusts matches the England aggregate"
+      )
+  )
+
+  report <- dplyr::bind_rows(
+    purrr::map(hard, \(a) agent_report(pointblank::interrogate(a, progress = FALSE), "stop")),
+    purrr::map(soft, \(a) agent_report(pointblank::interrogate(a, progress = FALSE), "warn"))
+  )
+
+  failed <- report[!report$passed, ]
+  if (any(failed$severity == "warn")) {
+    warn <- failed[failed$severity == "warn", ]
+    cli::cli_warn(c("Silver validation warnings:", report_bullets(warn, "!")))
+  }
+  if (any(failed$severity == "stop")) {
+    stop <- failed[failed$severity == "stop", ]
+    cli::cli_abort(
+      c("Silver validation failed.", report_bullets(stop, "x")),
+      class = "uec_validation_error",
+      report = report
+    )
+  }
+  report
+}
+
+# The value and date checks shared by the trust and England tables.
+value_checks <- function(agent) {
+  agent |>
+    pointblank::col_vals_gte(
+      columns = "value", value = 0, na_pass = TRUE, label = "values are non-negative or missing"
+    ) |>
+    pointblank::col_vals_expr(
+      expr = ~ is.na(value) | value == round(value), label = "values are whole numbers or missing"
+    ) |>
+    pointblank::col_vals_expr(
+      expr = ~ !is.na(period_start) & date >= period_start & date <= period_end,
+      label = "dates fall within the workbook period"
+    )
+}
+
+# One row per trust, day and open/occupied pair, e.g. `ga_adult_beds_open` and
+# `ga_adult_beds_occupied` become the `open` and `occupied` columns for `ga_adult_beds`.
+open_occupied_pairs <- function(trust) {
+  x <- trust[stringr::str_detect(trust$metric, "_(open|occupied)$"), ]
+  x$pair <- stringr::str_remove(x$metric, "_(open|occupied)$")
+  x$kind <- stringr::str_extract(x$metric, "(open|occupied)$")
+  pairs <- intersect(x$pair[x$kind == "open"], x$pair[x$kind == "occupied"])
+  x <- x[x$pair %in% pairs, c("year_end", "date", "trust_code", "pair", "kind", "value")]
+  # Duplicate keys are a hard failure elsewhere; keep the first so this check still runs.
+  out <- tidyr::pivot_wider(
+    x, names_from = "kind", values_from = "value", values_fn = \(v) v[[1]]
+  )
+  for (col in setdiff(c("open", "occupied"), names(out))) out[[col]] <- numeric()
+  out
+}
+
+# Trust totals beside the England "All Acute Trusts" aggregate, with the allowed difference.
+trust_sum_vs_england <- function(trust, england, tolerance) {
+  totals <- dplyr::summarise(
+    trust,
+    trust_total = sum(.data$value, na.rm = TRUE),
+    n_missing = sum(is.na(.data$value)),
+    .by = c("year_end", "date", "metric")
+  )
+  eng <- england[england$aggregate == "all_acute_trusts" & !is.na(england$value), ]
+  eng <- dplyr::select(eng, "year_end", "date", "metric", england = "value")
+  out <- dplyr::inner_join(totals, eng, by = c("year_end", "date", "metric"))
+  out$difference <- abs(out$trust_total - out$england)
+  out$allowed <- pmax(1, tolerance * out$england)
+  out
+}
+
+agent_report <- function(agent, severity) {
+  vs <- agent$validation_set
+  dplyr::tibble(
+    table = agent$tbl_name,
+    check = vs$label,
+    column = vapply(vs$column, \(x) paste(unlist(x), collapse = ", "), character(1)),
+    severity = severity,
+    n = as.integer(vs$n),
+    n_failed = as.integer(vs$n_failed),
+    passed = !vs$eval_error & !is.na(vs$n_failed) & vs$n_failed == 0L
+  )
+}
+
+# Bullets for cli; braces are escaped so that labels are never interpolated.
+report_bullets <- function(rows, bullet) {
+  text <- ifelse(
+    is.na(rows$n_failed),
+    sprintf("%s: %s (%s): could not be evaluated", rows$table, rows$check, rows$column),
+    sprintf("%s: %s (%s): %d of %d rows failed", rows$table, rows$check, rows$column,
+            rows$n_failed, rows$n)
+  )
+  text <- gsub("}", "}}", gsub("{", "{{", text, fixed = TRUE), fixed = TRUE)
+  stats::setNames(text, rep(bullet, length(text)))
+}

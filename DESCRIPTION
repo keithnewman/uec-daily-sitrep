@@ -16,6 +16,7 @@ Imports:
     pointblank,
     purrr,
     readxl,
+    rlang,
     rvest,
     stringr,
     targets,

@@ -45,21 +45,7 @@
 read_sitrep_sheet <- function(path, sheet, year_end = NULL) {
   year_end <- resolve_year_end(path, year_end)
   check_sheet(path, sheet)
-  meta <- read_metadata_block(path, sheet)
-  cells <- read_cell_block(path, sheet)
-  long <- long_cells(cells$raw, first_row = cells$first_row)
-
-  dplyr::tibble(
-    source_file = basename(path),
-    year_end = year_end,
-    sheet = sheet_name(path, sheet),
-    row = long$row,
-    col = long$col,
-    value = long$value,
-    period = meta[["period"]],
-    published = meta[["published"]],
-    revised = meta[["revised"]]
-  )
+  cells_table(read_sheet_parts(path, sheet), path, sheet_name(path, sheet), year_end)
 }
 
 #' @rdname read_sitrep_sheet
@@ -67,30 +53,20 @@ read_sitrep_sheet <- function(path, sheet, year_end = NULL) {
 read_sitrep_footnotes <- function(path, sheet, year_end = NULL) {
   year_end <- resolve_year_end(path, year_end)
   check_sheet(path, sheet)
-  notes <- read_footnote_block(path, sheet, read_cell_block(path, sheet))
-  text <- notes$text
-  numbered <- !is.na(text) & stringr::str_detect(text, "^\\s*\\d+\\.")
-  rows <- notes$row[numbered]
-  text <- text[numbered]
-  dplyr::tibble(
-    source_file = rep(basename(path), length(rows)),
-    year_end = rep(year_end, length(rows)),
-    sheet = rep(sheet_name(path, sheet), length(rows)),
-    row = rows,
-    footnote_no = stringr::str_match(text, "^\\s*(\\d+)\\.")[, 2],
-    text = text
-  )
+  footnotes_table(read_sheet_parts(path, sheet), path, sheet_name(path, sheet), year_end)
 }
 
 #' @rdname read_sitrep_sheet
 #' @export
 read_sitrep_workbook <- function(path, year_end = NULL) {
   year_end <- resolve_year_end(path, year_end)
+  check_sheet(path, 1L)
   sheets <- readxl::excel_sheets(path)
+  parts <- purrr::map(sheets, \(s) read_sheet_parts(path, s))
   list(
-    cells = purrr::map(sheets, \(s) read_sitrep_sheet(path, s, year_end)) |>
+    cells = purrr::map2(parts, sheets, \(p, s) cells_table(p, path, s, year_end)) |>
       purrr::list_rbind(),
-    footnotes = purrr::map(sheets, \(s) read_sitrep_footnotes(path, s, year_end)) |>
+    footnotes = purrr::map2(parts, sheets, \(p, s) footnotes_table(p, path, s, year_end)) |>
       purrr::list_rbind()
   )
 }
@@ -107,59 +83,90 @@ check_sheet <- function(path, sheet) {
   invisible(TRUE)
 }
 
-# Row numbers are Excel row numbers (the sheet's first row is blank, so "Title:" is row 2).
-# The layout of every sheet is: metadata in rows 1-11, the table from row 12, and below the
-# table a blank row followed by the footnotes. `NA` as `last` reads to the end of the sheet.
-# The layout is held in the default arguments of the readers below, not in package-level objects.
-read_block <- function(path, sheet, first, last = NA_integer_) {
-  readxl::read_excel(
+# Reads a sheet once and splits it into its three parts. Row numbers are Excel row numbers
+# (the sheet's first row is blank, so "Title:" is row 2). The layout of every sheet is:
+# metadata in rows 2-11, the table from row 12, then the footnotes (see `find_table_end()`).
+# The layout is held in the default arguments, not in package-level objects.
+read_sheet_parts <- function(path, sheet, metadata_rows = 2:11, table_first_row = 12L) {
+  raw <- readxl::read_excel(
     path,
     sheet = sheet,
-    range = readxl::cell_rows(c(first, last)),
+    range = readxl::cell_rows(c(1L, NA)),
     col_names = FALSE,
     col_types = "text",
     .name_repair = "minimal"
   )
-}
-
-# Read 1: the metadata rows at the top.
-read_metadata_block <- function(path, sheet, metadata_rows = c(1L, 11L)) {
-  extract_metadata(read_block(path, sheet, metadata_rows[[1]], metadata_rows[[2]]))
-}
-
-# Read 2: the table, from the row after the metadata. readxl can't stop at a blank row, so
-# the block is cut at the blank row that follows the trust rows (the first blank row after
-# the one that separates the England aggregates from the trusts, below the "Region" header).
-# `end_row` is that blank row, or `NA` if the table runs to the end of the sheet.
-read_cell_block <- function(path, sheet, table_first_row = 12L) {
-  raw <- read_block(path, sheet, table_first_row)
-  blank <- which(rowSums(!is.na(raw)) == 0L)
-  header <- which(stringr::str_detect(raw[[1]], "Region"))
-  if (length(header) == 0L) {
-    cli::cli_abort("Can't find the {.val Region} header row in sheet {.val {sheet}}.")
+  if (nrow(raw) < table_first_row) {
+    cli::cli_abort("Sheet {.val {sheet_name(path, sheet)}} has no table below its metadata.")
   }
-  blank <- blank[blank > header[[1]]]
-  end <- if (length(blank) >= 2L) blank[[2]] else NA_integer_
-  keep <- if (is.na(end)) seq_len(nrow(raw)) else seq_len(end - 1L)
+  table <- drop_leading_empty_cols(raw[seq.int(table_first_row, nrow(raw)), , drop = FALSE])
+  end <- find_table_end(table, sheet_name(path, sheet))
+  keep <- if (is.na(end)) seq_len(nrow(table)) else seq_len(end - 1L)
+  notes <- if (is.na(end)) integer() else seq.int(end, nrow(table))
   list(
-    raw = raw[keep, , drop = FALSE],
-    first_row = table_first_row,
-    end_row = if (is.na(end)) NA_integer_ else table_first_row + end - 1L
+    metadata = extract_metadata(drop_leading_empty_cols(raw[metadata_rows, , drop = FALSE])),
+    cells = long_cells(table[keep, , drop = FALSE], first_row = table_first_row),
+    footnotes = list(row = table_first_row + notes - 1L, text = table[[1]][notes])
   )
 }
 
-# Read 3: the footnotes, from the row after the blank line that ends the table. Skipped if
-# the table has no blank line at its end (e.g. the 2025-26 workbook has no footnotes).
-read_footnote_block <- function(path, sheet, cells) {
-  if (is.na(cells$end_row)) {
-    return(list(row = integer(), text = character()))
+# Each part is aligned on its own first non-empty column. Column A is empty in some sheets
+# (e.g. 2023-24 "Neonatal critical care", whose only column A content is a stray character
+# in row 1), so `col` counts from the table's first column rather than from Excel column A.
+drop_leading_empty_cols <- function(x) {
+  filled <- which(colSums(!is.na(x)) > 0L)
+  if (length(filled) == 0L) x else x[, seq.int(filled[[1]], ncol(x)), drop = FALSE]
+}
+
+# Returns the position (within `table`, the rows from the end of the metadata down) of the
+# first row after the trust rows, or `NA` if the table runs to the end of the sheet. Below
+# the "Region" header come the England rows, a blank row, then the trusts. The trusts end at
+# the next blank row, or at a "Notes:" row or numbered footnote if no blank row separates
+# them (as in 2021-22 and 2022-23).
+find_table_end <- function(table, sheet = "") {
+  first <- table[[1]]
+  header <- which(stringr::str_detect(first, "Region"))
+  if (length(header) == 0L) {
+    cli::cli_abort("Can't find the {.val Region} header row in sheet {.val {sheet}}.")
   }
-  first <- cells$end_row + 1L
-  raw <- read_block(path, sheet, first)
-  if (nrow(raw) == 0L) {
-    return(list(row = integer(), text = character()))
-  }
-  list(row = first + seq_len(nrow(raw)) - 1L, text = raw[[1]])
+  header <- header[[1]]
+  below <- seq_along(first) > header
+  blank <- which(below & rowSums(!is.na(table)) == 0L)
+  notes <- which(below & stringr::str_detect(first, "^\\s*(Notes:?\\s*$|\\d+\\.)"))
+  ends <- c(if (length(blank) >= 2L) blank[[2]], notes)
+  if (length(ends) == 0L) NA_integer_ else min(ends)
+}
+
+cells_table <- function(parts, path, sheet, year_end) {
+  long <- parts$cells
+  meta <- parts$metadata
+  dplyr::tibble(
+    source_file = basename(path),
+    year_end = year_end,
+    sheet = sheet,
+    row = long$row,
+    col = long$col,
+    value = long$value,
+    period = meta[["period"]],
+    published = meta[["published"]],
+    revised = meta[["revised"]]
+  )
+}
+
+# Only numbered lines are footnotes; this drops the "Notes:" heading and blank rows.
+footnotes_table <- function(parts, path, sheet, year_end) {
+  text <- parts$footnotes$text
+  numbered <- !is.na(text) & stringr::str_detect(text, "^\\s*\\d+\\.")
+  rows <- parts$footnotes$row[numbered]
+  text <- text[numbered]
+  dplyr::tibble(
+    source_file = rep(basename(path), length(rows)),
+    year_end = rep(year_end, length(rows)),
+    sheet = rep(sheet, length(rows)),
+    row = rows,
+    footnote_no = stringr::str_match(text, "^\\s*(\\d+)\\.")[, 2],
+    text = text
+  )
 }
 
 sheet_name <- function(path, sheet) {

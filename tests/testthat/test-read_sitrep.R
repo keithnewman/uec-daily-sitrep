@@ -60,6 +60,31 @@ test_that("footnote-free workbooks give an empty footnote table", {
   expect_gt(nrow(read_sitrep_sheet(f, "Flu", year_end = 2026)), 0L)
 })
 
+test_that("find_table_end() stops at a blank row or at the notes", {
+  tbl <- function(col1) {
+    dplyr::tibble(a = col1, b = ifelse(is.na(col1), NA_character_, "1"))
+  }
+  england <- c("Provider Level Data", NA, "NHS England Region", "-", "-", NA)
+  # Blank row between the trusts and the footnotes (2024-25).
+  x <- tbl(c(england, "London", "London", NA, "1. A note"))
+  expect_identical(find_table_end(x), 9L)
+  # "Notes:" straight after the last trust (2021-22, 2022-23).
+  x <- tbl(c(england, "London", "Notes:", "1. A note"))
+  expect_identical(find_table_end(x), 8L)
+  # A numbered note straight after the last trust.
+  x <- tbl(c(england, "London", "1. A note"))
+  expect_identical(find_table_end(x), 8L)
+  # No footnotes (2025-26).
+  expect_identical(find_table_end(tbl(c(england, "London", "London"))), NA_integer_)
+  expect_error(find_table_end(tbl(c("x", "y")), "Flu"), "Region")
+})
+
+test_that("drop_leading_empty_cols() aligns a block on its first filled column", {
+  x <- dplyr::tibble(a = c(NA, NA), b = c("x", NA), c = c(NA, "y"))
+  expect_identical(names(drop_leading_empty_cols(x)), c("b", "c"))
+  expect_identical(drop_leading_empty_cols(x[, "b"]), x[, "b"])
+})
+
 test_that("bad inputs give clear errors", {
   expect_error(read_sitrep_sheet("nope.xlsx", "Flu", 2025), "existing file")
   expect_error(read_sitrep_sheet(sample_2425(), "Nope", 2025), "Nope")
@@ -72,6 +97,9 @@ test_that("every season's workbook parses (local pipeline-data/raw files only)",
   for (f in files) {
     w <- read_sitrep_workbook(f)
     expect_gt(nrow(w$cells), 0L)
-    expect_false(all(is.na(w$cells$period)), label = basename(f))
+    expect_false(anyNA(w$cells$period), label = basename(f))
+    expect_false(any(grepl("^Notes:?$", w$cells$value)), label = basename(f))
+    expect_false(any(grepl("^\\s*\\d+\\. [A-Za-z]", w$cells$value)), label = basename(f))
+    if (grepl("2021-22|2022-23|2024-25", f)) expect_gt(nrow(w$footnotes), 0L)
   }
 })

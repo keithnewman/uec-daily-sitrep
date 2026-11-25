@@ -36,5 +36,28 @@ list(
     iteration = "list"
   ),
   tar_target(bronze_cells, dplyr::bind_rows(lapply(bronze, `[[`, "cells"))),
-  tar_target(bronze_footnotes, dplyr::bind_rows(lapply(bronze, `[[`, "footnotes")))
+  tar_target(bronze_footnotes, dplyr::bind_rows(lapply(bronze, `[[`, "footnotes"))),
+  # Silver layer: tidy, typed tables. Each season is tidied in its own branch, so only a
+  # republished season is redone; the cross-season tables are cheap and always rebuilt.
+  tar_target(
+    silver_branch,
+    tidy_sitrep_cells(bronze$cells),
+    pattern = map(bronze),
+    iteration = "list"
+  ),
+  tar_target(silver_trust, dplyr::bind_rows(lapply(silver_branch, `[[`, "trust"))),
+  tar_target(silver_england, dplyr::bind_rows(lapply(silver_branch, `[[`, "england"))),
+  tar_target(silver_periods, sitrep_periods(bronze_cells)),
+  tar_target(trusts, build_trust_dim(silver_trust)),
+  tar_target(silver_footnotes, tidy_sitrep_footnotes(bronze_footnotes, silver_trust)),
+  # Errors (and so stops everything downstream) if a hard check fails; soft-check warnings
+  # are kept in the returned report.
+  tar_target(
+    silver_validation,
+    validate_silver(
+      list(trust = silver_trust, england = silver_england),
+      trusts = trusts,
+      periods = silver_periods
+    )
+  )
 )

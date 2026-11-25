@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The point of the project is to show what can be done with only free, open-source tools and static hosting. Do not introduce anything that needs a server, a database, a paid service or user accounts. The data is public, under the Open Government Licence; no auth is needed.
 
-Current state: only `get_year_end()` and `get_download_url()` exist. `ROADMAP.md` holds the module-by-module plan and the observed workbook layout. Read it before starting pipeline or dashboard work, and update it when a module's design changes.
+Current state: modules 0–3 are done (acquisition, bronze and silver layers, wired into `inst/_targets.R`); module 4 (gold and Parquet export) is next. `ROADMAP.md` holds the module-by-module plan and the observed workbook layout. Read it before starting pipeline or dashboard work, and update it when a module's design changes.
 
 ## Commands
 
@@ -31,12 +31,12 @@ From a shell, `Rscript -e 'devtools::test()'` works the same way. Roxygen uses m
 
 ## Source workbook layout (drives all parsing)
 
-This was checked against the 2024-25 and 2025-26 files in `inst/extdata/`; earlier seasons are not yet checked.
+This was checked against the 2024-25 and 2025-26 files in `inst/extdata/`, and against 2021-22 to 2025-26 in the git-ignored `pipeline-data/raw/` (the tests that use those skip when it is empty). `ROADMAP.md` lists the per-season differences.
 
-- There are 15 sheets per workbook. (Row numbers below count from the first non-blank row, as `readxl` does by default. The sheet's first Excel row is blank, so add 1 for the Excel row numbers that the bronze `row` column uses.)  Rows 1–10 are metadata ("Period:", "Published:" and so on). Row 14 holds the Region / Code / Name headers. Two England aggregate rows come first, then trusts, then footnotes.
+- There are 15 sheets per workbook (13 in 2021-22 and 2022-23). (Row numbers below count from the first non-blank row, as `readxl` does by default. The sheet's first Excel row is blank, so add 1 for the Excel row numbers that the bronze `row` column uses.) Rows 1–10 are metadata ("Period:", "Published:" and so on). Row 14 holds the Region / Code / Name headers. Two England aggregate rows come first, then trusts, then footnotes (sometimes under a "Notes:" row with no blank row before it). Find the header row and the Region/Code/Name columns by label, not by position. Missing values are `-`.
 - Dates are Excel serial numbers. Single-metric sheets (A&E Closures/Diverts) have one column per day. The other sheets have repeating 2–3 column blocks per day: the date is in row 13 above the first column only, and the metric label is in row 14.
-- **The row 11 variable codes are wrong on several sheets** (e.g. the Flu and RSV sheets say `Beds_Closed_Noro`). Derive metric names from sheet name + row 14 label instead.
-- The footnotes describe trust mergers and data-quality incidents. Trust codes and names change between seasons.
+- **The row 11 variable codes are wrong on several sheets** (e.g. the Flu and RSV sheets say `Beds_Closed_Noro`). Derive metric names from sheet name + row 14 label instead, via `inst/extdata/metric_lookup.csv`.
+- The footnotes describe trust mergers and data-quality incidents. Trust codes and names change between seasons; mergers are kept by hand in `inst/extdata/trust_mergers.csv`.
 - A season's workbook starts in late November (e.g. 24 Nov 2025), before the 1 December boundary used by `get_year_end()`. Assign the season from the source file, not from the observation date.
 - Each sample workbook is about 2.5 MB. Use them as offline test fixtures rather than adding more.
 

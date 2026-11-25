@@ -68,8 +68,5 @@ download_file <- function(url, path) {
 }
 
 sitrep_file_path <- function(year_end, dest) {
-  file.path(
-    dest,
-    sprintf("uec_sitrep_%d-%02d.xlsx", year_end - 1L, year_end %% 100L)
-  )
+  file.path(dest, paste0("uec_sitrep_", season_label(year_end), ".xlsx"))
 }

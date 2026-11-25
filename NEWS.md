@@ -13,3 +13,13 @@
   `read_sitrep_workbook()` read a workbook as long-format text cells (with the
   workbook metadata on every row) and a separate footnotes table. `inst/_targets.R`
   gains `bronze_cells` and `bronze_footnotes` targets.
+* Bronze fixes: footnotes that follow the trust rows without a blank row (2021-22,
+  2022-23) are now split off the cell table, and the 2023-24 "Neonatal critical
+  care" sheet now gets its metadata. Each sheet is read once instead of three times.
+* New silver layer: `tidy_sitrep_cells()` turns bronze cells into typed, long-format
+  trust and England tables, with metric names from `inst/extdata/metric_lookup.csv`.
+  `build_trust_dim()`, `tidy_sitrep_footnotes()` and `sitrep_periods()` build the
+  trust dimension (with mergers from `inst/extdata/trust_mergers.csv`), footnotes
+  and workbook periods. `validate_silver()` runs pointblank checks: hard failures
+  stop the pipeline; soft ones warn and go into a report. `inst/_targets.R` gains
+  the silver targets.
