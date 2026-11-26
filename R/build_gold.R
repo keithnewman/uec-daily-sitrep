@@ -5,7 +5,9 @@
 #' small, dashboard-shaped tables described by [gold_dictionary()]:
 #'
 #' * `beds_daily`, `illness_daily` and `ae_daily`: one row per trust per day,
-#'   with one integer column per metric of that topic.
+#'   with one integer column per metric of that topic. A season with adult and
+#'   paediatric G&A beds but no total (2021-22) gets the total G&A metrics
+#'   derived as adult plus paediatric, in every table.
 #' * `region_daily`: every metric summed over the trusts in each region, one
 #'   row per region per day, with the number of trusts (`n_trusts`). Missing
 #'   trust values are left out of the sum; when every trust is missing, the
@@ -62,6 +64,10 @@ build_gold_season <- function(silver, footnotes, dictionary = gold_dictionary())
     )
   }
   season <- season_label(year_end)
+  trust <- derive_ga_totals(
+    trust, c("season", "year_end", "date", "region", "trust_code", "trust_name")
+  )
+  england <- derive_ga_totals(silver$england, c("season", "year_end", "date", "aggregate"))
 
   tables <- gold_tables()
   metric_cols <- \(tbl) dictionary$column[dictionary$table == tbl & dictionary$metric]
@@ -94,7 +100,7 @@ build_gold_season <- function(silver, footnotes, dictionary = gold_dictionary())
     dplyr::arrange(.data$date, .data$region)
 
   out$england_daily <- wide(
-    silver$england, c("season", "year_end", "date", "aggregate"), metric_cols("england_daily")
+    england, c("season", "year_end", "date", "aggregate"), metric_cols("england_daily")
   ) |>
     dplyr::arrange(.data$date, .data$aggregate)
 
@@ -122,4 +128,25 @@ build_gold_season <- function(silver, footnotes, dictionary = gold_dictionary())
   }
   tables_out <- purrr::imap(out[partitioned], \(x, tbl) conform_gold(x, tbl, dictionary))
   list(season = season, year_end = as.integer(year_end), tables = tables_out)
+}
+
+# Derives the total G&A bed metrics (open, void, occupied) as adult plus paediatric, for a
+# season that has both parts but no total (2021-22 has no Total G&A beds sheet), so totals can
+# be compared across seasons. A season that publishes a total is left alone. A missing part
+# is left out of the sum (e.g. a trust with no paediatric beds); the total is missing only
+# when both parts are. `x` is long silver data; `id_cols` identify one row per metric.
+derive_ga_totals <- function(x, id_cols) {
+  for (measure in c("open", "void", "occupied")) {
+    total <- paste0("ga_total_beds_", measure)
+    parts <- paste0(c("ga_adult_beds_", "ga_paed_beds_"), measure)
+    if (total %in% x$metric || !all(parts %in% x$metric)) next
+    derived <- x[x$metric %in% parts, ] |>
+      dplyr::summarise(
+        value = if (all(is.na(.data$value))) NA_real_ else sum(.data$value, na.rm = TRUE),
+        .by = dplyr::all_of(id_cols)
+      )
+    derived$metric <- total
+    x <- dplyr::bind_rows(x, derived)
+  }
+  x
 }

@@ -109,7 +109,7 @@ gold_tables <- function() {
 # The version of the gold processing. Bump it by hand whenever the gold output would change
 # for the same input (processing, lookup tables or schema), so that cached seasons rebuild.
 pipeline_version <- function() {
-  "1"
+  "2"
 }
 
 # R prototypes of the dictionary types.

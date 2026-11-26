@@ -1,0 +1,93 @@
+// Comparing seasons: lining previous seasons up with the current one.
+import type { Measure } from "../data/measures";
+import { isoDate, type DayRow } from "../data/places";
+
+const DAY = 864e5;
+
+/**
+ * Moves a date `k` seasons forward into the current season's frame. By calendar
+ * date, the day and month stay the same (29 February has no partner, so it is
+ * dropped). By weekday, it moves 364 days per season, so Mondays line up.
+ */
+export function toFrame(date: Date, k: number, byWeekday: boolean): Date | null {
+  if (k === 0) return date;
+  if (byWeekday) return new Date(date.getTime() + 364 * k * DAY);
+  if (date.getUTCMonth() === 1 && date.getUTCDate() === 29) return null;
+  return new Date(Date.UTC(date.getUTCFullYear() + k, date.getUTCMonth(), date.getUTCDate()));
+}
+
+/** The inverse of toFrame(): the real date `k` seasons back. */
+export function fromFrame(x: Date, k: number, byWeekday: boolean): Date {
+  if (byWeekday) return new Date(x.getTime() - 364 * k * DAY);
+  return new Date(Date.UTC(x.getUTCFullYear() - k, x.getUTCMonth(), x.getUTCDate()));
+}
+
+export interface Point {
+  /** Position on the chart, in the current season's frame. */
+  x: Date;
+  /** The real date of the value. */
+  date: Date;
+  v: number | null;
+  row: DayRow;
+}
+
+export interface Series {
+  season: string;
+  /** Seasons back from the current one (0 = current). */
+  k: number;
+  /** Style slot among previous seasons, most recent first (-1 = current). */
+  slot: number;
+  points: Point[];
+  byX: Map<string, Point>;
+}
+
+export interface SeasonRows {
+  season: string;
+  yearEnd: number;
+  rows: DayRow[];
+}
+
+/**
+ * One series per season, current first. Previous seasons with no values for
+ * this measure are left out, so they don't draw or label an empty line.
+ * `slot` follows the season's position among all previous seasons, so a
+ * season keeps its style when others are hidden.
+ */
+export function buildSeries(
+  current: SeasonRows,
+  previous: SeasonRows[],
+  allPrevious: string[],
+  m: Measure,
+  byWeekday: boolean,
+): Series[] {
+  const one = (s: SeasonRows, k: number, slot: number): Series => {
+    const points: Point[] = [];
+    for (const row of s.rows) {
+      const x = toFrame(row.date, k, byWeekday);
+      if (x) points.push({ x, date: row.date, v: m.get(row), row });
+    }
+    return { season: s.season, k, slot, points, byX: new Map(points.map((p) => [isoDate(p.x), p])) };
+  };
+  return [
+    one(current, 0, -1),
+    ...previous
+      .map((s) => one(s, current.yearEnd - s.yearEnd, allPrevious.indexOf(s.season)))
+      .filter((s) => s.points.some((p) => p.v != null)),
+  ];
+}
+
+/** The latest reported value in a list of rows. */
+export function latest(rows: DayRow[], m: Measure): { date: Date; v: number; row: DayRow } | null {
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const row = rows[i] as DayRow;
+    const v = m.get(row);
+    if (v != null) return { date: row.date, v, row };
+  }
+  return null;
+}
+
+export function valueOn(rows: DayRow[], date: Date, m: Measure): number | null {
+  const key = isoDate(date);
+  const row = rows.find((r) => isoDate(r.date) === key);
+  return row ? m.get(row) : null;
+}

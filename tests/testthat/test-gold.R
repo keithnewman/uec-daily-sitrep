@@ -76,6 +76,36 @@ test_that("build_gold_season() shapes trust, region and England tables", {
   expect_type(notes$footnote_no, "integer")
 })
 
+test_that("a season without total G&A beds gets them as adult plus paediatric", {
+  s <- gold_silver_fixture()
+  paed <- s$trust[s$trust$metric == "ga_adult_beds_open", ]
+  paed$metric <- "ga_paed_beds_open"
+  paed$value <- 2
+  paed$value[paed$trust_code == "RAP"] <- NA # no paediatric beds: total is adult alone
+  s$trust <- dplyr::bind_rows(s$trust, paed)
+  eng <- s$england[s$england$metric == "ga_adult_beds_open", ]
+  eng$metric <- "ga_paed_beds_open"
+  eng$value <- 4
+  s$england <- dplyr::bind_rows(s$england, eng)
+
+  gold <- build_gold_season(s, gold_footnotes_fixture())
+  beds <- gold$tables$beds_daily
+  expect_equal(beds$ga_total_beds_open, ifelse(beds$trust_code == "RAP", 10L, 12L))
+  # Only open beds have both parts, so void and occupied totals stay missing.
+  expect_true(all(is.na(beds$ga_total_beds_occupied)))
+  region <- gold$tables$region_daily
+  expect_equal(region$ga_total_beds_open[region$region == "London"], c(22L, 22L))
+  expect_equal(unique(gold$tables$england_daily$ga_total_beds_open), 34L)
+
+  # A season that publishes a total keeps it.
+  total <- s$trust[s$trust$metric == "ga_adult_beds_open", ]
+  total$metric <- "ga_total_beds_open"
+  total$value <- 99
+  s$trust <- dplyr::bind_rows(s$trust, total)
+  gold <- build_gold_season(s, gold_footnotes_fixture())
+  expect_equal(unique(gold$tables$beds_daily$ga_total_beds_open), 99L)
+})
+
 test_that("build_gold_season() wants exactly one season", {
   s <- gold_silver_fixture()
   s$trust$year_end[[1]] <- 2024L

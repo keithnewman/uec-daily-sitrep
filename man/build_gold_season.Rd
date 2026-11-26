@@ -24,7 +24,9 @@ list of tibbles.
 small, dashboard-shaped tables described by \code{\link[=gold_dictionary]{gold_dictionary()}}:
 \itemize{
 \item \code{beds_daily}, \code{illness_daily} and \code{ae_daily}: one row per trust per day,
-with one integer column per metric of that topic.
+with one integer column per metric of that topic. A season with adult and
+paediatric G&A beds but no total (2021-22) gets the total G&A metrics
+derived as adult plus paediatric, in every table.
 \item \code{region_daily}: every metric summed over the trusts in each region, one
 row per region per day, with the number of trusts (\code{n_trusts}). Missing
 trust values are left out of the sum; when every trust is missing, the

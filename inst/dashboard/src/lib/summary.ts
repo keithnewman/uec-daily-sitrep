@@ -1,0 +1,84 @@
+// Text summaries and notes for charts, generated from the data.
+import { DERIVED_TOTAL_SEASONS, MEASURE, type Measure } from "../data/measures";
+import type { DayRow } from "../data/places";
+import { dLong, dMed, delta, fmt, nf } from "./format";
+import { fromFrame, latest, valueOn } from "./seasons";
+
+const DAY = 864e5;
+
+export interface SummaryInput {
+  m: Measure;
+  current: { season: string; rows: DayRow[] };
+  /** The previous season, for the year-earlier comparison (always loaded). */
+  previous?: { season: string; rows: DayRow[] };
+  placeIn: string;
+  byWeekday: boolean;
+}
+
+/** One paragraph: latest value, week and year comparisons, and the season's peak. */
+export function summarise({ m, current, previous, placeIn, byWeekday }: SummaryInput): string {
+  const last = latest(current.rows, m);
+  if (!last) return `No figures were reported for this measure ${placeIn} in ${current.season}.`;
+  let txt = `On ${dMed.format(last.date)}, ${fmt(m, last.v)} ${m.noun} ${placeIn}`;
+  const week = delta(m, last.v, valueOn(current.rows, new Date(last.date.getTime() - 7 * DAY), m));
+  txt += week ? `, ${week.dir === "same" ? "unchanged from" : `${week.text} on`} a week earlier.` : ".";
+  if (m.key === "occupancy" && last.row.ga_total_beds_occupied != null && last.row.ga_total_beds_open != null) {
+    txt += ` That is ${nf.format(last.row.ga_total_beds_occupied)} occupied beds out of ${nf.format(last.row.ga_total_beds_open)} open.`;
+  }
+  if (previous) {
+    const d = fromFrame(last.date, 1, byWeekday);
+    const v = valueOn(previous.rows, d, m);
+    if (v != null) {
+      const how = byWeekday ? "the same day of the week a year earlier" : "the same date a year earlier";
+      txt += ` On ${dLong.format(d)}, ${how}, the figure was ${fmt(m, v)}.`;
+    }
+  }
+  let peak = last;
+  for (const row of current.rows) {
+    const v = m.get(row);
+    if (v != null && v > peak.v) peak = { date: row.date, v, row };
+  }
+  txt += ` This season's peak was ${fmt(m, peak.v)} on ${dMed.format(peak.date)}.`;
+  return txt;
+}
+
+export interface NotesInput {
+  m: Measure;
+  currentRows: DayRow[];
+  visibleSeasons: string[];
+  byWeekday: boolean;
+  isTrust: boolean;
+  mergers: { name: string; code: string; on: Date }[];
+}
+
+/** Notes under a chart: definitions in context, data caveats and mergers. */
+export function chartNotes({ m, currentRows, visibleSeasons, byWeekday, isTrust, mergers }: NotesInput): string[] {
+  const notes: string[] = [];
+  const hasPrevious = visibleSeasons.length > 1;
+  if (m.key === "occupancy") {
+    const voids = currentRows.map((r) => r.ga_total_beds_void).filter((v): v is number => v != null);
+    const lv = latest(currentRows, MEASURE.void);
+    notes.push(
+      lv
+        ? `Occupancy is occupied beds divided by open beds. Void beds (unavailable to non-COVID admissions) are not part of the calculation: there were ${nf.format(lv.v)} on ${dMed.format(lv.date)}, and between ${Math.min(...voids)} and ${Math.max(...voids)} a day this season.`
+        : "Occupancy is occupied beds divided by open beds. Void beds are not part of the calculation.",
+    );
+  }
+  if (["occupancy", "occ", "open", "void"].includes(m.key)) {
+    const derived = DERIVED_TOTAL_SEASONS.filter((s) => visibleSeasons.includes(s));
+    if (derived.length) notes.push(`${derived.join(", ")} has no total G&A figures, so its line adds up adult and paediatric beds.`);
+  }
+  if (m.key === "flu") notes.push("Counts general and acute beds and critical care beds occupied by laboratory-confirmed cases of influenza.");
+  if (m.key === "void" && hasPrevious) notes.push("Void beds were not published in 2021-22.");
+  if (m.key === "esc" && hasPrevious) notes.push("Escalation beds have been published only since 2023-24.");
+  if (isTrust) {
+    notes.push("Days this trust didn't report show as gaps in the line, not zeros.");
+    for (const g of mergers) {
+      notes.push(`${g.name} (${g.code}) merged into this trust on ${dMed.format(g.on)}. Earlier figures cover this trust alone, so expect a step change at the merger.`);
+    }
+  }
+  if (byWeekday && hasPrevious) {
+    notes.push("Previous seasons are lined up by day of the week, so their dates drift by a day or two a year. Hover text and the table show each point's real date.");
+  }
+  return notes;
+}

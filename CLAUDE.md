@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The point of the project is to show what can be done with only free, open-source tools and static hosting. Do not introduce anything that needs a server, a database, a paid service or user accounts. The data is public, under the Open Government Licence; no auth is needed.
 
-Current state: modules 0–5 are done (acquisition, bronze, silver and gold layers with Parquet export to `pipeline-data/gold/`, wired into `inst/_targets.R`, run by `run_pipeline()` and weekly by `.github/workflows/pipeline.yaml`); module 6 (dashboard scaffold) is next. The gold schema is the data dictionary: `inst/extdata/gold_tables.csv`, `gold_schema.csv` and the `topic` column of `metric_lookup.csv`. Change those, not code, to add or move columns, and bump `pipeline_version()` when gold output changes. `ROADMAP.md` holds the module-by-module plan and the observed workbook layout. Read it before starting pipeline or dashboard work, and update it when a module's design changes.
+Current state: modules 0–5 are done (acquisition, bronze, silver and gold layers with Parquet export to `pipeline-data/gold/`, wired into `inst/_targets.R`, run by `run_pipeline()` and weekly by `.github/workflows/pipeline.yaml`); module 6 (dashboard scaffold) is next; its design was agreed in 0.2.0 from a reviewed mockup and is recorded in the Module 6 section of `ROADMAP.md` (site name: UEC Daily SitRep Explorer). The gold schema is the data dictionary: `inst/extdata/gold_tables.csv`, `gold_schema.csv` and the `topic` column of `metric_lookup.csv`. Change those, not code, to add or move columns, and bump `pipeline_version()` when gold output changes. `ROADMAP.md` holds the module-by-module plan and the observed workbook layout. Read it before starting pipeline or dashboard work, and update it when a module's design changes.
 
 ## Commands
 
@@ -28,6 +28,19 @@ lintr::lint_package()                     # lint (.lintr: line length 100)
 ```
 
 From a shell, `Rscript -e 'devtools::test()'` works the same way. Roxygen uses markdown. Edit the `#'` comments, never `NAMESPACE` or `man/` directly.
+
+The dashboard (`inst/dashboard/`) uses Node 22 (`.nvmrc`; on this machine via nvm in `~/.nvm`, so run `. ~/.nvm/nvm.sh && nvm use` first; the system Node is 18 and has no npm). Install dependencies with `npm ci`; add new ones with `npm install --before=<date two weeks ago> --save-exact`.
+
+```sh
+npm run data          # copy pipeline-data/gold/ into public/data/ (run the pipeline first)
+npm run dev           # local dev server
+npm run gen:types     # regenerate src/data/schema.gen.ts from inst/extdata/*.csv
+npm run typecheck     # tsc
+npm test              # vitest: unit tests, plus app + axe-core tests on the real gold files
+VITE_BASE=/uec-daily-sitrep/ npm run build   # static dist/ for GitHub Pages
+```
+
+After changing package code the pipeline uses, reinstall (`R CMD INSTALL .`); `targets` doesn't track package internals, so invalidate the affected targets (e.g. `targets::tar_invalidate(starts_with("gold"))`) before `run_pipeline()`.
 
 ## Source workbook layout (drives all parsing)
 
@@ -53,7 +66,8 @@ This was checked against the 2024-25 and 2025-26 files in `inst/extdata/`, and a
 - GitHub Pages cannot fetch Actions artifacts at runtime, and release assets lack CORS headers. The Parquet files must be copied into the dashboard build and deployed with it in the Pages artifact.
 - The dashboard source lives inside the R package (`inst/dashboard/`). Its `node_modules/`, `dist/` and generated data must be listed in `.Rbuildignore` (and `.gitignore`), or `R CMD check` breaks.
 - **WCAG 2.2 AA compliance is a requirement for all dashboard work.** Every chart needs a text summary and a table alternative, and must not rely on colour alone. Use native or accessible headless form controls, with targets of at least 24×24 px. Announce filter results in a live region. The layout must reflow at 320 px. See the accessibility section of `ROADMAP.md` for the full list, and check new UI against it.
-- The planned stack is Vite + React + TypeScript, with hyparquet for reading Parquet; see `ROADMAP.md` module 6. The user is new to React, so explain React-specific patterns when introducing them.
+- The planned stack is Vite + React + TypeScript, with hyparquet for reading Parquet and Observable Plot for charts; see `ROADMAP.md` module 6. The user is new to React, so explain React-specific patterns when introducing them.
+- The project is not affiliated with NHS England. The visual style borrows from the NHS palette (see "Visual style" in `ROADMAP.md` module 6) but must not imitate it: no NHS logo or wordmark, no solid NHS-blue header bar, no "NHS" in the site name, and an "Unofficial" disclaimer in the header.
 
 ## Testing notes
 

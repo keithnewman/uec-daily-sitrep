@@ -1,0 +1,66 @@
+/* Design tokens. Contrast ratios are in ROADMAP.md (module 6, Visual style).
+   The palette borrows from the NHS England identity but must not imitate it:
+   no logo, no "NHS" wordmark, no solid NHS-blue header bar. */
+:root {
+  --bg: #ffffff;
+  --surface-alt: #e8edee;
+  --text: #231f20;
+  --text-2: #425563;
+  --border: #768692;
+  --rule: #d3dadd;
+  --link: #003087;
+  --accent: #005eb8;
+  --accent-ink: #ffffff;
+  --focus: #003087;
+  --danger: #da291c;
+  /* Current season, then previous seasons, most recent first (darker = more recent). */
+  --s1: #005eb8;
+  --p1: #425563;
+  --p2: #5a6b77;
+  --p3: #6b7b87;
+  --p4: #768692;
+  --font: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+/* Dark: "system" (no data-theme) follows the device; an explicit choice wins either way. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #11161b;
+    --surface-alt: #1d252c;
+    --text: #e8edee;
+    --text-2: #aab7c1;
+    --border: #7d8c97;
+    --rule: #2e3943;
+    --link: #8cc2f5;
+    --accent: #8cc2f5;
+    --accent-ink: #0b1116;
+    --focus: #8cc2f5;
+    --danger: #ff8a80;
+    --s1: #6fb1f2;
+    --p1: #9daab4;
+    --p2: #8a98a3;
+    --p3: #7a8893;
+    --p4: #6c7a85;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #11161b;
+  --surface-alt: #1d252c;
+  --text: #e8edee;
+  --text-2: #aab7c1;
+  --border: #7d8c97;
+  --rule: #2e3943;
+  --link: #8cc2f5;
+  --accent: #8cc2f5;
+  --accent-ink: #0b1116;
+  --focus: #8cc2f5;
+  --danger: #ff8a80;
+  --s1: #6fb1f2;
+  --p1: #9daab4;
+  --p2: #8a98a3;
+  --p3: #7a8893;
+  --p4: #6c7a85;
+}

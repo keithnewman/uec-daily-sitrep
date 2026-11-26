@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { MEASURE } from "../data/measures";
+import { parseDate, type DayRow } from "../data/places";
+import { buildSeries, fromFrame, latest, toFrame } from "./seasons";
+
+const d = parseDate;
+
+describe("season alignment", () => {
+  it("keeps the day and month by calendar date, and drops 29 February", () => {
+    expect(toFrame(d("2024-12-01"), 1, false)).toEqual(d("2025-12-01"));
+    expect(toFrame(d("2024-02-29"), 2, false)).toBeNull();
+    expect(fromFrame(d("2026-03-29"), 1, false)).toEqual(d("2025-03-29"));
+  });
+
+  it("moves 364 days a season by weekday, so weekdays match", () => {
+    const x = toFrame(d("2024-11-25"), 1, true) as Date; // a Monday
+    expect(x).toEqual(d("2025-11-24"));
+    expect(x.getUTCDay()).toBe(1);
+    expect(fromFrame(x, 1, true)).toEqual(d("2024-11-25"));
+  });
+});
+
+const rows = (start: string, values: (number | null)[]): DayRow[] =>
+  values.map((v, i) => ({ date: new Date(d(start).getTime() + i * 864e5), long_stay_21_days: v }));
+
+describe("buildSeries()", () => {
+  const cur = { season: "2025-26", yearEnd: 2026, rows: rows("2025-11-24", [1, 2, 3]) };
+  const prev = [
+    { season: "2023-24", yearEnd: 2024, rows: rows("2023-11-24", [5, 6, 7]) },
+    { season: "2022-23", yearEnd: 2023, rows: rows("2022-11-24", [null, null, null]) },
+  ];
+  const all = ["2024-25", "2023-24", "2022-23"];
+
+  it("keeps each season's style slot and leaves out seasons with no values", () => {
+    const s = buildSeries(cur, prev, all, MEASURE.ls21, false);
+    expect(s.map((x) => x.season)).toEqual(["2025-26", "2023-24"]);
+    expect(s[1]?.slot).toBe(1);
+    expect(s[1]?.k).toBe(2);
+    expect(s[1]?.points[0]?.x).toEqual(d("2025-11-24"));
+    expect(s[1]?.points[0]?.date).toEqual(d("2023-11-24"));
+  });
+
+  it("finds the latest reported value", () => {
+    expect(latest(rows("2025-11-24", [4, 9, null]), MEASURE.ls21)?.v).toBe(9);
+    expect(latest(rows("2025-11-24", [null]), MEASURE.ls21)).toBeNull();
+  });
+});

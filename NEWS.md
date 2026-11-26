@@ -1,4 +1,19 @@
-# uec.daily.sitrep v0.1.0
+# uec.daily.sitrep 0.2.0 (in development)
+
+* Gold tables now have total G&A beds (open, void, occupied) for 2021-22, which
+  has no Total G&A sheet: `build_gold_season()` derives them as adult plus
+  paediatric. `pipeline_version()` is now `"2"`, so every cached season rebuilds.
+* Design for the client-side dashboard (module 6), the UEC Daily SitRep Explorer,
+  agreed from a reviewed mockup and recorded in `ROADMAP.md`: layout, visual style,
+  light and dark themes, season comparison, area picker and stack.
+* New dashboard scaffold in `inst/dashboard/` (Vite, React, TypeScript, hyparquet
+  and Observable Plot): the app shell with Settings and theme popovers, the
+  Overview for England, every region and every trust (headline figures, a
+  season-comparison chart with legend toggles, keyboard crosshair and table,
+  and small multiples), and the About view. Row types are generated from the
+  gold data dictionary.
+
+# uec.daily.sitrep 0.1.0
 
 * Create new initial package structure.
 * Pull helper functions from my previous NHS Flu dashboard.

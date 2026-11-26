@@ -83,6 +83,37 @@ lintr::lint_package()
 
 Two sample workbooks (2024-25 and 2025-26) are included in `inst/extdata/` for offline development and testing.
 
+### Dashboard
+
+The dashboard lives in `inst/dashboard/` and is built with Vite, React and TypeScript. It needs Node 22 (see `.nvmrc`) and npm. Run all of these commands from `inst/dashboard/`:
+
+```sh
+cd inst/dashboard
+. ~/.nvm/nvm.sh && nvm use   # or install Node 22 another way
+npm ci                       # first time only: install dependencies from package-lock.json
+npm run data                 # copy pipeline-data/gold/ into public/data/ (run the pipeline first)
+npm run dev                  # development server, usually at http://localhost:5173
+```
+
+`npm run dev` reloads the page as you edit files in `src/`. To check the production build locally:
+
+```sh
+VITE_BASE=/uec-daily-sitrep/ npm run build     # static site in dist/, for GitHub Pages
+VITE_BASE=/uec-daily-sitrep/ npm run preview   # serves dist/ at http://localhost:4173/uec-daily-sitrep/
+```
+
+Use the same `VITE_BASE` for `build` and `preview`. A build made for `/uec-daily-sitrep/` loads its scripts and styles from that path, so previewing it at `/` shows a blank page.
+
+Other useful commands:
+
+| Command | What it does |
+|---|---|
+| `npm run gen:types` | Regenerate `src/data/schema.gen.ts` from `inst/extdata/*.csv` |
+| `npm run typecheck` | Run `tsc` without emitting files |
+| `npm test` | Run vitest: unit tests, plus app and axe-core accessibility tests on the real gold files |
+
+`npm run data` needs `pipeline-data/gold/`, which the R pipeline creates. Re-run it after each pipeline run, because `public/data/` is a copy. Add new npm packages with `npm install --save-exact --before=<date two weeks ago> <package>`, which keeps versions pinned and avoids very recent releases.
+
 ## Data source and licence
 
 The data is published by NHS England under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) (see NHS England's [terms and conditions](https://www.england.nhs.uk/terms-and-conditions/)). It contains public sector information licensed under the Open Government Licence v3.0.

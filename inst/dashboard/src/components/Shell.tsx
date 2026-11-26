@@ -1,0 +1,164 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { useAnnounce } from "../state/live";
+import { applyTheme, readTheme, type Theme } from "../state/theme";
+import type { View } from "../state/url";
+import { Popover } from "./Popover";
+
+export const VIEW_TITLES: Record<View, string> = {
+  overview: "Overview",
+  beds: "Beds",
+  illness: "Illness",
+  regions: "Regions and trusts",
+  about: "About the data",
+};
+const NAV: [View, string][] = [
+  ["overview", "Overview"],
+  ["beds", "Beds"],
+  ["illness", "Illness"],
+  ["regions", "Regions & trusts"],
+  ["about", "About"],
+];
+export const SITE_NAME = "UEC Daily SitRep Explorer";
+export const SOURCE_URL = "https://www.england.nhs.uk/statistics/statistical-work-areas/uec-sitrep/";
+
+const GEAR = (
+  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="btn-icon">
+    <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="2" />
+    <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+  </svg>
+);
+
+const THEME_ICONS: Record<Theme, ReactNode> = {
+  system: (
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <rect x="3" y="4" width="18" height="12" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M8 20h8M12 16v4" stroke="currentColor" strokeWidth="2" />
+    </svg>
+  ),
+  light: (
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" strokeWidth="2" />
+    </svg>
+  ),
+  dark: (
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+    </svg>
+  ),
+};
+
+function ThemeControl() {
+  const [theme, setTheme] = useState<Theme>(readTheme);
+  const announce = useAnnounce();
+  const label = `Theme: ${theme[0]?.toUpperCase()}${theme.slice(1)}`;
+  return (
+    <Popover button={THEME_ICONS[theme]} buttonClassName="iconbtn" label={label} tip={label} panelClassName="narrow">
+      <fieldset className="theme">
+        <legend>Theme</legend>
+        <div className="seg">
+          {(["system", "light", "dark"] as Theme[]).map((t) => (
+            <label key={t}>
+              <input
+                type="radio"
+                name="theme"
+                value={t}
+                checked={theme === t}
+                onChange={() => {
+                  setTheme(t);
+                  applyTheme(t);
+                  announce(t === "system" ? "Theme follows your device setting." : `${t === "dark" ? "Dark" : "Light"} theme on.`);
+                }}
+              />
+              <span>{t[0]?.toUpperCase() + t.slice(1)}</span>
+            </label>
+          ))}
+        </div>
+        <p className="hint">System follows your device setting.</p>
+      </fieldset>
+    </Popover>
+  );
+}
+
+interface ShellProps {
+  view: View;
+  onView: (view: View) => void;
+  settings: ReactNode;
+  builtAt?: string;
+  children: ReactNode;
+}
+
+/** Skip link, header with Settings, nav with the theme icon, main and footer. */
+export function Shell({ view, onView, settings, builtAt, children }: ShellProps) {
+  useEffect(() => {
+    document.title = `${VIEW_TITLES[view]} - ${SITE_NAME}`;
+  }, [view]);
+
+  return (
+    <>
+      <a className="skip" href="#main">
+        Skip to main content
+      </a>
+      <header className="site">
+        <div className="wrap">
+          <div className="brand">
+            <h1>{SITE_NAME}</h1>
+            <p>Unofficial: not affiliated with NHS England. Data from the UEC Daily SitRep, under the Open Government Licence.</p>
+          </div>
+          <Popover button={<>{GEAR}Settings</>}>{settings}</Popover>
+        </div>
+      </header>
+      <nav className="views" aria-label="Views">
+        <div className="wrap">
+          <ul>
+            {NAV.map(([v, text]) => (
+              <li key={v}>
+                <a
+                  href={`?view=${v}`}
+                  aria-current={view === v ? "page" : undefined}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onView(v);
+                    document.getElementById("main")?.focus({ preventScroll: true });
+                  }}
+                >
+                  {text}
+                </a>
+              </li>
+            ))}
+            <li className="theme-li">
+              <ThemeControl />
+            </li>
+          </ul>
+        </div>
+      </nav>
+      <main id="main" tabIndex={-1}>
+        <div className="wrap stack">{children}</div>
+      </main>
+      <footer className="site">
+        <div className="wrap">
+          <p>
+            Source: NHS England,{" "}
+            <a href={SOURCE_URL} target="_blank" rel="noopener">
+              Urgent and Emergency Care Daily Situation Reports<span className="new-tab"> (opens in new tab)</span>
+            </a>
+            , published weekly in winter. Contains public sector information licensed under the Open Government Licence v3.0.
+          </p>
+          <p>
+            This site is independent and is not endorsed by NHS England.{" "}
+            <a
+              href="?view=about"
+              onClick={(e) => {
+                e.preventDefault();
+                onView("about");
+              }}
+            >
+              About the data and accessibility
+            </a>
+          </p>
+          {builtAt && <p>Data last built {builtAt}.</p>}
+        </div>
+      </footer>
+    </>
+  );
+}

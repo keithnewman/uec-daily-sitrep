@@ -4,9 +4,9 @@ A&E Diverts,,A&E Diverts,ae_diverts,A&E diverts,ae
 Ambulance Arrivals and Delays,Arriving by ambulance,Ambulance Arrivals and Delays,ambulance_arrivals,Patients arriving by ambulance,ae
 Ambulance Arrivals and Delays,Delay 30-60 mins,Ambulance Arrivals and Delays,ambulance_handover_30_60_mins,Ambulance handover delays of 30 to 60 minutes,ae
 Ambulance Arrivals and Delays,Delay >60 mins,Ambulance Arrivals and Delays,ambulance_handover_over_60_mins,Ambulance handover delays of over 60 minutes,ae
-Total G&A beds,Total G&A Beds Open,Total G&A beds,ga_total_beds_open,Total G&A beds open,beds
-Total G&A beds,"Total G&A Beds Unavailable to non-covid admissions ""void""",Total G&A beds,ga_total_beds_void,Total G&A beds unavailable to non-COVID admissions (void),beds
-Total G&A beds,Total G&A beds occ'd,Total G&A beds,ga_total_beds_occupied,Total G&A beds occupied,beds
+Total G&A beds,Total G&A Beds Open,Total G&A beds,ga_total_beds_open,"Total G&A beds open; adult plus paediatric in 2021-22, which has no Total G&A sheet",beds
+Total G&A beds,"Total G&A Beds Unavailable to non-covid admissions ""void""",Total G&A beds,ga_total_beds_void,"Total G&A beds unavailable to non-COVID admissions (void); adult plus paediatric in 2021-22, which has no Total G&A sheet",beds
+Total G&A beds,Total G&A beds occ'd,Total G&A beds,ga_total_beds_occupied,"Total G&A beds occupied; adult plus paediatric in 2021-22, which has no Total G&A sheet",beds
 Total G&A Core Esc beds,Total Core beds open,Total G&A Core Esc beds,ga_total_core_beds_open,Total G&A core beds open,beds
 Total G&A Core Esc beds,Total Escalation beds open,Total G&A Core Esc beds,ga_total_escalation_beds_open,Total G&A escalation beds open,beds
 Adult G&A beds,Adult G&A Beds Open,Adult G&A beds,ga_adult_beds_open,Adult G&A beds open,beds
