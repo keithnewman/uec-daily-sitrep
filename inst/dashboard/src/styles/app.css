@@ -37,7 +37,9 @@ nav.views .repo-link { display: flex; align-items: center; justify-content: cent
 nav.views .repo-link:hover { color: var(--link); }
 .brand h1 { font-size: 1.5rem; }
 .brand p { margin: 2px 0 0; color: var(--text-2); font-size: 0.875rem; }
-nav.views { border-bottom: 1px solid var(--rule); }
+/* Sticks to the top of the viewport once the page scrolls past it. The background stops
+   content showing through, and z-index keeps it above the blocks that scroll under it. */
+nav.views { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); border-bottom: 1px solid var(--rule); }
 nav.views ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
 nav.views a { display: block; padding: 12px 14px 10px; text-decoration: none; color: var(--text); border-bottom: 4px solid transparent; }
 nav.views a:hover { color: var(--link); text-decoration: underline; }
