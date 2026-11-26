@@ -31,6 +31,8 @@ abbr[title] { text-decoration: underline dotted; text-underline-offset: 3px; cur
 header.site { border-bottom: 4px solid var(--link); }
 header.site .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-block: 16px 14px; }
 header.site .pop { margin-left: auto; }
+nav.views .repo-link { display: flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; padding: 12px 10px 10px; color: var(--text); }
+nav.views .repo-link:hover { color: var(--link); }
 .brand h1 { font-size: 1.5rem; }
 .brand p { margin: 2px 0 0; color: var(--text-2); font-size: 0.875rem; }
 nav.views { border-bottom: 1px solid var(--rule); }

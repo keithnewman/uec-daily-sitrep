@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LiveRegionProvider } from "../state/live";
 import { THEME_KEY } from "../state/theme";
 import type { View } from "../state/url";
-import { Shell } from "./Shell";
+import { REPO_URL, Shell } from "./Shell";
 
 afterEach(() => {
   cleanup();
@@ -54,6 +54,14 @@ describe("Shell", () => {
     shell();
     const link = screen.getByRole("link", { name: /Urgent and Emergency Care Daily Situation Reports/ });
     expect(link.textContent).toContain("(opens in new tab)");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener");
+  });
+
+  it("links to the GitHub repository in a new tab, with an accessible name", () => {
+    shell();
+    const link = screen.getByRole("link", { name: "GitHub repository (opens in new tab)" });
+    expect(link.getAttribute("href")).toBe(REPO_URL);
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener");
   });
