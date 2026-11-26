@@ -1,0 +1,33 @@
+# Type-checks and tests the dashboard. CI has no pipeline output, so the tests that need
+# the real gold files skip themselves; the component tests (such as the area picker's
+# keyboard and focus behaviour) still run.
+on:
+  push:
+    branches: [main, master]
+    paths: ["inst/dashboard/**", ".github/workflows/dashboard-test.yaml"]
+  pull_request:
+    paths: ["inst/dashboard/**", ".github/workflows/dashboard-test.yaml"]
+
+name: dashboard-test.yaml
+
+permissions: read-all
+
+jobs:
+  dashboard-test:
+    runs-on: ubuntu-latest
+    name: typecheck and test
+    defaults:
+      run:
+        working-directory: inst/dashboard
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: inst/dashboard/.nvmrc
+          cache: npm
+          cache-dependency-path: inst/dashboard/package-lock.json
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test

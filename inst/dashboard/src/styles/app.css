@@ -103,10 +103,11 @@ select {
 }
 .combo-btn::before { content: "▾"; }
 .combo-pop {
-  width: calc(var(--trigger-width) + 40px); max-width: calc(100vw - 32px); max-height: 22rem; overflow: auto;
+  width: calc(var(--trigger-width) + 40px); max-width: calc(100vw - 32px); max-height: 22rem; overflow: hidden; display: flex; flex-direction: column;
   background: var(--bg); color: var(--text); border: 2px solid var(--border); box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
 }
-.combo-list { outline: none; padding: 4px 0; }
+/* The list is the scroll container, because React Aria scrolls the focused option within it. */
+.combo-list { outline: none; padding: 4px 0; overflow: auto; flex: 1; min-height: 0; }
 .combo-header { font-size: 0.8125rem; font-weight: 700; color: var(--text-2); padding: 8px 12px 4px; text-transform: uppercase; letter-spacing: 0.04em; }
 .combo-item { padding: 6px 12px; min-height: 32px; cursor: pointer; outline: none; }
 .combo-item[data-focused] { background: var(--surface-alt); outline: 2px solid var(--focus); outline-offset: -2px; }

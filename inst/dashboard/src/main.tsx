@@ -1,3 +1,4 @@
+import "./dev-fixes"; // must stay first: it has to run before React loads
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";

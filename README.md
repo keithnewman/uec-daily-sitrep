@@ -110,7 +110,18 @@ Other useful commands:
 |---|---|
 | `npm run gen:types` | Regenerate `src/data/schema.gen.ts` from `inst/extdata/*.csv` |
 | `npm run typecheck` | Run `tsc` without emitting files |
-| `npm test` | Run vitest: unit tests, plus app and axe-core accessibility tests on the real gold files |
+| `npm test` | Run vitest: unit tests, component tests such as the area picker's keyboard and focus behaviour, and app and axe-core accessibility tests on the real gold files |
+
+To run a single test file, or re-run on every save while you work:
+
+```sh
+npx vitest run src/components/AreaPicker.test.tsx   # one file
+npx vitest                                          # watch mode
+```
+
+GitHub Actions runs the type check and these tests on every push or pull request that touches `inst/dashboard/` (`.github/workflows/dashboard-test.yaml`). There is no pipeline output in CI, so only the tests that don't need it run there.
+
+The tests run in jsdom, which has no layout. The app and axe-core tests skip themselves when `pipeline-data/gold/` is empty. The area picker tests don't need it. They guard the causes of three browser bugs: a React dev-mode crash that froze the input, the list closing when the page scrolled on focus, and the arrow keys not scrolling the list. They can't prove the list scrolls in a real browser, so after changing `AreaPicker.tsx`, `src/dev-fixes.ts` or the `.combo-*` CSS, try the picker by hand with `npm run dev`. Tab into it on a short window, then press the down arrow past the end of the visible list.
 
 `npm run data` needs `pipeline-data/gold/`, which the R pipeline creates. Re-run it after each pipeline run, because `public/data/` is a copy. Add new npm packages with `npm install --save-exact --before=<date two weeks ago> <package>`, which keeps versions pinned and avoids very recent releases.
 
