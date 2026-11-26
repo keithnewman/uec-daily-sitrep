@@ -55,4 +55,17 @@ describe.skipIf(!haveGold)("the app with real gold data", () => {
     expect(document.title).toBe("About the data - UEC Daily SitRep Explorer");
     expect(await axeViolations(container)).toEqual([]);
   });
+
+  it("shows the A&E view, with the closures it has had, and passes axe", async () => {
+    const { container } = renderApp("?view=ae");
+    await screen.findByRole("heading", { level: 3, name: /A&E closures, England/ }, { timeout: 10000 });
+    expect(container.querySelector(".closures-now")?.textContent).toMatch(/A&E closure/);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("shows the Beds view and passes axe", async () => {
+    const { container } = renderApp("?view=beds");
+    await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(5), { timeout: 10000 });
+    expect(await axeViolations(container)).toEqual([]);
+  });
 });

@@ -76,6 +76,10 @@ export function About({ manifest }: { manifest: Manifest }) {
           general and acute figures, so its totals add up adult and paediatric beds. Trust mergers are noted on the trusts
           they affect.
         </p>
+        <p>
+          Some checks only warn, such as a trust reporting more occupied beds than open beds. The figures are left as
+          published, and a warning appears on any page that is showing one of them.
+        </p>
         <h3>Accessibility</h3>
         <p>
           This site aims to meet WCAG 2.2 AA. Every chart has a written summary and a table. It has light and dark themes,

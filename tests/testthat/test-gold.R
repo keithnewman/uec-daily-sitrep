@@ -152,7 +152,7 @@ test_that("the manifest lists seasons and files with checksums and row counts", 
   expect_equal(beds$path, "beds_daily/season=2024-25.parquet")
   expect_equal(beds$rows, 6L)
   expect_equal(beds$md5, unname(tools::md5sum(file.path(fx$dir, beds$path))))
-  expect_setequal(names(m$tables), c("trusts", "dictionary"))
+  expect_setequal(names(m$tables), c("trusts", "validation_issues", "dictionary"))
 
   expect_error(write_gold_manifest(fx$dir, fx$files, seasons[1, ]), "no row for season")
   outside <- withr::local_tempfile(fileext = ".parquet")
@@ -220,7 +220,9 @@ test_that("the 2024-25 sample workbook builds valid gold", {
   dir <- withr::local_tempdir()
   files <- c(
     write_gold_season(gold, dir),
-    write_gold_shared(build_trust_dim(gold$tables$trust_seasons), dir)
+    write_gold_shared(
+      build_trust_dim(gold$tables$trust_seasons), dir, find_gold_issues(gold$tables)
+    )
   )
   tables <- read_gold(files)
   report <- check_validation(interrogate_gold(tables))
@@ -234,4 +236,25 @@ test_that("the 2024-25 sample workbook builds valid gold", {
     sum(beds$ga_adult_beds_open[beds$date == day], na.rm = TRUE)
   )
   expect_gt(nrow(tables$footnotes), 0L)
+})
+
+test_that("find_gold_issues() lists occupied beds over open, and trust sums unlike England", {
+  gold <- build_gold_season(gold_silver_fixture(), gold_footnotes_fixture())$tables
+  expect_equal(nrow(find_gold_issues(gold)), 0L)
+
+  day <- as.Date("2024-11-25")
+  gold$beds_daily$ga_adult_beds_occupied[
+    gold$beds_daily$trust_code == "RAL" & gold$beds_daily$date == day
+  ] <- 11L
+  gold$england_daily$ga_adult_beds_open[gold$england_daily$date == day] <- 100L
+  out <- find_gold_issues(gold)
+  expect_equal(out$check, c("occupied_exceeds_open", "trust_sum_vs_england"))
+  expect_equal(out$trust_code, c("RAL", NA))
+  expect_equal(out$region, c("London", NA))
+  expect_equal(out$metrics,
+               c("ga_adult_beds_open; ga_adult_beds_occupied", "ga_adult_beds_open"))
+  expect_equal(out$value, c(11, 30))
+  expect_equal(out$limit, c(10, 100))
+
+  expect_error(find_gold_issues(list()), "must hold the tables")
 })

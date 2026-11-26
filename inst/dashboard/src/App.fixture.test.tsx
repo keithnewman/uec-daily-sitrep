@@ -218,10 +218,125 @@ describe("navigation", () => {
   });
 
   it("renders a stub view and passes axe", async () => {
-    const { container } = renderApp("?view=beds");
-    await screen.findByRole("heading", { level: 2, name: "Beds" }, T);
-    expect(document.title).toBe("Beds - UEC Daily SitRep Explorer");
+    const { container } = renderApp("?view=illness");
+    await screen.findByRole("heading", { level: 2, name: "Illness" }, T);
+    expect(document.title).toBe("Illness - UEC Daily SitRep Explorer");
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("offers only the Overview's measures in its menu", async () => {
+    await ready("?view=overview&measure=closures");
+    const menu = screen.getByLabelText("Measure") as HTMLSelectElement;
+    expect(menu.value).toBe("occupancy");
+    expect([...menu.options].map((o) => o.value)).not.toContain("closures");
+  });
+});
+
+describe("the A&E view", () => {
+  async function ae(search = "") {
+    const r = renderApp(`?view=ae${search}`);
+    await screen.findByRole("heading", { level: 3, name: /A&E closures, / }, T);
+    return r;
+  }
+  const rowsOf = (name: string) =>
+    within(screen.getByRole("table", { name })).getAllByRole("row").slice(1).map((r) => r.textContent);
+
+  it("puts this season's closure first, lists every season's, and passes axe", async () => {
+    const { container } = await ae();
+    expect(document.title).toBe("A&E closures and diverts - UEC Daily SitRep Explorer");
+    expect(container.querySelector(".closures-now")?.textContent).toBe(
+      "⚠ 1 A&E closure reported in England in 2025-26. The latest was on 2 Dec 2025.",
+    );
+    expect(container.querySelector(".closures")?.className).toContain("has-closures");
+    // 2023-24 is switched off in the legend, but its closure is still listed.
+    expect(rowsOf("Every closure since 2023-24")).toEqual([
+      "2 Dec 2025Somerset NHS Foundation Trust (RH5)South West12025-26",
+      "5 Dec 2023Royal Free London NHS Foundation Trust (RAL)London12023-24",
+    ]);
+    expect(container.textContent).toContain("5 A&E diverts were reported in England in 2025-26, up to 14 Dec 2025.");
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("says when an area has had no closure this season, and when the last one was", async () => {
+    const { container } = await ae("&place=R%3ALondon");
+    expect(container.querySelector(".closures-now")?.textContent).toBe(
+      "No A&E closures reported in the London region in 2025-26, up to 14 Dec 2025.",
+    );
+    expect(container.textContent).toContain("The most recent closure was on 5 Dec 2023.");
+    expect(container.querySelector(".closures")?.className).not.toContain("has-closures");
+  });
+
+  it("lists the diverts behind a button", async () => {
+    await ae("&place=RAL");
+    fireEvent.click(screen.getByRole("button", { name: "List the diverts" }));
+    // Every fourth day, in this season and last, less the day RAL didn't report.
+    const rows = rowsOf("Diverts by trust and day");
+    expect(rows[0]).toBe("14 Dec 2025Royal Free London NHS Foundation Trust (RAL)London12025-26");
+    expect(rows.some((r) => r?.startsWith("10 Dec 2025"))).toBe(false);
+  });
+});
+
+describe("a chart of nothing but zeros", () => {
+  it("has a whole-number scale starting at zero", async () => {
+    const { container } = renderApp("?view=ae&place=RH5");
+    await screen.findByRole("heading", { level: 3, name: /A&E diverts a day/ }, T);
+    await waitFor(() => expect(container.querySelector('[aria-label="y-axis tick label"]')).not.toBeNull(), T);
+    const ticks = [...container.querySelectorAll('[aria-label="y-axis tick label"] text')].map((t) => t.textContent);
+    expect(ticks).toEqual(["0", "1"]);
+  });
+});
+
+describe("the Beds view", () => {
+  it("shows 7, 14 and 21 day stays and unoccupied RSV beds side by side, and passes axe", async () => {
+    const { container } = renderApp("?view=beds");
+    await screen.findByRole("heading", { level: 2, name: "Beds: England" }, T);
+    await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(5), T);
+    expect([...container.querySelectorAll(".sm h4")].map((h) => h.textContent)).toEqual([
+      "Patients in hospital 7+ days",
+      "Patients in hospital 14+ days",
+      "Patients in hospital 21+ days",
+      "Paediatric beds closed: RSV",
+      "Unoccupied paediatric beds closed: RSV",
+    ]);
+    const summaries = [...container.querySelectorAll(".sm-sum")].map((p) => p.textContent);
+    expect(summaries[0]).toContain("640 beds were occupied by patients with a length of stay of 7 days or more");
+    expect(summaries[1]).toContain("440 beds");
+    expect(summaries[2]).toContain("240 beds");
+    expect(screen.getAllByRole("button", { name: "Download CSV" })).toHaveLength(5);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe("data-quality warnings", () => {
+  const box = (c: HTMLElement) => c.querySelector(".warning");
+
+  it("appears only while a failing figure is on the page", async () => {
+    const { container } = await ready();
+    expect(box(container)).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: "2023-24" })[0] as HTMLElement);
+    await waitFor(() => expect(box(container)).not.toBeNull(), T);
+    expect(box(container)?.textContent).toContain(
+      "Somerset NHS Foundation Trust (RH5), 1 Dec 2023: 705 general and acute beds were reported occupied, but only 700 open.",
+    );
+    expect(box(container)?.textContent).toContain("Used in: G&A bed occupancy.");
+    expect(screen.getByText(/1 figure shown on this page failed a check/)).toBeTruthy();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it.each([
+    ["the trust itself", "&place=RH5", true],
+    ["its region", "&place=R%3ASouth+West", true],
+    ["another trust", "&place=RAL", false],
+    ["another region", "&place=R%3ALondon", false],
+  ])("follows the area: %s", async (_, place, shown) => {
+    const { container } = await ready(`?view=overview&seasons=2025-26,2023-24${place}`);
+    expect(box(container) !== null).toBe(shown);
+  });
+
+  it("is left off a page that doesn't use the figure", async () => {
+    const { container } = renderApp("?view=beds&seasons=2025-26,2023-24");
+    await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(5), T);
+    expect(box(container)).toBeNull();
   });
 });
 

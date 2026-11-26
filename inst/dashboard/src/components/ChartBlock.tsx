@@ -19,6 +19,9 @@ interface ChartBlockProps {
   fileStem: string;
   legend?: ReactNode;
   small?: boolean;
+  /** Offer the CSV download; by default only full-size charts do. */
+  csv?: boolean;
+  yMax?: number;
   onAnnounce?: (message: string) => void;
 }
 
@@ -46,7 +49,7 @@ function tableRows(series: Series[], byWeekday: boolean): TableRow[] {
  * Every chart's frame: a heading with its definition, a written summary, the
  * legend, the chart, notes, and a table alternative with a CSV download.
  */
-export function ChartBlock({ heading, measure, series, summary, notes, byWeekday, fileStem, legend, small = false, onAnnounce }: ChartBlockProps) {
+export function ChartBlock({ heading, measure, series, summary, notes, byWeekday, fileStem, legend, small = false, csv = !small, yMax, onAnnounce }: ChartBlockProps) {
   const id = useId();
   const [showTable, setShowTable] = useState(false);
   const rows = tableRows(series, byWeekday);
@@ -107,7 +110,7 @@ export function ChartBlock({ heading, measure, series, summary, notes, byWeekday
       </Heading>
       <p className={small ? "sm-sum" : "summary"}>{summary}</p>
       {legend}
-      <LineChart series={series} measure={measure} label={`${heading}. ${summary}`} small={small} hintId={`${id}-hint`} byWeekday={byWeekday} />
+      <LineChart series={series} measure={measure} label={`${heading}. ${summary}`} small={small} hintId={`${id}-hint`} byWeekday={byWeekday} yMax={yMax} />
       <p className="hint" id={`${id}-hint`}>
         Hover over the chart, or focus it and use the arrow keys, to read daily values for every season shown. Page Up and Page Down move a week.
       </p>
@@ -120,7 +123,7 @@ export function ChartBlock({ heading, measure, series, summary, notes, byWeekday
         <button type="button" className="btn" aria-expanded={showTable} aria-controls={`${id}-table`} onClick={() => setShowTable(!showTable)}>
           {showTable ? "Hide table" : "Show as table"}
         </button>
-        {!small && (
+        {csv && (
           <button type="button" className="btn" onClick={downloadCsv}>
             Download CSV
           </button>

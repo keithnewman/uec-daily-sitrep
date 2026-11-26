@@ -7,5 +7,6 @@ england_daily,TRUE,1,beds; illness; ae,"Every metric for England as published in
 trust_seasons,TRUE,1,,"The trusts in each season's workbook, with the name and region the workbook gives them: one row per trust per season. The trusts table is built from these."
 footnotes,TRUE,0,,"The workbook footnotes: one row per footnote per season. Some seasons have none."
 trusts,FALSE,1,,"The trust dimension, for filters and for showing full trust names: one row per trust code across all seasons, with its latest name and region and, for merged trusts, the trust it merged into."
+validation_issues,FALSE,0,,"Figures that fail a soft (warn only) data-quality check, in any season: one row per failure. The dashboard flags them when it shows them."
 dictionary,FALSE,1,,"This data dictionary: one row per column of every table."
 validation,FALSE,1,,"The result of every validation check run on the silver and gold tables in the latest pipeline run: one row per check."

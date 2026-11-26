@@ -13,8 +13,11 @@ export const regionPlace = (region: string): Place => `R:${region}`;
 /** One day for one place: the gold metric columns, null when not reported. */
 export type DayRow = { date: Date } & Partial<Record<MetricName, number | null>>;
 
+/** The trust tables a view needs unless it says otherwise. */
+export const TRUST_TABLES: readonly string[] = ["beds_daily", "illness_daily"];
+
 /** The gold files a place needs for one season. */
-export function filesFor(place: Place, season: SeasonEntry): string[] {
+export function filesFor(place: Place, season: SeasonEntry, trustTables = TRUST_TABLES): string[] {
   const f = (table: string) => {
     const entry = season.files[table];
     if (!entry) throw new Error(`The manifest has no ${table} file for ${season.season}.`);
@@ -22,7 +25,7 @@ export function filesFor(place: Place, season: SeasonEntry): string[] {
   };
   if (place === ENGLAND) return [f("england_daily")];
   if (isRegion(place)) return [f("region_daily")];
-  return [f("beds_daily"), f("illness_daily")];
+  return trustTables.map(f);
 }
 
 const DAY = 864e5;
@@ -38,6 +41,7 @@ export function rowsFor(
   place: Place,
   season: SeasonEntry,
   tables: ReadonlyMap<string, readonly Record<string, unknown>[]>,
+  trustTables = TRUST_TABLES,
 ): DayRow[] {
   const keep = (r: Record<string, unknown>) =>
     place === ENGLAND
@@ -46,7 +50,7 @@ export function rowsFor(
         ? r.region === place.slice(2)
         : r.trust_code === place;
   const byDate = new Map<string, DayRow>();
-  for (const path of filesFor(place, season)) {
+  for (const path of filesFor(place, season, trustTables)) {
     for (const r of tables.get(path) ?? []) {
       if (!keep(r)) continue;
       const key = isoDate(r.date as Date);

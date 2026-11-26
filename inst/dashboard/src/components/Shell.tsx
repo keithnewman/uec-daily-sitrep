@@ -6,6 +6,7 @@ import { Popover } from "./Popover";
 
 export const VIEW_TITLES: Record<View, string> = {
   overview: "Overview",
+  ae: "A&E closures and diverts",
   beds: "Beds",
   illness: "Illness",
   regions: "Regions and trusts",
@@ -13,6 +14,7 @@ export const VIEW_TITLES: Record<View, string> = {
 };
 const NAV: [View, string][] = [
   ["overview", "Overview"],
+  ["ae", "A&E"],
   ["beds", "Beds"],
   ["illness", "Illness"],
   ["regions", "Regions & trusts"],

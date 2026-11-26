@@ -1,10 +1,12 @@
 import { useEffect, useRef } from "react";
 import { Shell } from "./components/Shell";
 import { loadManifest, loadParquet, useAsync } from "./data/load";
-import type { TrustsRow } from "./data/schema.gen";
+import type { TrustsRow, ValidationIssuesRow } from "./data/schema.gen";
 import { useAnnounce } from "./state/live";
 import { useUrlState, type View } from "./state/url";
 import { dMed } from "./lib/format";
+import { Ae } from "./views/Ae";
+import { Beds } from "./views/Beds";
 import { Overview } from "./views/Overview";
 import { About, Stub } from "./views/Static";
 
@@ -23,6 +25,13 @@ export function App() {
   const trusts = useAsync(
     () => (trustsPath ? loadParquet<TrustsRow>(trustsPath) : Promise.resolve([])),
     trustsPath ?? "none",
+  );
+
+  // Figures that failed a data-quality check; each view warns about the ones it shows.
+  const issuesPath = manifest.data?.tables.validation_issues?.path;
+  const issues = useAsync(
+    () => (issuesPath ? loadParquet<ValidationIssuesRow>(issuesPath) : Promise.resolve([])),
+    issuesPath ?? "none",
   );
 
   const seasons = manifest.data?.seasons ?? [];
@@ -101,27 +110,18 @@ export function App() {
     );
   } else if (!manifest.data || !trusts.data) {
     body = <p aria-busy="true">Loading…</p>;
-  } else if (state.view === "overview") {
+  } else if (state.view === "overview" || state.view === "ae" || state.view === "beds") {
+    const View = { overview: Overview, ae: Ae, beds: Beds }[state.view];
     body = (
-      <Overview
+      <View
         manifest={manifest.data}
         trusts={trusts.data}
+        issues={issues.error ? null : (issues.data ?? [])}
         state={state}
         update={update}
         announce={announce}
         visiblePrevious={visiblePrevious}
         onToggleSeason={toggleSeason}
-      />
-    );
-  } else if (state.view === "beds") {
-    body = (
-      <Stub
-        title="Beds"
-        items={[
-          "G&A beds open, occupied and void: total, adult and paediatric",
-          "Core and escalation beds since 2023-24",
-          "Adult critical care, paediatric intensive care and neonatal cots: occupancy and spare capacity",
-        ]}
       />
     );
   } else if (state.view === "illness") {

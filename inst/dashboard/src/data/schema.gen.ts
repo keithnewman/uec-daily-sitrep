@@ -406,6 +406,26 @@ export interface TrustsRow {
   merged_on: Date | null;
 }
 
+/** Figures that fail a soft (warn only) data-quality check, in any season: one row per failure. The dashboard flags them when it shows them. */
+export interface ValidationIssuesRow {
+  /** Check failed: occupied_exceeds_open or trust_sum_vs_england */
+  check: string | null;
+  /** Winter season, e.g. 2025-26 */
+  season: string | null;
+  /** Date of the observation */
+  date: Date | null;
+  /** Trust code; missing for an England-level failure */
+  trust_code: string | null;
+  /** NHS England region of the trust; missing for an England-level failure */
+  region: string | null;
+  /** Metric columns involved, separated by "; " */
+  metrics: string | null;
+  /** Occupied beds, or the sum over trusts */
+  value: number | null;
+  /** Open beds, or the published England figure */
+  limit: number | null;
+}
+
 /** This data dictionary: one row per column of every table. */
 export interface DictionaryRow {
   /** Table name */
@@ -452,6 +472,7 @@ export const TABLE_COLUMNS: Record<string, readonly string[]> = {
   trust_seasons: ["season","year_end","trust_code","trust_name","region"],
   footnotes: ["season","year_end","footnote_id","footnote_no","text","sheets","trust_codes"],
   trusts: ["trust_code","trust_name","region","first_season","last_season","seasons","successor_code","merged_on"],
+  validation_issues: ["check","season","date","trust_code","region","metrics","value","limit"],
   dictionary: ["table","column","type","key","metric","description"],
   validation: ["stage","table","check","column","severity","n","n_failed","passed"],
 };

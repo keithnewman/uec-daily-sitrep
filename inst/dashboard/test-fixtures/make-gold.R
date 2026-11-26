@@ -12,6 +12,9 @@
 #   gets a merger note and RAP is not offered in the Area picker.
 # * South West: RH5, which never reports RSV ("No figures were reported").
 # * RAL doesn't report on 10 Dec 2025, so its line has a gap.
+# * A&E: RH5 closes once on 2 Dec 2025 and RAL once on 5 Dec 2023; RAL diverts every fourth day.
+# * RH5 reports more occupied than open beds on 1 Dec 2023, for the data-quality warning.
+#   2023-24 is off by default, so it only shows once that season is switched on.
 # Values follow simple formulas (d is the day number within the season, from 0), so tests
 # can state the figures they expect.
 pkgload::load_all(".", quiet = TRUE)
@@ -52,8 +55,12 @@ trust_metrics <- function(t, s, d) {
     noro_adult_beds_closed = d %% 5,
     noro_paed_beds_closed = d %% 2,
     rsv_paed_beds_closed = if (t$trust_code == "RH5") NA_real_ else 2 + d %% 3,
+    long_stay_7_days = 300 + d,
+    long_stay_14_days = 200 + d,
     long_stay_21_days = 100 + d,
-    ae_closures = 0
+    rsv_paed_beds_closed_unoccupied = if (t$trust_code == "RH5") NA_real_ else d %% 2,
+    ae_closures = 0,
+    ae_diverts = if (t$trust_code == "RAL") as.numeric(d %% 4 == 0) else 0
   )
 }
 
@@ -76,6 +83,14 @@ silver_season <- function(i) {
     purrr::list_rbind()
   gap <- trust$trust_code == "RAL" & trust$date == as.Date("2025-12-10")
   trust$value[gap] <- NA
+  closed <- trust$metric == "ae_closures" & (
+    (trust$trust_code == "RH5" & trust$date == as.Date("2025-12-02")) |
+      (trust$trust_code == "RAL" & trust$date == as.Date("2023-12-05"))
+  )
+  trust$value[closed] <- 1
+  over <- trust$trust_code == "RH5" & trust$date == as.Date("2023-12-01") &
+    trust$metric == "ga_total_beds_occupied"
+  trust$value[over] <- 705
   trust$season <- s$season
   trust$year_end <- s$year_end
   trust$sheet <- unname(sheet_of[trust$metric])
@@ -101,7 +116,10 @@ files <- purrr::map(seq_len(nrow(seasons)), \(i) {
   write_gold_season(build_gold_season(silver_season(i), footnotes), out)
 }) |>
   unlist()
-files <- c(files, write_gold_shared(build_trust_dim(read_gold(files)$trust_seasons), out))
+season_gold <- read_gold(files)
+files <- c(files, write_gold_shared(
+  build_trust_dim(season_gold$trust_seasons), out, find_gold_issues(season_gold)
+))
 # The fixture must pass the same checks as real gold.
 invisible(check_validation(interrogate_gold(read_gold(files))))
 invisible(write_gold_manifest(

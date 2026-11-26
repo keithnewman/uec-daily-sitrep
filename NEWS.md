@@ -17,6 +17,14 @@
   accessibility (axe-core). The pipeline workflow runs them on the real gold
   files before uploading, and CI checks that the generated row types match the
   data dictionary.
+* New A&E view: closures shown prominently, with every closure in any season
+  listed, and diverts charted by season and listed by trust and day.
+* The Beds view now shows long stays of 7, 14 and 21 days or more side by side,
+  and unoccupied paediatric beds closed for RSV beside all those closed.
+* New `find_gold_issues()` and gold table `validation_issues` list the figures
+  that fail a soft data-quality check, and the dashboard shows a warning box
+  when it is showing one. `write_gold_shared()` gains a required `issues`
+  argument, and `pipeline_version()` is now `"3"`.
 * In a chart's table and CSV download, a previous season's date on a day it has
   no figure is now that season's own date, not the current season's.
 

@@ -116,7 +116,14 @@ list(
   # Cross-season tables are rebuilt from the per-season files, never from silver, so they
   # stay correct when past seasons are restored from the cache.
   tar_target(gold_trusts, build_trust_dim(read_gold(gold_files)$trust_seasons)),
-  tar_target(gold_shared_files, write_gold_shared(gold_trusts, gold_dir), format = "file"),
+  # Figures that fail a soft check, for the dashboard to flag. Found in gold, not silver,
+  # so that restored seasons are covered too.
+  tar_target(gold_issues, find_gold_issues(read_gold(gold_files))),
+  tar_target(
+    gold_shared_files,
+    write_gold_shared(gold_trusts, gold_dir, gold_issues),
+    format = "file"
+  ),
   # Gold checks run on the files as written (restored ones too, so a bad earlier
   # deployment can't persist), in the same three steps as silver.
   tar_target(

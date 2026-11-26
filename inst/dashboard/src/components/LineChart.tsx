@@ -24,11 +24,13 @@ export function Swatch({ s, width = 28 }: { s: Pick<Series, "k" | "slot">; width
   );
 }
 
-function niceTicks(lo: number, hi: number, n: number): number[] {
-  if (lo === hi) { lo -= 1; hi += 1; }
-  const raw = (hi - lo) / n;
+function niceTicks(lo: number, hi: number, n: number, whole: boolean): number[] {
+  // Counts start at 0 and step in whole numbers, even when every value is 0 or 1.
+  if (whole) hi = Math.max(hi, lo + 1);
+  else if (lo === hi) { lo -= 1; hi += 1; }
+  const raw = whole ? Math.max(1, (hi - lo) / n) : (hi - lo) / n;
   const mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((s) => s * mag).find((s) => raw <= s) ?? 10 * mag;
+  const step = (whole && raw <= 10 ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]).map((s) => s * mag).find((s) => raw <= s) ?? 10 * mag;
   const out: number[] = [];
   for (let v = Math.floor(lo / step) * step; v <= Math.ceil(hi / step) * step + step / 2; v += step) {
     out.push(+v.toFixed(10));
@@ -46,6 +48,8 @@ interface LineChartProps {
   hintId: string;
   /** How previous seasons are lined up, to give each season's real date. */
   byWeekday?: boolean;
+  /** Top of the y axis at least, so charts side by side share a scale. */
+  yMax?: number;
 }
 
 /**
@@ -59,7 +63,7 @@ interface LineChartProps {
  * `useEffect` runs Plot after React has rendered, and again whenever the
  * data, the measure or the width change. Its cleanup removes the old chart.
  */
-export function LineChart({ series, measure, label, small = false, hintId, byWeekday = false }: LineChartProps) {
+export function LineChart({ series, measure, label, small = false, hintId, byWeekday = false, yMax }: LineChartProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -87,9 +91,9 @@ export function LineChart({ series, measure, label, small = false, hintId, byWee
     const H = small ? 160 : Math.round(Math.min(340, Math.max(240, W * 0.4)));
     const m = { top: 10, right: small ? 10 : 70, bottom: 26, left: small ? 46 : 54 };
     let lo = Math.min(...vals);
-    const hi0 = Math.max(...vals);
+    const hi0 = Math.max(...vals, yMax ?? -Infinity);
     if (measure.unit === "count") lo = 0;
-    const yTicks = niceTicks(lo, hi0, small ? 3 : 5);
+    const yTicks = niceTicks(lo, hi0, small ? 3 : 5, measure.unit === "count");
     const y0 = yTicks[0] as number, y1 = yTicks[yTicks.length - 1] as number;
     const xs = all.map((p) => p.x.getTime());
     const x0 = new Date(Math.min(...xs)), x1 = new Date(Math.max(...xs));
@@ -101,7 +105,7 @@ export function LineChart({ series, measure, label, small = false, hintId, byWee
     const px = (d: Date) => m.left + ((d.getTime() - x0.getTime()) / (x1.getTime() - x0.getTime() || 1)) * iw;
     const py = (v: number) => m.top + (1 - (v - y0) / (y1 - y0)) * ih;
     return { W, H, m, y0, y1, yTicks, x0, x1, months, px, py, iw, ih, ndays: Math.round((x1.getTime() - x0.getTime()) / DAY) };
-  }, [series, measure, width, small]);
+  }, [series, measure, width, small, yMax]);
 
   // Draw the chart with Plot.
   useEffect(() => {

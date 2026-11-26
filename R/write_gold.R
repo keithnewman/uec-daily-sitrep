@@ -8,8 +8,8 @@
 #'   `beds_daily/season=2025-26.parquet`). Each season can then be reused or
 #'   rebuilt on its own.
 #' * `write_gold_shared()` writes the cross-season tables: `trusts.parquet`
-#'   (from [build_trust_dim()]) and `dictionary.parquet` (from
-#'   [gold_dictionary()]).
+#'   (from [build_trust_dim()]), `validation_issues.parquet` (from
+#'   [find_gold_issues()]) and `dictionary.parquet` (from [gold_dictionary()]).
 #' * `write_gold_validation()` writes `validation.parquet`, the summary of
 #'   every check from one or more validation runs.
 #' * `write_gold_manifest()` writes `manifest.json`, which lists each season
@@ -21,6 +21,7 @@
 #' @param gold One season's gold tables, as returned by [build_gold_season()].
 #' @param dir The gold output directory. It is created if needed.
 #' @param trusts The trust dimension, from [build_trust_dim()].
+#' @param issues The failing figures, from [find_gold_issues()].
 #' @param dictionary The gold data dictionary.
 #' @param validations A list of `uec_validation` objects, from
 #'   [interrogate_silver()] and [interrogate_gold()].
@@ -62,10 +63,11 @@ write_gold_season <- function(gold, dir) {
 
 #' @rdname write_gold_season
 #' @export
-write_gold_shared <- function(trusts, dir, dictionary = gold_dictionary()) {
+write_gold_shared <- function(trusts, dir, issues, dictionary = gold_dictionary()) {
   check_dir(dir)
   tables <- list(
     trusts = conform_gold(dplyr::arrange(trusts, .data$trust_code), "trusts", dictionary),
+    validation_issues = conform_gold(issues, "validation_issues", dictionary),
     dictionary = conform_gold(dictionary, "dictionary", dictionary)
   )
   paths <- file.path(dir, paste0(names(tables), ".parquet"))

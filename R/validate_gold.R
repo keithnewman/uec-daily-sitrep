@@ -34,7 +34,9 @@
 #'   dir <- tempfile()
 #'   files <- c(
 #'     write_gold_season(gold, dir),
-#'     write_gold_shared(build_trust_dim(gold$tables$trust_seasons), dir)
+#'     write_gold_shared(
+#'       build_trust_dim(gold$tables$trust_seasons), dir, find_gold_issues(gold$tables)
+#'     )
 #'   )
 #'   check_validation(interrogate_gold(read_gold(files)))
 #' }
@@ -99,8 +101,10 @@ interrogate_gold <- function(gold, dictionary = gold_dictionary()) {
       )
     }
     if ("trust_code" %in% names(x) && tbl != "trusts") {
+      # An England-level issue has no trust.
+      allowed <- if (tbl == "validation_issues") c(trust_codes, NA) else trust_codes
       agent <- pointblank::col_vals_in_set(
-        agent, columns = "trust_code", set = trust_codes,
+        agent, columns = "trust_code", set = allowed,
         label = "trust codes are in the trusts table"
       )
     }

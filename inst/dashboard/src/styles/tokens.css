@@ -17,6 +17,8 @@
   --focus-edge: #231f20;
   --focus-ink: #231f20;
   --danger: #da291c;
+  /* Border of the data-quality warning box: 5.9:1 on white. */
+  --warn: #8a5a00;
   /* Current season, then previous seasons, most recent first (darker = more recent). */
   --s1: #005eb8;
   --p1: #425563;
@@ -42,6 +44,7 @@
     --accent-ink: #0b1116;
     --focus-edge: #11161b;
     --danger: #ff8a80;
+    --warn: #ffb81c;
     --s1: #6fb1f2;
     --p1: #9daab4;
     --p2: #8a98a3;
@@ -62,6 +65,7 @@
   --accent-ink: #0b1116;
   --focus-edge: #11161b;
   --danger: #ff8a80;
+  --warn: #ffb81c;
   --s1: #6fb1f2;
   --p1: #9daab4;
   --p2: #8a98a3;

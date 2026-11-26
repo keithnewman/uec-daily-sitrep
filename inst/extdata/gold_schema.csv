@@ -43,6 +43,14 @@ trusts,last_season,string,FALSE,Last season the trust appears in
 trusts,seasons,string,FALSE,"Every season the trust appears in, separated by ""; """
 trusts,successor_code,string,FALSE,"Code of the trust this one merged into, if any"
 trusts,merged_on,date,FALSE,"Date the merger took effect, if any"
+validation_issues,check,string,FALSE,"Check failed: occupied_exceeds_open or trust_sum_vs_england"
+validation_issues,season,string,FALSE,"Winter season, e.g. 2025-26"
+validation_issues,date,date,FALSE,Date of the observation
+validation_issues,trust_code,string,FALSE,"Trust code; missing for an England-level failure"
+validation_issues,region,string,FALSE,"NHS England region of the trust; missing for an England-level failure"
+validation_issues,metrics,string,FALSE,"Metric columns involved, separated by ""; """
+validation_issues,value,integer,FALSE,"Occupied beds, or the sum over trusts"
+validation_issues,limit,integer,FALSE,"Open beds, or the published England figure"
 dictionary,table,string,TRUE,Table name
 dictionary,column,string,TRUE,Column name
 dictionary,type,string,FALSE,"Column type: string, integer, date or boolean"

@@ -18,9 +18,9 @@ const files = [
 
 describe("the gold test fixture", () => {
   it("has every table, for every season", () => {
-    const perSeason = Object.keys(TABLE_COLUMNS).filter((t) => !["trusts", "dictionary", "validation"].includes(t));
+    const perSeason = Object.keys(TABLE_COLUMNS).filter((t) => !["trusts", "dictionary", "validation", "validation_issues"].includes(t));
     for (const s of manifest.seasons) expect(Object.keys(s.files).sort()).toEqual([...perSeason].sort());
-    expect(Object.keys(manifest.tables).sort()).toEqual(["dictionary", "trusts"]);
+    expect(Object.keys(manifest.tables).sort()).toEqual(["dictionary", "trusts", "validation_issues"]);
   });
 
   it.each(files)("$path has the gold schema's columns", ({ table, path }) => {

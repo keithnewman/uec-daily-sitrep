@@ -2,10 +2,10 @@
 // and shared, and Back/Forward work. Example:
 //   ?view=overview&place=RH8&measure=occupancy&seasons=2025-26,2024-25&align=1
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isMeasureKey, type MeasureKey } from "../data/measures";
+import { isOverviewMeasure, type MeasureKey } from "../data/measures";
 import { ENGLAND, type Place } from "../data/places";
 
-export const VIEWS = ["overview", "beds", "illness", "regions", "about"] as const;
+export const VIEWS = ["overview", "ae", "beds", "illness", "regions", "about"] as const;
 export type View = (typeof VIEWS)[number];
 
 export interface UrlState {
@@ -26,7 +26,7 @@ export function readUrl(search: string = window.location.search): UrlState {
   return {
     view: VIEWS.includes(view as View) ? (view as View) : "overview",
     place: q.get("place") || ENGLAND,
-    measure: isMeasureKey(measure) ? measure : "occupancy",
+    measure: isOverviewMeasure(measure) ? measure : "occupancy",
     seasons: seasons ? seasons.split(",").filter(Boolean) : null,
     align: q.get("align") === "1",
   };

@@ -1,68 +1,30 @@
-import { useMemo } from "react";
-import { AreaPicker } from "../components/AreaPicker";
 import { ChartBlock } from "../components/ChartBlock";
+import { DataWarnings } from "../components/DataWarnings";
 import { HeadlineFigure, figureDeltas, type HeadlineFigureProps } from "../components/HeadlineFigure";
 import { Legend } from "../components/Legend";
-import { loadParquet, useAsync, type Manifest } from "../data/load";
-import { HEADLINE, MEASURE, MEASURES, SMALL_MULTIPLES, type MeasureKey } from "../data/measures";
-import {
-  ENGLAND, filesFor, isRegion, isTrust, placeIn, placeName, placeOptions, rowsFor,
-  type DayRow, type Place,
-} from "../data/places";
-import type { TrustsRow } from "../data/schema.gen";
+import { warningsFor } from "../data/issues";
+import { HEADLINE, MEASURE, OVERVIEW_MENU, SMALL_MULTIPLES, type MeasureKey } from "../data/measures";
+import { ENGLAND, isRegion, isTrust, placeIn, type DayRow } from "../data/places";
 import { dLong, dMed } from "../lib/format";
-import { buildSeries, fromFrame, valueOn, type SeasonRows } from "../lib/seasons";
+import { buildSeries, fromFrame, valueOn } from "../lib/seasons";
 import { chartNotes, summarise } from "../lib/summary";
-import type { UrlState } from "../state/url";
+import { FilterBar, Pending, usePlace, usePlaceSeasons, type ViewProps } from "./common";
 
 const DAY = 864e5;
 
-interface OverviewProps {
-  manifest: Manifest;
-  trusts: TrustsRow[];
-  state: UrlState;
-  update: (patch: Partial<UrlState>, push?: boolean) => void;
-  announce: (message: string) => void;
-  /** Previous seasons shown, most recent first. */
-  visiblePrevious: string[];
-  onToggleSeason: (season: string) => void;
-}
-
-export function Overview({ manifest, trusts, state, update, announce, visiblePrevious, onToggleSeason }: OverviewProps) {
-  const seasons = manifest.seasons;
-  const current = seasons[seasons.length - 1];
-  const previous = seasons.slice(0, -1).reverse(); // most recent first
-  const lastYear = previous[0];
-  const options = useMemo(() => placeOptions(trusts, current?.season ?? ""), [trusts, current]);
-  const place: Place = options.some((o) => o.id === state.place) ? state.place : ENGLAND;
-
-  // The current season, last season (for year-earlier comparisons) and any
-  // other seasons switched on: only their files are fetched.
-  const needed = current
-    ? [current, ...previous.filter((s) => s === lastYear || visiblePrevious.includes(s.season))]
-    : [];
-  const files = needed.flatMap((s) => filesFor(place, s));
-  const data = useAsync(
-    async () => new Map(await Promise.all(files.map(async (f) => [f, await loadParquet<Record<string, unknown>>(f)] as const))),
-    files.join("|"),
-  );
+export function Overview(view: ViewProps) {
+  const { manifest, trusts, issues, state, update, announce, visiblePrevious, onToggleSeason } = view;
+  const current = manifest.seasons[manifest.seasons.length - 1];
+  const { place, name } = usePlace(view);
+  const { result, error } = usePlaceSeasons(view);
 
   if (!current) return <p>No seasons have been published yet.</p>;
 
-  const name = placeName(place, trusts);
   const where = placeIn(place, trusts);
   const m = MEASURE[state.measure];
 
   const filterBar = (
-    <div className="filters">
-      <AreaPicker
-        options={options}
-        value={place}
-        onChange={(p) => {
-          update({ place: p }, true);
-          announce(`Showing ${m.label} for ${placeName(p, trusts)}.`);
-        }}
-      />
+    <FilterBar view={view} showing={m.label}>
       <div className="field">
         <label htmlFor="measure">Measure</label>
         <select
@@ -74,14 +36,14 @@ export function Overview({ manifest, trusts, state, update, announce, visiblePre
             announce(`Showing ${MEASURE[key].label} for ${name}.`);
           }}
         >
-          {MEASURES.map((x) => (
-            <option key={x.key} value={x.key}>
-              {x.label}
+          {OVERVIEW_MENU.map((k) => (
+            <option key={k} value={k}>
+              {MEASURE[k].label}
             </option>
           ))}
         </select>
       </div>
-    </div>
+    </FilterBar>
   );
 
   const heading = (
@@ -96,36 +58,22 @@ export function Overview({ manifest, trusts, state, update, announce, visiblePre
           : isRegion(place)
             ? `Latest daily position for the ${name} region, adding up its acute trusts`
             : `Latest daily position for this trust in the ${trusts.find((t) => t.trust_code === place)?.region ?? ""} region`}
-        , {current.season} season. Figures are as published, and have passed the pipeline's validation checks.
+        , {current.season} season. Figures are as published.
       </p>
     </div>
   );
 
-  if (data.error) {
+  if (!result) {
     return (
       <>
         {filterBar}
         {heading}
-        <p role="alert">The figures couldn't be loaded: {data.error.message} Reload the page to try again.</p>
-      </>
-    );
-  }
-  if (data.loading || !data.data) {
-    return (
-      <>
-        {filterBar}
-        {heading}
-        <p aria-busy="true">Loading figures…</p>
+        <Pending error={error} />
       </>
     );
   }
 
-  const tables = data.data;
-  const rowsOf = (s: (typeof seasons)[number]): SeasonRows => ({ season: s.season, yearEnd: s.year_end, rows: rowsFor(place, s, tables) });
-  const cur = rowsOf(current);
-  const ly = lastYear ? rowsOf(lastYear) : undefined;
-  const shownPrevious = previous.filter((s) => visiblePrevious.includes(s.season)).map(rowsOf);
-  const prevNames = previous.map((s) => s.season);
+  const { current: cur, lastYear: ly, shown: shownPrevious, previousNames: prevNames } = result;
   const visibleSeasons = [current.season, ...visiblePrevious];
   const mergers = trusts
     .filter((t) => t.successor_code === place && t.merged_on)
@@ -142,6 +90,20 @@ export function Overview({ manifest, trusts, state, update, announce, visiblePre
   }));
   const anyWeek = figures.some((f) => figureDeltas(f).week);
   const anyYear = figures.some((f) => figureDeltas(f).year);
+
+  // Everything on the page: each measure over the seasons shown, and the
+  // headline measures' single year-earlier day from last season.
+  const warnings =
+    issues &&
+    warningsFor(
+      issues,
+      place,
+      [
+        ...[m.key, ...SMALL_MULTIPLES].map((k) => ({ measure: MEASURE[k], seasons: visibleSeasons })),
+        ...HEADLINE.map((k) => ({ measure: MEASURE[k], seasons: [current.season], dates: [yearDate] })),
+      ],
+      trusts,
+    );
 
   const legend = (
     <Legend current={current.season} previous={prevNames} visible={visiblePrevious} onToggle={onToggleSeason} />
@@ -169,6 +131,7 @@ export function Overview({ manifest, trusts, state, update, announce, visiblePre
     <>
       {filterBar}
       {heading}
+      <DataWarnings warnings={warnings} />
       <section aria-labelledby="figures-h">
         <h3 id="figures-h" className="vh">
           Latest figures, {dMed.format(lastRow.date)}

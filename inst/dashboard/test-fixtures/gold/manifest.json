@@ -1,5 +1,5 @@
 {
-  "pipeline_version": "2",
+  "pipeline_version": "3",
   "built_at": "2025-12-18T12:00:00Z",
   "seasons": [
     {
@@ -9,32 +9,32 @@
       "period_end": "2023-12-17",
       "published": "2024-04-11",
       "source_url": "https://example.org/synthetic-test-fixture.xlsx",
-      "pipeline_version": "2",
+      "pipeline_version": "3",
       "built_at": "2025-12-18T12:00:00Z",
       "files": {
         "beds_daily": {
           "path": "beds_daily/season=2023-24.parquet",
-          "md5": "f8e34be73c1c5ff308849c972ad8ee7a",
+          "md5": "ec3452bde9e40e7ca2fdfe00f9edc544",
           "rows": 63
         },
         "illness_daily": {
           "path": "illness_daily/season=2023-24.parquet",
-          "md5": "26d2d78ae03b4d76d4286324fe26bb8b",
+          "md5": "3f340fabfb00869406a22aa46e473bad",
           "rows": 63
         },
         "ae_daily": {
           "path": "ae_daily/season=2023-24.parquet",
-          "md5": "09fe90be8a50114ec8c108e732d7d821",
+          "md5": "c4e76e6c9a15743c791d25910c3350c9",
           "rows": 63
         },
         "region_daily": {
           "path": "region_daily/season=2023-24.parquet",
-          "md5": "7a6a9b07b2351ddff51d0fce75534dee",
+          "md5": "ea48293d6f42484a636d3d70c948895b",
           "rows": 42
         },
         "england_daily": {
           "path": "england_daily/season=2023-24.parquet",
-          "md5": "3eb49c1c2467aa63fc536ff0d6a986e5",
+          "md5": "898d9caeede43c57472538d0dc850707",
           "rows": 21
         },
         "trust_seasons": {
@@ -56,32 +56,32 @@
       "period_end": "2024-12-22",
       "published": "2025-04-10",
       "source_url": "https://example.org/synthetic-test-fixture.xlsx",
-      "pipeline_version": "2",
+      "pipeline_version": "3",
       "built_at": "2025-12-18T12:00:00Z",
       "files": {
         "beds_daily": {
           "path": "beds_daily/season=2024-25.parquet",
-          "md5": "eb154e5f2a10c31ac2d8268937bb2bd4",
+          "md5": "702c211e2fcb342b2a952029532eee2f",
           "rows": 84
         },
         "illness_daily": {
           "path": "illness_daily/season=2024-25.parquet",
-          "md5": "de8b3bbadf5ef9d338458767f4685b20",
+          "md5": "78f5f636845954b3ba7bc87dcaed6c7a",
           "rows": 84
         },
         "ae_daily": {
           "path": "ae_daily/season=2024-25.parquet",
-          "md5": "e237ffe15d82a7f312cd08d1867b0f6c",
+          "md5": "d834b534ef7719d233d2f82e8b66f830",
           "rows": 84
         },
         "region_daily": {
           "path": "region_daily/season=2024-25.parquet",
-          "md5": "317c43fafc0dc736c323e332edd038ea",
+          "md5": "11da36f9acb09b86ea77bb0b771d0be0",
           "rows": 56
         },
         "england_daily": {
           "path": "england_daily/season=2024-25.parquet",
-          "md5": "4563334214d55f101994ef473f610e8c",
+          "md5": "105621a11352b1f46eed0e2347ba8035",
           "rows": 28
         },
         "trust_seasons": {
@@ -103,32 +103,32 @@
       "period_end": "2025-12-14",
       "published": "2025-12-18",
       "source_url": "https://example.org/synthetic-test-fixture.xlsx",
-      "pipeline_version": "2",
+      "pipeline_version": "3",
       "built_at": "2025-12-18T12:00:00Z",
       "files": {
         "beds_daily": {
           "path": "beds_daily/season=2025-26.parquet",
-          "md5": "2cd9a488a50ab2b4206f9fda9bf0893c",
+          "md5": "74e7dd684183778bee39a4fcd6334fb2",
           "rows": 42
         },
         "illness_daily": {
           "path": "illness_daily/season=2025-26.parquet",
-          "md5": "677a7f4c975fd09f5e796af6f1f96a7b",
+          "md5": "65c9de7d09d08a4f342ec98bae51ccba",
           "rows": 42
         },
         "ae_daily": {
           "path": "ae_daily/season=2025-26.parquet",
-          "md5": "a7c04033f8081aa3f256ba22a5bce689",
+          "md5": "cdb40c7b91bbdbe62e22af426b60c110",
           "rows": 42
         },
         "region_daily": {
           "path": "region_daily/season=2025-26.parquet",
-          "md5": "bbfb6f7bfb9fb5bc48516b6cef8c065d",
+          "md5": "369f63bd5b9b7f6074e8f708bd0a97f9",
           "rows": 42
         },
         "england_daily": {
           "path": "england_daily/season=2025-26.parquet",
-          "md5": "bc8ae2ef9cbdc2cd5c11272529356898",
+          "md5": "a7adbf9387406f01ff93a943b1659494",
           "rows": 21
         },
         "trust_seasons": {
@@ -150,10 +150,15 @@
       "md5": "f5df2ef5bda868b0360bd7c5b044f811",
       "rows": 3
     },
+    "validation_issues": {
+      "path": "validation_issues.parquet",
+      "md5": "94ec7d49208e1af8f1dafcd4494e03bc",
+      "rows": 1
+    },
     "dictionary": {
       "path": "dictionary.parquet",
-      "md5": "5e4bf16bc23b1668ed25ec832946bb64",
-      "rows": 163
+      "md5": "9fd2a0a990116d0a6d5154e2d29711eb",
+      "rows": 171
     }
   }
 }

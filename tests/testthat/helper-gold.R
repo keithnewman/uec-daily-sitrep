@@ -39,6 +39,8 @@ gold_footnotes_fixture <- function() {
 gold_files_fixture <- function(dir = withr::local_tempdir(.local_envir = parent.frame())) {
   gold <- build_gold_season(gold_silver_fixture(), gold_footnotes_fixture())
   files <- write_gold_season(gold, dir)
-  files <- c(files, write_gold_shared(build_trust_dim(gold$tables$trust_seasons), dir))
+  files <- c(files, write_gold_shared(
+    build_trust_dim(gold$tables$trust_seasons), dir, find_gold_issues(gold$tables)
+  ))
   list(dir = dir, files = files)
 }

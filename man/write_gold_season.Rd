@@ -10,7 +10,7 @@
 \usage{
 write_gold_season(gold, dir)
 
-write_gold_shared(trusts, dir, dictionary = gold_dictionary())
+write_gold_shared(trusts, dir, issues, dictionary = gold_dictionary())
 
 write_gold_validation(validations, dir, dictionary = gold_dictionary())
 
@@ -24,6 +24,8 @@ read_gold(files)
 \item{dir}{The gold output directory. It is created if needed.}
 
 \item{trusts}{The trust dimension, from \code{\link[=build_trust_dim]{build_trust_dim()}}.}
+
+\item{issues}{The failing figures, from \code{\link[=find_gold_issues]{find_gold_issues()}}.}
 
 \item{dictionary}{The gold data dictionary.}
 
@@ -56,8 +58,8 @@ The gold layer is written to one directory as Parquet files:
 \verb{beds_daily/season=2025-26.parquet}). Each season can then be reused or
 rebuilt on its own.
 \item \code{write_gold_shared()} writes the cross-season tables: \code{trusts.parquet}
-(from \code{\link[=build_trust_dim]{build_trust_dim()}}) and \code{dictionary.parquet} (from
-\code{\link[=gold_dictionary]{gold_dictionary()}}).
+(from \code{\link[=build_trust_dim]{build_trust_dim()}}), \code{validation_issues.parquet} (from
+\code{\link[=find_gold_issues]{find_gold_issues()}}) and \code{dictionary.parquet} (from \code{\link[=gold_dictionary]{gold_dictionary()}}).
 \item \code{write_gold_validation()} writes \code{validation.parquet}, the summary of
 every check from one or more validation runs.
 \item \code{write_gold_manifest()} writes \code{manifest.json}, which lists each season

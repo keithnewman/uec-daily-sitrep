@@ -44,7 +44,9 @@ if (nzchar(f)) {
   dir <- tempfile()
   files <- c(
     write_gold_season(gold, dir),
-    write_gold_shared(build_trust_dim(gold$tables$trust_seasons), dir)
+    write_gold_shared(
+      build_trust_dim(gold$tables$trust_seasons), dir, find_gold_issues(gold$tables)
+    )
   )
   check_validation(interrogate_gold(read_gold(files)))
 }
