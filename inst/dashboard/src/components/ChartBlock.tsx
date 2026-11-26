@@ -107,12 +107,10 @@ export function ChartBlock({ heading, measure, series, summary, notes, byWeekday
       </Heading>
       <p className={small ? "sm-sum" : "summary"}>{summary}</p>
       {legend}
-      <LineChart series={series} measure={measure} label={`${heading}. ${summary}`} small={small} hintId={small ? undefined : `${id}-hint`} byWeekday={byWeekday} />
-      {!small && (
-        <p className="hint" id={`${id}-hint`}>
-          Hover over the chart, or focus it and use the arrow keys, to read daily values for every season shown. Page Up and Page Down move a week.
-        </p>
-      )}
+      <LineChart series={series} measure={measure} label={`${heading}. ${summary}`} small={small} hintId={`${id}-hint`} byWeekday={byWeekday} />
+      <p className="hint" id={`${id}-hint`}>
+        Hover over the chart, or focus it and use the arrow keys, to read daily values for every season shown. Page Up and Page Down move a week.
+      </p>
       {notes.map((n) => (
         <p className="note" key={n}>
           <Abbr text={n} />

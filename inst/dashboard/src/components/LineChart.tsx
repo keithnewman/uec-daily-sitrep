@@ -42,16 +42,17 @@ interface LineChartProps {
   /** Accessible name: the chart's heading and summary. */
   label: string;
   small?: boolean;
-  /** id of the visible hint explaining the keyboard controls. */
-  hintId?: string;
+  /** id of the visible hint explaining the keyboard controls. Every chart has one. */
+  hintId: string;
   /** How previous seasons are lined up, to give each season's real date. */
   byWeekday?: boolean;
 }
 
 /**
  * A season-comparison line chart drawn with Observable Plot, with a crosshair
- * and tooltip on hover and, for full-size charts, from the keyboard (arrow
- * keys by a day, Page Up/Down by a week, Home/End, Escape to hide).
+ * and tooltip on hover and from the keyboard (arrow keys by a day, Page
+ * Up/Down by a week, Home/End, Escape to hide). Small multiples get the same
+ * keyboard behaviour; `small` only changes the size and the labels.
  *
  * React note: Plot isn't a React library, so this component gives React an
  * empty <div> and fills it itself. `useRef` gets hold of the <div>;
@@ -199,10 +200,10 @@ export function LineChart({ series, measure, label, small = false, hintId, byWee
         ref={wrap}
         className="chart"
         role="img"
-        aria-roledescription={small ? undefined : "interactive chart"}
+        aria-roledescription="interactive chart"
         aria-label={label}
         aria-describedby={hintId}
-        tabIndex={small ? undefined : 0}
+        tabIndex={0}
         onPointerMove={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           const x = e.clientX - r.left;
@@ -254,11 +255,9 @@ export function LineChart({ series, measure, label, small = false, hintId, byWee
           </div>
         )}
       </div>
-      {!small && (
-        <div className="vh" aria-live="polite">
-          {readout}
-        </div>
-      )}
+      <div className="vh" aria-live="polite">
+        {readout}
+      </div>
     </>
   );
 }

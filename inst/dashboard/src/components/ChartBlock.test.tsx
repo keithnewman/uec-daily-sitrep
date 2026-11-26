@@ -148,10 +148,17 @@ describe("the chart's keyboard crosshair", () => {
     expect(c.querySelector(".xhair-layer")).toBeNull();
   });
 
-  it("doesn't make small multiples focusable", () => {
+  it("gives small multiples the same focus, hint and keyboard moves", () => {
     block({ small: true });
-    expect(chart().hasAttribute("tabindex")).toBe(false);
-    expect(chart().hasAttribute("aria-roledescription")).toBe(false);
+    const c = chart();
+    expect(c.tabIndex).toBe(0);
+    expect(c.getAttribute("aria-roledescription")).toBe("interactive chart");
+    expect(document.getElementById(c.getAttribute("aria-describedby") ?? "")?.textContent).toMatch(/arrow keys/);
+    fireEvent.focus(c);
+    expect(readout(c)).toBe("2025-26, Sun 14 Dec 2025: 92.0%. 2024-25, Sat 14 Dec 2024: not in season");
+    fireEvent.keyDown(c, { key: "Home" });
+    expect(readout(c)).toBe("2025-26, Mon 24 Nov 2025: 90.0%. 2024-25, Sun 24 Nov 2024: 88.0%");
+    expect(c.querySelector(".xhair-layer")).not.toBeNull();
   });
 
   it("says so instead of drawing an empty chart when nothing was reported", () => {
