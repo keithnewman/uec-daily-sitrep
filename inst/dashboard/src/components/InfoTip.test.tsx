@@ -30,8 +30,9 @@ describe("InfoTip", () => {
     // Empty at first, so screen readers notice the text arriving.
     expect(status.textContent).toBe("");
     act(() => vi.advanceTimersByTime(50));
-    expect(status.textContent).toContain("G&A beds open on top of a trust's core bed base");
-    expect(status.textContent).toContain(SOURCE_TEXT.none);
+    expect(status.textContent).toContain("G&A escalation beds available on the day of reporting");
+    expect(status.textContent).toContain(SOURCE_TEXT.guidance);
+    expect(status.querySelector("a")?.getAttribute("href")).toMatch(/^https:\/\/www\.england\.nhs\.uk\//);
   });
 
   it("marks up abbreviations in the definition", () => {

@@ -255,13 +255,21 @@ export const SMALL_MULTIPLES: MeasureKey[] = ["flu", "noro", "rsv", "ls21"];
 
 // Definitions for the (i) toggletips and the About page. "footnotes" means the
 // workbook footnotes and the data dictionary (metric_lookup.csv) define it;
-// "none" means the workbooks don't, so the wording needs checking.
+// "guidance" means the workbooks don't, and the wording follows NHS England's
+// guidance on the daily situation report, linked from `url`.
 // TODO: move these into the data dictionary (ROADMAP module 6, "Wording").
 export interface Definition {
   text: string;
   /** "derived": worked out by this site from published figures. */
-  source: "footnotes" | "none" | "derived";
+  source: "footnotes" | "guidance" | "derived";
+  /** The NHS England page the wording comes from, for "guidance" definitions. */
+  url?: string;
 }
+
+/** NHS England's current guidance on the daily situation report web form (last updated 5 August 2024). */
+const GUIDANCE_WEB_FORM = "https://www.england.nhs.uk/long-read/process-and-definitions-for-the-daily-situation-report-web-form/";
+/** The October 2021 version of the same guidance, which describes escalation beds as strictly temporary. */
+const GUIDANCE_2021 = "https://www.england.nhs.uk/wp-content/uploads/2020/12/C1445-process-definitions-daily-situation-report-web-from-october-2021-update.pdf";
 
 /** Definitions of the bed-type measures, which follow one pattern. */
 function bedTypeDefinitions(b: BedTypeInfo): Partial<Record<MeasureKey, Definition>> {
@@ -273,7 +281,10 @@ function bedTypeDefinitions(b: BedTypeInfo): Partial<Record<MeasureKey, Definiti
     [bedKey(b.id, "spare")]: { source: "derived", text: `${Words} open but not occupied: open minus occupied.` },
   };
   if (b.hasVoid) {
-    defs[bedKey(b.id, "void")] = { source: "none", text: `${Words} unavailable to non-COVID admissions, as the workbooks label them. Not published in 2021-22.` };
+    defs[bedKey(b.id, "void")] = {
+      source: "guidance", url: GUIDANCE_WEB_FORM,
+      text: `${Words} that are unoccupied and unavailable to new admissions. The workbooks label them as unavailable to non-COVID admissions. Not published in 2021-22.`,
+    };
   }
   return defs;
 }
@@ -281,9 +292,9 @@ function bedTypeDefinitions(b: BedTypeInfo): Partial<Record<MeasureKey, Definiti
 export const DEFINITIONS: Record<MeasureKey, Definition> = {
   ...(Object.assign({}, ...BED_TYPES.filter((b) => b.id !== "ga").map(bedTypeDefinitions)) as Record<MeasureKey, Definition>),
   spare: { source: "derived", text: "G&A beds open but not occupied: open minus occupied. 2021-22 adds up adult and paediatric beds." },
-  core: { source: "none", text: "G&A beds open within a trust's core bed base, as distinct from escalation beds. Published from 2023-24 onwards." },
-  adult_core: { source: "none", text: "Adult G&A beds open within a trust's core bed base, as distinct from escalation beds. Published from 2023-24 onwards." },
-  adult_esc: { source: "none", text: "Adult G&A beds open on top of a trust's core bed base, usually opened for a short time to meet demand. Published from 2023-24 onwards." },
+  core: { source: "guidance", url: GUIDANCE_WEB_FORM, text: "The general and acute beds available on the day of reporting, not counting escalation beds. Published from 2023-24 onwards." },
+  adult_core: { source: "guidance", url: GUIDANCE_WEB_FORM, text: "The adult general and acute beds available on the day of reporting, not counting escalation beds. Published from 2023-24 onwards." },
+  adult_esc: { source: "guidance", url: GUIDANCE_2021, text: "Adult general and acute escalation beds available on the day of reporting: beds opened in response to immediate or growing operational pressure, on a strictly temporary basis. Published from 2023-24 onwards." },
   fluga: { source: "footnotes", text: "G&A beds occupied by patients with laboratory-confirmed influenza." },
   flucc: { source: "footnotes", text: "Critical care beds occupied by patients with laboratory-confirmed influenza." },
   noro_adult: { source: "footnotes", text: "Adult beds closed due to diarrhoea and vomiting or norovirus-like symptoms, whether or not they are occupied." },
@@ -297,18 +308,18 @@ export const DEFINITIONS: Record<MeasureKey, Definition> = {
   noro: { source: "footnotes", text: "Adult and paediatric beds closed due to diarrhoea and vomiting or norovirus-like symptoms. This counts closed beds whether or not they are occupied; the number unoccupied is published separately." },
   rsv: { source: "footnotes", text: "Paediatric beds closed due to RSV. The number of those closed beds that are unoccupied is published separately." },
   ls21: { source: "footnotes", text: "Beds occupied by patients with a length of stay of 21 days or more. The Beds page also shows 7 and 14 days or more." },
-  esc: { source: "none", text: "G&A beds open on top of a trust's core bed base, usually opened for a short time to meet demand. Published from 2023-24 onwards, alongside core beds." },
-  void: { source: "none", text: "G&A beds unavailable to non-COVID admissions, as the workbooks label them. Not published in 2021-22." },
+  esc: { source: "guidance", url: GUIDANCE_2021, text: "G&A escalation beds available on the day of reporting: beds opened in response to immediate or growing operational pressure, on a strictly temporary basis. Published from 2023-24 onwards, alongside core beds." },
+  void: { source: "guidance", url: GUIDANCE_WEB_FORM, text: "General and acute beds that are unoccupied and unavailable to new admissions. The workbooks label them as unavailable to non-COVID admissions. Not published in 2021-22." },
   ls7: { source: "footnotes", text: "Beds occupied by patients with a length of stay of 7 days or more. This includes those staying 14 and 21 days or more." },
   ls14: { source: "footnotes", text: "Beds occupied by patients with a length of stay of 14 days or more. This includes those staying 21 days or more." },
   rsvfree: { source: "footnotes", text: "Of the paediatric beds closed due to RSV, the number that are unoccupied." },
-  closures: { source: "none", text: "A&E closures reported by each trust for the previous 24 hours." },
-  diverts: { source: "none", text: "A&E diverts (ambulances sent to another A&E department) reported by each trust for the previous 24 hours." },
+  closures: { source: "guidance", url: GUIDANCE_WEB_FORM, text: "Unplanned, unilateral closures of an A&E department to admissions, made without agreement from neighbouring trusts or the ambulance trust. Counts cover the 24 hours from midnight to 23:59:59 on the day before reporting." },
+  diverts: { source: "guidance", url: GUIDANCE_WEB_FORM, text: "The number of occasions when an A&E department agreed a temporary move of patients to other A&E departments, for respite and not to meet a clinical need. Counts cover the 24 hours from midnight to 23:59:59 on the day before reporting." },
 };
 
 export const SOURCE_TEXT: Record<Definition["source"], string> = {
   footnotes: "Source: workbook footnotes and the data dictionary.",
-  none: "The workbooks don't define this. Wording to be checked against NHS England's guidance.",
+  guidance: "Source: NHS England guidance on the daily situation report web form, as the workbooks don't define this.",
   derived: "Worked out by this site from the published figures.",
 };
 

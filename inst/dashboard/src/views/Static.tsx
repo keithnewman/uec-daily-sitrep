@@ -1,8 +1,9 @@
 import { useEffect } from "react";
 import { Abbr } from "../components/Abbr";
+import { SourceNote } from "../components/SourceNote";
 import { REPO_URL, SOURCE_URL } from "../components/Shell";
 import { loadParquet, useAsync, type Manifest } from "../data/load";
-import { DEFINITIONS, MEASURES, SOURCE_TEXT } from "../data/measures";
+import { DEFINITIONS, MEASURES } from "../data/measures";
 import { parseDate } from "../data/places";
 import type { FootnotesRow, ValidationIssuesRow, ValidationRow } from "../data/schema.gen";
 import { dMed, nf } from "../lib/format";
@@ -162,7 +163,10 @@ export function About({ manifest, issues }: { manifest: Manifest; issues: Valida
           </p>
           <Footnotes manifest={manifest} />
           <SectionHeading id="definitions" />
-          <p>These paraphrase the definitions in the workbook footnotes, except where they say otherwise.</p>
+          <p>
+            These paraphrase the workbook footnotes. Where the workbooks don't define a measure, they paraphrase NHS England's
+            guidance instead, and link to it.
+          </p>
           <dl className="defs">
             {MEASURES.map((m) => (
               <div key={m.key}>
@@ -170,7 +174,7 @@ export function About({ manifest, issues }: { manifest: Manifest; issues: Valida
                   <Abbr text={m.label} />
                 </dt>
                 <dd>
-                  <Abbr text={DEFINITIONS[m.key].text} /> <span className="src">{SOURCE_TEXT[DEFINITIONS[m.key].source]}</span>
+                  <Abbr text={DEFINITIONS[m.key].text} /> <SourceNote def={DEFINITIONS[m.key]} />
                 </dd>
               </div>
             ))}
@@ -203,8 +207,9 @@ export function About({ manifest, issues }: { manifest: Manifest; issues: Valida
             </li>
             <li>A full screen reader test (NVDA, VoiceOver) has not been done yet.</li>
             <li>
-              Some definitions aren't given in the workbooks, and their wording still needs checking against NHS England's
-              guidance. They say so where they appear.
+              Definitions the workbooks don't give come from NHS England's guidance on the daily situation report web form,
+              last updated on 5 August 2024. A later version may exist, and I haven't checked for one. Each definition says
+              where its wording comes from.
             </li>
           </ul>
           <p>

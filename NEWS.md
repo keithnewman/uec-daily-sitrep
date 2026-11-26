@@ -12,6 +12,10 @@
   season-comparison chart with legend toggles, keyboard crosshair and table,
   and small multiples), and the About view. Row types are generated from the
   gold data dictionary.
+* The dashboard's definitions for core and escalation beds, void beds, and A&E
+  closures and diverts now follow NHS England's guidance on the daily situation
+  report web form, which the workbooks don't include. Each definition links to
+  the guidance it follows, from the About page and the (i) toggletips.
 * Dashboard tests now run in CI against a small synthetic gold fixture, built
   with the package's own gold writers, covering the app, its components and
   accessibility (axe-core). The pipeline workflow runs them on the real gold

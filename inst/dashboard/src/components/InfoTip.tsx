@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { DEFINITIONS, SOURCE_TEXT, type MeasureKey } from "../data/measures";
+import { DEFINITIONS, type MeasureKey } from "../data/measures";
 import { Abbr } from "./Abbr";
+import { SourceNote } from "./SourceNote";
 
 /**
  * An (i) toggletip with a measure's definition. It opens on click, tap or
@@ -64,7 +65,7 @@ export function InfoTip({ measure, name }: { measure: MeasureKey; name: string }
             <span className="tt-t">
               <Abbr text={def.text} />
             </span>
-            <span className="src">{SOURCE_TEXT[def.source]}</span>
+            <SourceNote def={def} />
           </span>
         )}
       </span>
