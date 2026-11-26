@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Abbr } from "../components/Abbr";
 import { REPO_URL, SOURCE_URL } from "../components/Shell";
 import { loadParquet, useAsync, type Manifest } from "../data/load";
@@ -82,94 +83,135 @@ function Validation({ manifest, issues }: { manifest: Manifest; issues: Validati
   );
 }
 
+/** The About page's sections, in page order: the heading's id and its text. */
+const SECTIONS = {
+  source: "Source and licence",
+  footnotes: "Footnotes",
+  definitions: "Definitions",
+  method: "How the figures are built",
+  validation: "Validation",
+  accessibility: "Accessibility",
+} as const;
+
+function SectionHeading({ id }: { id: keyof typeof SECTIONS }) {
+  return <h3 id={id}>{SECTIONS[id]}</h3>;
+}
+
+/** Links to each section. Beside the text on wide screens, where it stays in view; above it on narrow ones. */
+function Contents() {
+  return (
+    <nav className="toc" aria-labelledby="toc-title">
+      <p id="toc-title">On this page</p>
+      <ul>
+        {Object.entries(SECTIONS).map(([id, title]) => (
+          <li key={id}>
+            <a href={`#${id}`}>{title}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 export function About({ manifest, issues }: { manifest: Manifest; issues: ValidationIssuesRow[] | null }) {
+  // A link such as ?view=about#validation: the browser looks for the heading before
+  // React has drawn it, so scroll to it once the page is there. (An effect with an
+  // empty list of dependencies runs once, after the first render.)
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView?.({ behavior: "instant" });
+  }, []);
+
   return (
     <>
       <div className="view-head">
         <h2>About the data</h2>
       </div>
-      <div className="prose">
-        <p>
-          <strong>This is an independent project. It is not produced, endorsed or checked by NHS England.</strong> It reuses
-          the NHS England Urgent and Emergency Care Daily Situation Reports, which are published weekly each winter.
-        </p>
-        <h3>Source and licence</h3>
-        <p>
-          Contains public sector information licensed under the{" "}
-          <a href={OGL_URL}>Open Government Licence v3.0</a>. The data is published by NHS England. NHS England's statistics
-          pages are at{" "}
-          <a href={SOURCE_URL} target="_blank" rel="noopener">
-            england.nhs.uk/statistics/statistical-work-areas/uec-sitrep<span className="new-tab"> (opens in new tab)</span>
-          </a>
-          .
-        </p>
-        <ul>
-          {[...manifest.seasons].reverse().map((s) => (
-            <li key={s.season}>
-              {s.season}: {dMed.format(parseDate(s.period_start))} to {dMed.format(parseDate(s.period_end))},{" "}
-              <a href={s.source_url}>workbook</a> published {dMed.format(parseDate(s.published))}
+      <div className="about-layout">
+        <Contents />
+        <div className="prose">
+          <p>
+            <strong>This is an independent project. It is not produced, endorsed or checked by NHS England.</strong> It reuses
+            the NHS England Urgent and Emergency Care Daily Situation Reports, which are published weekly each winter.
+          </p>
+          <SectionHeading id="source" />
+          <p>
+            Contains public sector information licensed under the{" "}
+            <a href={OGL_URL}>Open Government Licence v3.0</a>. The data is published by NHS England. NHS England's statistics
+            pages are at{" "}
+            <a href={SOURCE_URL} target="_blank" rel="noopener">
+              england.nhs.uk/statistics/statistical-work-areas/uec-sitrep<span className="new-tab"> (opens in new tab)</span>
+            </a>
+            .
+          </p>
+          <ul>
+            {[...manifest.seasons].reverse().map((s) => (
+              <li key={s.season}>
+                {s.season}: {dMed.format(parseDate(s.period_start))} to {dMed.format(parseDate(s.period_end))},{" "}
+                <a href={s.source_url}>workbook</a> published {dMed.format(parseDate(s.published))}
+              </li>
+            ))}
+          </ul>
+          <p>
+            These pages were last built on {dMed.format(new Date(manifest.built_at))}, with pipeline version{" "}
+            {manifest.pipeline_version}.
+          </p>
+          <SectionHeading id="footnotes" />
+          <p>
+            Each workbook's footnotes, as published. They define the measures and note trust mergers and data problems.
+          </p>
+          <Footnotes manifest={manifest} />
+          <SectionHeading id="definitions" />
+          <p>These paraphrase the definitions in the workbook footnotes, except where they say otherwise.</p>
+          <dl className="defs">
+            {MEASURES.map((m) => (
+              <div key={m.key}>
+                <dt>
+                  <Abbr text={m.label} />
+                </dt>
+                <dd>
+                  <Abbr text={DEFINITIONS[m.key].text} /> <span className="src">{SOURCE_TEXT[DEFINITIONS[m.key].source]}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <SectionHeading id="method" />
+          <p>
+            A scheduled open-source pipeline downloads each season's workbook, reshapes it and validates it. Region figures add
+            up the trusts in each region. England figures are taken from the workbook as published. 2021-22 has no total
+            general and acute figures, so its totals add up adult and paediatric beds. Trust mergers are noted on the trusts
+            they affect.
+          </p>
+          <p>
+            Some checks only warn, such as a trust reporting more occupied beds than open beds. The figures are left as
+            published, and a warning appears on any page that is showing one of them.
+          </p>
+          <SectionHeading id="validation" />
+          <Validation manifest={manifest} issues={issues} />
+          <SectionHeading id="accessibility" />
+          <p>
+            This site aims to meet WCAG 2.2 AA. Every chart has a written summary, a table and a CSV download, and can be read
+            with the keyboard. Series are told apart by line style and labels as well as colour. It has light and dark themes,
+            and follows your device setting unless you choose one. The layout works at 320 pixels wide and with text enlarged
+            to 200%.
+          </p>
+          <p>Known gaps:</p>
+          <ul>
+            <li>
+              Automated checks can't measure the contrast of chart axis text and some symbols. Their colours were chosen to
+              meet the WCAG ratios, but haven't been checked in every browser.
             </li>
-          ))}
-        </ul>
-        <p>
-          These pages were last built on {dMed.format(new Date(manifest.built_at))}, with pipeline version{" "}
-          {manifest.pipeline_version}.
-        </p>
-        <h3>Footnotes</h3>
-        <p>
-          Each workbook's footnotes, as published. They define the measures and note trust mergers and data problems.
-        </p>
-        <Footnotes manifest={manifest} />
-        <h3>Definitions</h3>
-        <p>These paraphrase the definitions in the workbook footnotes, except where they say otherwise.</p>
-        <dl className="defs">
-          {MEASURES.map((m) => (
-            <div key={m.key}>
-              <dt>
-                <Abbr text={m.label} />
-              </dt>
-              <dd>
-                <Abbr text={DEFINITIONS[m.key].text} /> <span className="src">{SOURCE_TEXT[DEFINITIONS[m.key].source]}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <h3>How the figures are built</h3>
-        <p>
-          A scheduled open-source pipeline downloads each season's workbook, reshapes it and validates it. Region figures add
-          up the trusts in each region. England figures are taken from the workbook as published. 2021-22 has no total
-          general and acute figures, so its totals add up adult and paediatric beds. Trust mergers are noted on the trusts
-          they affect.
-        </p>
-        <p>
-          Some checks only warn, such as a trust reporting more occupied beds than open beds. The figures are left as
-          published, and a warning appears on any page that is showing one of them.
-        </p>
-        <h3>Validation</h3>
-        <Validation manifest={manifest} issues={issues} />
-        <h3>Accessibility</h3>
-        <p>
-          This site aims to meet WCAG 2.2 AA. Every chart has a written summary, a table and a CSV download, and can be read
-          with the keyboard. Series are told apart by line style and labels as well as colour. It has light and dark themes,
-          and follows your device setting unless you choose one. The layout works at 320 pixels wide and with text enlarged
-          to 200%.
-        </p>
-        <p>Known gaps:</p>
-        <ul>
-          <li>
-            Automated checks can't measure the contrast of chart axis text and some symbols. Their colours were chosen to
-            meet the WCAG ratios, but haven't been checked in every browser.
-          </li>
-          <li>A full screen reader test (NVDA, VoiceOver) has not been done yet.</li>
-          <li>
-            Some definitions aren't given in the workbooks, and their wording still needs checking against NHS England's
-            guidance. They say so where they appear.
-          </li>
-        </ul>
-        <p>
-          To report a problem, open an issue on the project's{" "}
-          <a href={`${REPO_URL}/issues`}>GitHub repository</a>.
-        </p>
+            <li>A full screen reader test (NVDA, VoiceOver) has not been done yet.</li>
+            <li>
+              Some definitions aren't given in the workbooks, and their wording still needs checking against NHS England's
+              guidance. They say so where they appear.
+            </li>
+          </ul>
+          <p>
+            To report a problem, open an issue on the project's{" "}
+            <a href={`${REPO_URL}/issues`}>GitHub repository</a>.
+          </p>
+        </div>
       </div>
     </>
   );

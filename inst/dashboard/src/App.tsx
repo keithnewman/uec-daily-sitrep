@@ -100,7 +100,7 @@ export function App() {
 
   const onView = (view: View) => {
     update({ view }, true);
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "instant" });
   };
 
   let body;

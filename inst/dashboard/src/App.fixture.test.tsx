@@ -471,6 +471,16 @@ describe("the same week in each season", () => {
 });
 
 describe("the About view", () => {
+  it("has a contents list that links to every section heading", async () => {
+    renderApp("?view=about");
+    await screen.findByRole("heading", { level: 2, name: "About the data" }, T);
+    const contents = screen.getByRole("navigation", { name: "On this page" });
+    const links = within(contents).getAllByRole("link");
+    const headings = screen.getAllByRole("heading", { level: 3 });
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(headings.map((h) => `#${h.id}`));
+    expect(links.map((a) => a.textContent)).toEqual(headings.map((h) => h.textContent));
+  });
+
   it("lists footnotes and the validation results, and passes axe", async () => {
     const { container } = renderApp("?view=about");
     await screen.findByRole("heading", { level: 2, name: "About the data" }, T);

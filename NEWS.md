@@ -17,6 +17,9 @@
   accessibility (axe-core). The pipeline workflow runs them on the real gold
   files before uploading, and CI checks that the generated row types match the
   data dictionary.
+* The dashboard's About page has an "On this page" list of its sections, which
+  stays in view beside the text on wide screens and scrolls smoothly to a section
+  (unless reduced motion is set).
 * New A&E view: closures shown prominently, with every closure in any season
   listed, and diverts charted by season and listed by trust and day.
 * The Beds view now shows long stays of 7, 14 and 21 days or more side by side,
