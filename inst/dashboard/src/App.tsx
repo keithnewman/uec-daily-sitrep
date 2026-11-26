@@ -7,8 +7,10 @@ import { useUrlState, type View } from "./state/url";
 import { dMed } from "./lib/format";
 import { Ae } from "./views/Ae";
 import { Beds } from "./views/Beds";
+import { Illness } from "./views/Illness";
 import { Overview } from "./views/Overview";
-import { About, Stub } from "./views/Static";
+import { Regions } from "./views/Regions";
+import { About } from "./views/Static";
 
 /**
  * The whole app. It loads the manifest and the trust list once, keeps what the
@@ -110,8 +112,10 @@ export function App() {
     );
   } else if (!manifest.data || !trusts.data) {
     body = <p aria-busy="true">Loading…</p>;
-  } else if (state.view === "overview" || state.view === "ae" || state.view === "beds") {
-    const View = { overview: Overview, ae: Ae, beds: Beds }[state.view];
+  } else if (state.view === "about") {
+    body = <About manifest={manifest.data} issues={issues.error ? null : (issues.data ?? null)} />;
+  } else {
+    const View = { overview: Overview, ae: Ae, beds: Beds, illness: Illness, regions: Regions }[state.view];
     body = (
       <View
         manifest={manifest.data}
@@ -124,26 +128,6 @@ export function App() {
         onToggleSeason={toggleSeason}
       />
     );
-  } else if (state.view === "illness") {
-    body = (
-      <Stub
-        title="Illness"
-        items={[
-          "Flu: G&A and critical care beds occupied by laboratory-confirmed cases of influenza",
-          "D&V and norovirus: adult and paediatric beds closed, with the unoccupied share",
-          "RSV: paediatric beds closed",
-        ]}
-      />
-    );
-  } else if (state.view === "regions") {
-    body = (
-      <Stub
-        title="Regions and trusts"
-        items={["A sortable table of regions and trusts", "Small multiples comparing regions", "Multi-select trust comparison"]}
-      />
-    );
-  } else {
-    body = <About manifest={manifest.data} />;
   }
 
   const built = manifest.data?.built_at ? dMed.format(new Date(manifest.data.built_at)) : undefined;

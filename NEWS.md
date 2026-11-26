@@ -25,6 +25,21 @@
   that fail a soft data-quality check, and the dashboard shows a warning box
   when it is showing one. `write_gold_shared()` gains a required `issues`
   argument, and `pipeline_version()` is now `"3"`.
+* The dashboard's remaining views are built: Beds by bed type (G&A, adult,
+  paediatric, critical care, paediatric intensive care and neonatal; occupancy,
+  open, occupied, spare and void beds; core and escalation beds; long stays),
+  Illness (flu, D&V or norovirus, and RSV), and Regions and trusts (a sortable
+  table and small multiples, comparing the regions or the trusts in one region).
+  The Overview adds spare beds and a same-week comparison across seasons, and
+  About adds the footnotes, a validation summary and an accessibility statement.
+* The Regions and trusts view adds a chart comparing the ticked regions or
+  trusts on one set of axes for a chosen season, with a colour-blind-safe
+  palette and a label on every line.
+* The Beds view shows what makes up the open beds on the latest day (occupied,
+  void and free; core, escalation and other), open and occupied beds on one
+  chart with an option to start the axis at zero, and length of stay as nested
+  bands. Two categorical palettes, validated for colour blindness in both
+  themes, are added to the design tokens.
 * In a chart's table and CSV download, a previous season's date on a day it has
   no figure is now that season's own date, not the current season's.
 

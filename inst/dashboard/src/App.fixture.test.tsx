@@ -155,7 +155,7 @@ describe("areas", () => {
     await ready("?view=overview&place=RAL");
     const main = screen.getAllByRole("button", { name: "Show as table" })[0] as HTMLElement;
     fireEvent.click(main);
-    const table = screen.getByRole("table");
+    const table = screen.getByRole("table", { name: /^G&A bed occupancy, Royal Free/ });
     const row = within(table).getByRole("rowheader", { name: "10 Dec" }).closest("tr") as HTMLElement;
     expect(row.querySelectorAll("td")[0]?.textContent).toBe("–");
   });
@@ -215,13 +215,6 @@ describe("navigation", () => {
     expect(screen.getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBeNull();
     act(() => window.history.back());
     await screen.findByRole("heading", { level: 2, name: "England overview" }, T);
-  });
-
-  it("renders a stub view and passes axe", async () => {
-    const { container } = renderApp("?view=illness");
-    await screen.findByRole("heading", { level: 2, name: "Illness" }, T);
-    expect(document.title).toBe("Illness - UEC Daily SitRep Explorer");
-    expect(await axeViolations(container)).toEqual([]);
   });
 
   it("offers only the Overview's measures in its menu", async () => {
@@ -287,22 +280,205 @@ describe("a chart of nothing but zeros", () => {
 });
 
 describe("the Beds view", () => {
-  it("shows 7, 14 and 21 day stays and unoccupied RSV beds side by side, and passes axe", async () => {
+  const smallHeadings = (c: HTMLElement) => [...c.querySelectorAll(".sm h4")].map((h) => h.textContent);
+
+  const keyRows = (c: HTMLElement, i: number) =>
+    [...(c.querySelectorAll(".comp")[i]?.querySelectorAll(".comp-keys li") ?? [])].map((li) =>
+      [...li.querySelectorAll("span")].map((x) => x.textContent).filter(Boolean).join(" "),
+    );
+
+  it("breaks down the open beds, charts open and occupied together, and passes axe", async () => {
     const { container } = renderApp("?view=beds");
     await screen.findByRole("heading", { level: 2, name: "Beds: England" }, T);
-    await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(5), T);
+    await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(4), T);
+    expect(screen.getByRole("heading", { level: 3, name: /^G&A bed occupancy, England/ })).toBeTruthy();
+    // 14 Dec 2025: 1,560 of 1,640 occupied, 7 void at each trust; RH5's core beds are 5 short.
+    expect(keyRows(container, 0)).toEqual(["Occupied 1,560 95.1%", "Void 14 0.9%", "Free 66 4.0%", "Open beds 1,640 100%"]);
+    expect(keyRows(container, 1)).toEqual(["Core 1,595 97.3%", "Escalation 40 2.4%", "Other / unexplained 5 0.3%", "Open beds 1,640 100%"]);
+    expect(container.textContent).toContain("Core and escalation beds don't add up to the open beds.");
+    expect(screen.getByRole("heading", { level: 3, name: /^Beds open and occupied, England/ })).toBeTruthy();
+    expect(smallHeadings(container)).toEqual(["Spare G&A beds", "G&A void beds", "G&A core beds open", "Escalation beds open"]);
+    expect(screen.getByRole("heading", { level: 3, name: /^Patients by length of stay, England/ })).toBeTruthy();
+    expect(container.textContent).toContain(
+      "On 14 Dec 2025, 640 beds were occupied by patients with a length of stay of 7 days or more in England, 440 of 14 days or more and 240 of 21 days or more.",
+    );
+    expect(screen.getAllByRole("button", { name: "Download CSV" })).toHaveLength(7);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("names every line in the open and occupied table", async () => {
+    const { container } = renderApp("?view=beds");
+    await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(4), T);
+    const block = screen.getByRole("heading", { level: 3, name: /^Beds open and occupied/ }).closest("section") as HTMLElement;
+    fireEvent.click(within(block).getByRole("button", { name: "Show as table" }));
+    const heads = within(block).getAllByRole("columnheader").map((h) => h.textContent?.replace(/[↕▲▼]/g, ""));
+    expect(heads).toEqual(["Day", "Open", "Occupied", "Open 2024-25", "Occupied 2024-25"]);
+    fireEvent.click(within(block).getByRole("checkbox", { name: "Start y axis at zero" }));
+    await waitFor(() => expect(liveText()).toBe("Y axis starts at zero."));
+    expect(block.textContent).toContain("The y axis starts at zero");
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("switches bed type, records it in the URL and announces it", async () => {
+    const { container } = renderApp("?view=beds");
+    await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(4), T);
+    fireEvent.change(screen.getByLabelText("Bed type"), { target: { value: "cc" } });
+    await waitFor(() => expect(window.location.search).toContain("beds=cc"));
+    await waitFor(() => expect(liveText()).toBe("Showing Adult critical care beds for England."));
+    // 34 of 40 beds at each of two trusts on the last day.
+    expect(container.querySelector(".summary")?.textContent).toMatch(/^On 14 Dec 2025, 85\.0% of open adult critical care beds were occupied in England/);
+    // No void, core or escalation beds for critical care.
+    expect(keyRows(container, 0)).toEqual(["Occupied 68 85.0%", "Spare 12 15.0%", "Open beds 80 100%"]);
+    expect(container.querySelectorAll(".comp")).toHaveLength(1);
+    expect(smallHeadings(container)).toEqual(["Spare adult critical care beds"]);
+    expect(screen.queryByRole("heading", { name: /core and escalation/ })).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("says when a trust reports nothing for a bed type", async () => {
+    const { container } = renderApp("?view=beds&place=RH5&beds=picu");
+    await screen.findByRole("heading", { level: 3, name: /^Paediatric intensive care bed occupancy, Somerset/ }, T);
+    expect(container.querySelector(".summary")?.textContent).toBe(
+      "No figures were reported for this measure at Somerset NHS Foundation Trust in 2025-26.",
+    );
+    expect(container.textContent).toContain("No figures reported for this measure.");
+  });
+});
+
+describe("the Illness view", () => {
+  it("shows flu, D&V and RSV, and passes axe", async () => {
+    const { container } = renderApp("?view=illness");
+    await screen.findByRole("heading", { level: 2, name: "Illness: England" }, T);
+    expect(document.title).toBe("Illness - UEC Daily SitRep Explorer");
+    await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(8), T);
+    expect(screen.getByRole("heading", { level: 3, name: /^Beds occupied by lab-confirmed flu, England/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: /^Beds closed: D&V or norovirus, England/ })).toBeTruthy();
     expect([...container.querySelectorAll(".sm h4")].map((h) => h.textContent)).toEqual([
-      "Patients in hospital 7+ days",
-      "Patients in hospital 14+ days",
-      "Patients in hospital 21+ days",
+      "G&A beds occupied: flu",
+      "Critical care beds occupied: flu",
+      "Adult beds closed: D&V or norovirus",
+      "Unoccupied adult beds closed: D&V or norovirus",
+      "Paediatric beds closed: D&V or norovirus",
+      "Unoccupied paediatric beds closed: D&V or norovirus",
       "Paediatric beds closed: RSV",
       "Unoccupied paediatric beds closed: RSV",
     ]);
     const summaries = [...container.querySelectorAll(".sm-sum")].map((p) => p.textContent);
-    expect(summaries[0]).toContain("640 beds were occupied by patients with a length of stay of 7 days or more");
-    expect(summaries[1]).toContain("440 beds");
-    expect(summaries[2]).toContain("240 beds");
-    expect(screen.getAllByRole("button", { name: "Download CSV" })).toHaveLength(5);
+    expect(summaries[0]).toContain("On 14 Dec 2025, 60 general and acute beds were occupied by laboratory-confirmed cases of influenza in England");
+    expect(summaries[1]).toContain("2 critical care beds were occupied");
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe("the Regions and trusts view", () => {
+  async function regions(search = "") {
+    const r = renderApp(`?view=regions${search}`);
+    await waitFor(() => expect(r.container.querySelectorAll(".sm").length).toBeGreaterThan(0), T);
+    return r;
+  }
+  const bodyRows = (name: RegExp) =>
+    within(screen.getByRole("table", { name })).getAllByRole("row").slice(1).map((r) => r.textContent);
+
+  it("ranks the regions in a table, charts each one, and passes axe", async () => {
+    const { container } = await regions();
+    expect(document.title).toBe("Regions and trusts - UEC Daily SitRep Explorer");
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Regions and trusts: regions of England");
+    // London (RAL) 880 of 920; South West (RH5) 680 of 720. A year earlier London
+    // also had RAP: 1,236 of 1,320.
+    expect(bodyRows(/latest figures for the regions/)).toEqual([
+      "London95.7%880 of 920 beds▲ up 1.5 points93.6%95.7%on 14 Dec 2025",
+      "South West94.4%680 of 720 beds▲ up 1.9 points94.1%94.4%on 14 Dec 2025",
+    ]);
+    expect(container.textContent).toContain("On 14 Dec 2025, London had the highest figure, 95.7%, and South West the lowest, 94.4%.");
+    expect([...container.querySelectorAll(".sm h4")].map((h) => h.textContent)).toEqual(["London", "South West"]);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("links each region to its overview", async () => {
+    await regions();
+    const link = screen.getByRole("link", { name: "London" });
+    expect(link.getAttribute("href")).toBe("?view=overview&place=R%3ALondon");
+    fireEvent.click(link);
+    await screen.findByRole("heading", { level: 2, name: "London overview" }, T);
+    expect(window.location.search).toBe("?view=overview&place=R%3ALondon");
+  });
+
+  it("charts only the areas ticked, and records them in the URL", async () => {
+    const { container } = await regions();
+    fireEvent.click(screen.getByRole("checkbox", { name: "London" }));
+    await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(1));
+    expect(window.location.search).toContain("areas=R%3ASouth+West");
+    await waitFor(() => expect(liveText()).toBe("London hidden. Charting 1 of 2 regions."));
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(0));
+    expect(container.textContent).toContain("Pick at least one area to chart.");
+    fireEvent.click(screen.getByRole("button", { name: "Chart all" }));
+    await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(2));
+    expect(window.location.search).not.toContain("areas=");
+  });
+
+  it("compares the charted regions on one chart for one season, and changes season", async () => {
+    const { container } = await regions();
+    const cmp = () => screen.getByRole("heading", { level: 3, name: /regions compared/ }).closest("section") as HTMLElement;
+    await waitFor(() => expect(cmp().textContent).toContain(
+      "On 14 Dec 2025, the last day of 2025-26 shown, London had the highest figure, 95.7%, and South West the lowest, 94.4%.",
+    ), T);
+    expect(within(cmp()).getByLabelText("Season")).toHaveProperty("value", "2025-26");
+    fireEvent.change(within(cmp()).getByLabelText("Season"), { target: { value: "2024-25" } });
+    await waitFor(() => expect(window.location.search).toContain("season=2024-25"));
+    await waitFor(() => expect(liveText()).toBe("Comparing 2 regions in 2024-25."));
+    // 22 Dec 2024: London (RAL and RAP) 1,268 of 1,320; South West 684 of 710.
+    await waitFor(() => expect(cmp().textContent).toContain(
+      "On 22 Dec 2024, the last day of 2024-25 shown, South West had the highest figure, 96.3%, and London the lowest, 96.1%.",
+    ), T);
+    fireEvent.click(within(cmp()).getByRole("button", { name: "Show as table" }));
+    const heads = within(cmp()).getAllByRole("columnheader").map((h) => h.textContent?.replace(/[↕▲▼]/g, ""));
+    expect(heads).toEqual(["Day", "London", "South West"]);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("follows the areas ticked in the comparison chart", async () => {
+    await regions();
+    fireEvent.click(screen.getByRole("checkbox", { name: "London" }));
+    const cmp = screen.getByRole("heading", { level: 3, name: /regions compared/ }).closest("section") as HTMLElement;
+    await waitFor(() => expect(cmp.textContent).toContain("the figure for South West was 94.4%"));
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    await waitFor(() => expect(cmp.textContent).toContain("Pick at least one area to chart."));
+  });
+
+  it("compares the trusts in a region", async () => {
+    const { container } = await regions();
+    fireEvent.change(screen.getByLabelText("Compare"), { target: { value: "R:South West" } });
+    await waitFor(() => expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Regions and trusts: trusts in South West"));
+    await waitFor(() => expect(liveText()).toBe("Showing G&A bed occupancy for 1 trust in South West."));
+    expect(window.location.search).toContain("compare=R%3ASouth+West");
+    await waitFor(() => expect([...container.querySelectorAll(".sm h4")].map((h) => h.textContent)).toEqual(["Somerset NHS Foundation Trust"]));
+    expect(screen.getByRole("link", { name: "Somerset NHS Foundation Trust" }).getAttribute("href")).toContain("place=RH5");
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe("the same week in each season", () => {
+  it("averages the latest 7 days and the same days a year earlier", async () => {
+    const { container } = await ready();
+    const table = screen.getByRole("table", { name: /^Average a day: the latest 7 days/ });
+    const rows = within(table).getAllByRole("row").slice(1).map((r) => r.querySelector("th")?.textContent);
+    expect(rows).toEqual(["2025-26", "2024-25"]);
+    expect(container.textContent).toContain(
+      "In the 7 days to 14 Dec 2025, general and acute bed occupancy in England averaged 94.3%, against 92.9% in the same week of 2024-25.",
+    );
+  });
+});
+
+describe("the About view", () => {
+  it("lists footnotes and the validation results, and passes axe", async () => {
+    const { container } = renderApp("?view=about");
+    await screen.findByRole("heading", { level: 2, name: "About the data" }, T);
+    await waitFor(() => expect(container.textContent).toContain("every check passed"), T);
+    expect(container.textContent).toContain("1 figure in the published data fails a soft check.");
+    expect(screen.getByRole("link", { name: "Open Government Licence v3.0" })).toBeTruthy();
+    await waitFor(() => expect(container.querySelectorAll("details.footnotes")).toHaveLength(3));
+    expect(container.textContent).toContain("Synthetic test data: not real figures.");
     expect(await axeViolations(container)).toEqual([]);
   });
 });
@@ -334,8 +510,8 @@ describe("data-quality warnings", () => {
   });
 
   it("is left off a page that doesn't use the figure", async () => {
-    const { container } = renderApp("?view=beds&seasons=2025-26,2023-24");
-    await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(5), T);
+    const { container } = renderApp("?view=illness&seasons=2025-26,2023-24");
+    await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(8), T);
     expect(box(container)).toBeNull();
   });
 });

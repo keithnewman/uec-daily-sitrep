@@ -1,33 +1,88 @@
 import { Abbr } from "../components/Abbr";
-import { SOURCE_URL } from "../components/Shell";
-import type { Manifest } from "../data/load";
+import { REPO_URL, SOURCE_URL } from "../components/Shell";
+import { loadParquet, useAsync, type Manifest } from "../data/load";
 import { DEFINITIONS, MEASURES, SOURCE_TEXT } from "../data/measures";
 import { parseDate } from "../data/places";
-import { dMed } from "../lib/format";
+import type { FootnotesRow, ValidationIssuesRow, ValidationRow } from "../data/schema.gen";
+import { dMed, nf } from "../lib/format";
 
-/** A placeholder for a view that module 7 builds. */
-export function Stub({ title, items }: { title: string; items: string[] }) {
+const OGL_URL = "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/";
+
+const plural = (n: number, one: string, many = `${one}s`) => `${nf.format(n)} ${n === 1 ? one : many}`;
+
+/** Every season's workbook footnotes, newest season first, each behind a disclosure. */
+function Footnotes({ manifest }: { manifest: Manifest }) {
+  const paths = manifest.seasons.map((s) => s.files.footnotes?.path).filter((p): p is string => !!p);
+  const notes = useAsync(async () => (await Promise.all(paths.map((p) => loadParquet<FootnotesRow>(p)))).flat(), paths.join("|"));
+  if (notes.error) return <p className="note">The footnotes couldn't be loaded: {notes.error.message}</p>;
+  if (!notes.data) return <p aria-busy="true">Loading footnotes…</p>;
+  const all = notes.data;
   return (
     <>
-      <div className="view-head">
-        <h2>{title}</h2>
-        <p>Coming in a later release. This view will have its own filter bar under the navigation.</p>
-      </div>
-      <div className="stub">
-        <strong>What this view will show</strong>
-        <ul>
-          {items.map((i) => (
-            <li key={i}>
-              <Abbr text={i} />
-            </li>
-          ))}
-        </ul>
-      </div>
+      {[...manifest.seasons].reverse().map((s) => {
+        const these = all.filter((f) => f.season === s.season).sort((a, b) => Number(a.footnote_id) - Number(b.footnote_id));
+        if (!these.length) return <p key={s.season}>{s.season}: no footnotes.</p>;
+        return (
+          <details key={s.season} className="footnotes">
+            <summary>
+              {s.season}: {plural(these.length, "footnote")}
+            </summary>
+            <ul>
+              {these.map((f) => (
+                <li key={f.footnote_id}>
+                  <Abbr text={f.text ?? ""} /> {f.sheets && <span className="src">Sheets: <Abbr text={f.sheets} />.</span>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        );
+      })}
     </>
   );
 }
 
-export function About({ manifest }: { manifest: Manifest }) {
+/** The latest pipeline run's checks, and the figures that failed a soft check. */
+function Validation({ manifest, issues }: { manifest: Manifest; issues: ValidationIssuesRow[] | null }) {
+  const path = manifest.tables.validation?.path;
+  const checks = useAsync(() => (path ? loadParquet<ValidationRow>(path) : Promise.resolve([])), path ?? "none");
+  if (checks.error) return <p className="note">The validation results couldn't be loaded: {checks.error.message}</p>;
+  if (!checks.data) return <p aria-busy="true">Loading validation results…</p>;
+  const rows = checks.data;
+  const failed = rows.filter((r) => !r.passed);
+  const stages = [...new Set(rows.map((r) => r.stage ?? ""))].filter(Boolean);
+  return (
+    <>
+      {rows.length ? (
+        <p>
+          The latest run made {plural(rows.length, "check")} on the {stages.join(" and ")} tables, and{" "}
+          {failed.length ? `${plural(rows.length - failed.length, "check")} passed.` : "every check passed."} A failed
+          &ldquo;stop&rdquo; check stops the pipeline, so the published figures have passed all of those.
+        </p>
+      ) : (
+        <p>No validation results were published with this build.</p>
+      )}
+      {failed.length > 0 && (
+        <ul>
+          {failed.map((r, i) => (
+            <li key={i}>
+              {r.stage} {r.table}: {r.check}. {plural(Number(r.n_failed ?? 0), "row")} of {nf.format(Number(r.n ?? 0))} failed
+              {r.severity === "warn" ? " (a warning: the figures are left as published)." : "."}
+            </li>
+          ))}
+        </ul>
+      )}
+      {issues && (
+        <p>
+          {issues.length
+            ? `${plural(issues.length, "figure")} in the published data ${issues.length === 1 ? "fails" : "fail"} a soft check. Any page showing one has a data-quality warning.`
+            : "No published figure fails a soft check."}
+        </p>
+      )}
+    </>
+  );
+}
+
+export function About({ manifest, issues }: { manifest: Manifest; issues: ValidationIssuesRow[] | null }) {
   return (
     <>
       <div className="view-head">
@@ -40,8 +95,9 @@ export function About({ manifest }: { manifest: Manifest }) {
         </p>
         <h3>Source and licence</h3>
         <p>
-          Contains public sector information licensed under the Open Government Licence v3.0. NHS England's statistics pages
-          are at{" "}
+          Contains public sector information licensed under the{" "}
+          <a href={OGL_URL}>Open Government Licence v3.0</a>. The data is published by NHS England. NHS England's statistics
+          pages are at{" "}
           <a href={SOURCE_URL} target="_blank" rel="noopener">
             england.nhs.uk/statistics/statistical-work-areas/uec-sitrep<span className="new-tab"> (opens in new tab)</span>
           </a>
@@ -55,8 +111,17 @@ export function About({ manifest }: { manifest: Manifest }) {
             </li>
           ))}
         </ul>
+        <p>
+          These pages were last built on {dMed.format(new Date(manifest.built_at))}, with pipeline version{" "}
+          {manifest.pipeline_version}.
+        </p>
+        <h3>Footnotes</h3>
+        <p>
+          Each workbook's footnotes, as published. They define the measures and note trust mergers and data problems.
+        </p>
+        <Footnotes manifest={manifest} />
         <h3>Definitions</h3>
-        <p>These paraphrase the definitions in the workbook footnotes.</p>
+        <p>These paraphrase the definitions in the workbook footnotes, except where they say otherwise.</p>
         <dl className="defs">
           {MEASURES.map((m) => (
             <div key={m.key}>
@@ -80,10 +145,30 @@ export function About({ manifest }: { manifest: Manifest }) {
           Some checks only warn, such as a trust reporting more occupied beds than open beds. The figures are left as
           published, and a warning appears on any page that is showing one of them.
         </p>
+        <h3>Validation</h3>
+        <Validation manifest={manifest} issues={issues} />
         <h3>Accessibility</h3>
         <p>
-          This site aims to meet WCAG 2.2 AA. Every chart has a written summary and a table. It has light and dark themes,
-          and follows your device setting unless you choose one. Any known gaps will be listed here.
+          This site aims to meet WCAG 2.2 AA. Every chart has a written summary, a table and a CSV download, and can be read
+          with the keyboard. Series are told apart by line style and labels as well as colour. It has light and dark themes,
+          and follows your device setting unless you choose one. The layout works at 320 pixels wide and with text enlarged
+          to 200%.
+        </p>
+        <p>Known gaps:</p>
+        <ul>
+          <li>
+            Automated checks can't measure the contrast of chart axis text and some symbols. Their colours were chosen to
+            meet the WCAG ratios, but haven't been checked in every browser.
+          </li>
+          <li>A full screen reader test (NVDA, VoiceOver) has not been done yet.</li>
+          <li>
+            Some definitions aren't given in the workbooks, and their wording still needs checking against NHS England's
+            guidance. They say so where they appear.
+          </li>
+        </ul>
+        <p>
+          To report a problem, open an issue on the project's{" "}
+          <a href={`${REPO_URL}/issues`}>GitHub repository</a>.
         </p>
       </div>
     </>

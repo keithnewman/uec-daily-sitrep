@@ -10,7 +10,8 @@
 #   off by default, and the current season's last day has week- and year-earlier figures.
 # * London: RAL, plus RAP until 2024-25. RAP merged into RAL (trust_mergers.csv), so RAL
 #   gets a merger note and RAP is not offered in the Area picker.
-# * South West: RH5, which never reports RSV ("No figures were reported").
+# * South West: RH5, which never reports RSV or paediatric intensive care ("No figures
+#   reported").
 # * RAL doesn't report on 10 Dec 2025, so its line has a gap.
 # * A&E: RH5 closes once on 2 Dec 2025 and RAL once on 5 Dec 2023; RAL diverts every fourth day.
 # * RH5 reports more occupied than open beds on 1 Dec 2023, for the data-quality warning.
@@ -45,20 +46,41 @@ trusts <- dplyr::tibble(
 
 # One trust's metrics for one season, as a function of the day number d.
 trust_metrics <- function(t, s, d) {
+  na_if_rh5 <- function(x) if (t$trust_code == "RH5") NA_real_ else x
   dplyr::tibble(
     ga_total_beds_open = t$open + 10 * s,
     ga_total_beds_occupied = t$open + 10 * s - 80 + 2 * d,
     ga_total_beds_void = 5 + d %% 3,
+    # RH5's core and escalation beds fall 5 short of its open beds in 2025-26, as many
+    # trusts' do in the real data ("other / unexplained" on the Beds view).
+    ga_total_core_beds_open = t$open + 10 * s - 20 - d %% 4 - if (t$trust_code == "RH5" && s == 2) 5 else 0,
     ga_total_escalation_beds_open = 20 + d %% 4,
+    # Paediatric: 100 open, 60 + d occupied, 1 void; adult is the rest of the total.
+    ga_adult_beds_open = t$open + 10 * s - 100,
+    ga_adult_beds_occupied = t$open + 10 * s - 140 + d,
+    ga_adult_beds_void = 4 + d %% 3,
+    ga_adult_core_beds_open = t$open + 10 * s - 120 - d %% 4,
+    ga_adult_escalation_beds_open = 20 + d %% 4,
+    ga_paed_beds_open = 100,
+    ga_paed_beds_occupied = 60 + d,
+    ga_paed_beds_void = 1,
+    cc_adult_beds_open = 40,
+    cc_adult_beds_occupied = 30 + d %% 8,
+    picu_beds_open = na_if_rh5(10),
+    picu_beds_occupied = na_if_rh5(6 + d %% 3),
+    nicu_cots_open = 30,
+    nicu_cots_occupied = 20 + d %% 5,
     flu_ga_beds_occupied = 5 * s + d,
     flu_cc_beds_occupied = 1 + d %% 2,
     noro_adult_beds_closed = d %% 5,
+    noro_adult_beds_closed_unoccupied = d %% 5 %/% 2,
     noro_paed_beds_closed = d %% 2,
-    rsv_paed_beds_closed = if (t$trust_code == "RH5") NA_real_ else 2 + d %% 3,
+    noro_paed_beds_closed_unoccupied = 0,
+    rsv_paed_beds_closed = na_if_rh5(2 + d %% 3),
     long_stay_7_days = 300 + d,
     long_stay_14_days = 200 + d,
     long_stay_21_days = 100 + d,
-    rsv_paed_beds_closed_unoccupied = if (t$trust_code == "RH5") NA_real_ else d %% 2,
+    rsv_paed_beds_closed_unoccupied = na_if_rh5(d %% 2),
     ae_closures = 0,
     ae_diverts = if (t$trust_code == "RAL") as.numeric(d %% 4 == 0) else 0
   )
@@ -120,8 +142,11 @@ season_gold <- read_gold(files)
 files <- c(files, write_gold_shared(
   build_trust_dim(season_gold$trust_seasons), out, find_gold_issues(season_gold)
 ))
-# The fixture must pass the same checks as real gold.
-invisible(check_validation(interrogate_gold(read_gold(files))))
+# The fixture must pass the same checks as real gold. Its gold checks stand in for
+# validation.parquet's summary of the silver and gold checks.
+gold_checks <- interrogate_gold(read_gold(files))
+invisible(check_validation(gold_checks))
+files <- c(files, write_gold_validation(gold_checks, out))
 invisible(write_gold_manifest(
   out, files, seasons, built_at = as.POSIXct("2025-12-18 12:00:00", tz = "UTC")
 ))

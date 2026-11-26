@@ -64,13 +64,15 @@ export function chartNotes({ m, currentRows, visibleSeasons, byWeekday, isTrust,
         : "Occupancy is occupied beds divided by open beds. Void beds are not part of the calculation.",
     );
   }
-  if (["occupancy", "occ", "open", "void"].includes(m.key)) {
+  if (m.metrics.some((c) => c.startsWith("ga_total_beds_"))) {
     const derived = DERIVED_TOTAL_SEASONS.filter((s) => visibleSeasons.includes(s));
     if (derived.length) notes.push(`${derived.join(", ")} has no total G&A figures, so its line adds up adult and paediatric beds.`);
   }
   if (m.key === "flu") notes.push("Counts general and acute beds and critical care beds occupied by laboratory-confirmed cases of influenza.");
-  if (m.key === "void" && hasPrevious) notes.push("Void beds were not published in 2021-22.");
-  if (m.key === "esc" && hasPrevious) notes.push("Escalation beds have been published only since 2023-24.");
+  if (m.metrics.some((c) => c.endsWith("_void")) && hasPrevious) notes.push("Void beds were not published in 2021-22.");
+  if (m.metrics.some((c) => /_(core|escalation)_beds_open$/.test(c)) && hasPrevious) {
+    notes.push(`${m.metrics.some((c) => c.includes("_core_")) ? "Core" : "Escalation"} beds have been published only since 2023-24.`);
+  }
   if (isTrust) {
     notes.push("Days this trust didn't report show as gaps in the line, not zeros.");
     for (const g of mergers) {

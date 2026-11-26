@@ -65,7 +65,21 @@ describe.skipIf(!haveGold)("the app with real gold data", () => {
 
   it("shows the Beds view and passes axe", async () => {
     const { container } = renderApp("?view=beds");
-    await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(5), { timeout: 10000 });
+    await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(4), { timeout: 10000 });
+    expect(container.querySelectorAll(".comp")).toHaveLength(2);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("shows the Illness view and passes axe", async () => {
+    const { container } = renderApp("?view=illness");
+    await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(8), { timeout: 10000 });
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("compares the seven regions, and passes axe", async () => {
+    const { container } = renderApp("?view=regions");
+    await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(7), { timeout: 10000 });
+    expect(screen.getAllByRole("row")).toHaveLength(8);
     expect(await axeViolations(container)).toEqual([]);
   });
 });

@@ -25,6 +25,28 @@
   --p2: #5a6b77;
   --p3: #6b7b87;
   --p4: #768692;
+  /* Categorical palettes for charts of several measures, validated together (every pair) for
+     colour blindness in both themes with the dataviz palette validator. "cat" is how open beds
+     are used and length of stay; "kind" is the kind of bed. cat2 is 2.53:1 on white, so it is
+     never a line, and always has a labelled key or direct label. "other" is a grey hatch. */
+  --cat1: #005eb8;
+  --cat2: #ed8b00;
+  --cat3: #00a499;
+  --kind1: #883352;
+  --kind2: #3e6102;
+  --other: #8a98a3;
+  /* Areas compared on one chart (Regions and trusts): the dataviz skill's reference
+     8-slot palette, in this fixed order, which passes the validator on adjacent pairs
+     (as for lines) on this site's light and dark surfaces. area2 to area5 are below 3:1
+     on white, so every line has a direct label, a tooltip and a table. */
+  --area1: #257de0;
+  --area2: #f47230;
+  --area3: #00b894;
+  --area4: #f2a600;
+  --area5: #ee7fac;
+  --area6: #008a17;
+  --area7: #6a4ce2;
+  --area8: #ec4647;
   --font: Arial, "Helvetica Neue", Helvetica, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
@@ -50,6 +72,20 @@
     --p2: #8a98a3;
     --p3: #7a8893;
     --p4: #6c7a85;
+    --cat1: #3f95e6;
+    --cat2: #d98a1e;
+    --cat3: #22ae96;
+    --kind1: #b4446e;
+    --kind2: #767700;
+    --other: #7a8893;
+    --area1: #338ced;
+    --area2: #e76624;
+    --area3: #00a888;
+    --area4: #d28e05;
+    --area5: #e24d8b;
+    --area6: #0aac23;
+    --area7: #9887ef;
+    --area8: #eb6263;
   }
 }
 :root[data-theme="dark"] {
@@ -71,4 +107,18 @@
   --p2: #8a98a3;
   --p3: #7a8893;
   --p4: #6c7a85;
+  --cat1: #3f95e6;
+  --cat2: #d98a1e;
+  --cat3: #22ae96;
+  --kind1: #b4446e;
+  --kind2: #767700;
+  --other: #7a8893;
+  --area1: #338ced;
+  --area2: #e76624;
+  --area3: #00a888;
+  --area4: #d28e05;
+  --area5: #e24d8b;
+  --area6: #0aac23;
+  --area7: #9887ef;
+  --area8: #eb6263;
 }

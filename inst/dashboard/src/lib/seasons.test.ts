@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MEASURE } from "../data/measures";
 import { parseDate, type DayRow } from "../data/places";
-import { buildSeries, fromFrame, latest, toFrame } from "./seasons";
+import { buildSeries, fromFrame, latest, toFrame, weekMean } from "./seasons";
 
 const d = parseDate;
 
@@ -43,5 +43,24 @@ describe("buildSeries()", () => {
   it("finds the latest reported value", () => {
     expect(latest(rows("2025-11-24", [4, 9, null]), MEASURE.ls21)?.v).toBe(9);
     expect(latest(rows("2025-11-24", [null]), MEASURE.ls21)).toBeNull();
+  });
+});
+
+describe("weekMean()", () => {
+  const d = (s: string) => new Date(`${s}T00:00:00Z`);
+  const rows: DayRow[] = [
+    { date: d("2025-12-07"), ga_total_beds_open: 100 },
+    { date: d("2025-12-08"), ga_total_beds_open: 10 },
+    { date: d("2025-12-10"), ga_total_beds_open: null },
+    { date: d("2025-12-14"), ga_total_beds_open: 20 },
+  ];
+  const get = (r: DayRow) => r.ga_total_beds_open ?? null;
+
+  it("averages the reported days of the 7 days to the end date", () => {
+    expect(weekMean(rows, d("2025-12-14"), get)).toEqual({ mean: 15, days: 2 });
+  });
+
+  it("is null when no day in the week has a figure", () => {
+    expect(weekMean(rows, d("2025-12-31"), get)).toBeNull();
   });
 });

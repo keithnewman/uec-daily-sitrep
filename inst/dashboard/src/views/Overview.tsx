@@ -2,13 +2,14 @@ import { ChartBlock } from "../components/ChartBlock";
 import { DataWarnings } from "../components/DataWarnings";
 import { HeadlineFigure, figureDeltas, type HeadlineFigureProps } from "../components/HeadlineFigure";
 import { Legend } from "../components/Legend";
+import { SAME_WEEK, SameWeek } from "../components/SameWeek";
 import { warningsFor } from "../data/issues";
 import { HEADLINE, MEASURE, OVERVIEW_MENU, SMALL_MULTIPLES, type MeasureKey } from "../data/measures";
 import { ENGLAND, isRegion, isTrust, placeIn, type DayRow } from "../data/places";
 import { dLong, dMed } from "../lib/format";
 import { buildSeries, fromFrame, valueOn } from "../lib/seasons";
 import { chartNotes, summarise } from "../lib/summary";
-import { FilterBar, Pending, usePlace, usePlaceSeasons, type ViewProps } from "./common";
+import { FilterBar, Pending, fileStemOf, mergersInto, usePlace, usePlaceSeasons, type ViewProps } from "./common";
 
 const DAY = 864e5;
 
@@ -75,13 +76,17 @@ export function Overview(view: ViewProps) {
 
   const { current: cur, lastYear: ly, shown: shownPrevious, previousNames: prevNames } = result;
   const visibleSeasons = [current.season, ...visiblePrevious];
-  const mergers = trusts
-    .filter((t) => t.successor_code === place && t.merged_on)
-    .map((t) => ({ name: t.trust_name ?? t.trust_code, code: t.trust_code, on: t.merged_on as Date }));
+  const mergers = mergersInto(place, trusts);
+  // The same-week table: this season, last season (always loaded) and any others shown.
+  const weekSeasons = [cur, ...(ly ? [ly] : []), ...shownPrevious.filter((s) => s.season !== ly?.season)];
 
   const lastRow = cur.rows[cur.rows.length - 1] as DayRow;
   const weekDate = new Date(lastRow.date.getTime() - 7 * DAY);
   const yearDate = fromFrame(lastRow.date, 1, state.align);
+  const weekDates = weekSeasons.flatMap((s) => {
+    const end = fromFrame(lastRow.date, current.year_end - s.yearEnd, state.align).getTime();
+    return [0, 1, 2, 3, 4, 5, 6].map((i) => new Date(end - i * DAY));
+  });
   const figures: HeadlineFigureProps[] = HEADLINE.map((k) => ({
     measure: MEASURE[k],
     row: lastRow,
@@ -101,6 +106,7 @@ export function Overview(view: ViewProps) {
       [
         ...[m.key, ...SMALL_MULTIPLES].map((k) => ({ measure: MEASURE[k], seasons: visibleSeasons })),
         ...HEADLINE.map((k) => ({ measure: MEASURE[k], seasons: [current.season], dates: [yearDate] })),
+        ...SAME_WEEK.map((k) => ({ measure: MEASURE[k], seasons: [], dates: weekDates })),
       ],
       trusts,
     );
@@ -119,7 +125,7 @@ export function Overview(view: ViewProps) {
         summary={summarise({ m: mm, current: cur, previous: ly, placeIn: where, byWeekday: state.align })}
         notes={small ? [] : chartNotes({ m: mm, currentRows: cur.rows, visibleSeasons, byWeekday: state.align, isTrust: isTrust(place), mergers })}
         byWeekday={state.align}
-        fileStem={`${key}_${(isRegion(place) ? place.slice(2) : place).replace(/\W+/g, "_").toLowerCase()}`}
+        fileStem={`${key}_${fileStemOf(place)}`}
         legend={small ? undefined : legend}
         small={small}
         onAnnounce={announce}
@@ -149,6 +155,7 @@ export function Overview(view: ViewProps) {
         </p>
       </section>
       {block(m.key, false, `${m.label}, ${name}`)}
+      <SameWeek seasons={weekSeasons} currentYearEnd={current.year_end} end={lastRow.date} byWeekday={state.align} placeIn={where} onSort={announce} />
       <section className="block" aria-labelledby="sm-h">
         <h3 id="sm-h">Other winter pressures, {name}</h3>
         <p className="summary">Each chart has its own scale. Compare shapes over the winter, not heights between charts.</p>

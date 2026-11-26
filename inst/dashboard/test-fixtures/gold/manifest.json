@@ -14,12 +14,12 @@
       "files": {
         "beds_daily": {
           "path": "beds_daily/season=2023-24.parquet",
-          "md5": "ec3452bde9e40e7ca2fdfe00f9edc544",
+          "md5": "054dc89179ab36f80b7db20aa4df33da",
           "rows": 63
         },
         "illness_daily": {
           "path": "illness_daily/season=2023-24.parquet",
-          "md5": "3f340fabfb00869406a22aa46e473bad",
+          "md5": "e6b4f5f4ddfd7c07ede932ad04fa4328",
           "rows": 63
         },
         "ae_daily": {
@@ -29,12 +29,12 @@
         },
         "region_daily": {
           "path": "region_daily/season=2023-24.parquet",
-          "md5": "ea48293d6f42484a636d3d70c948895b",
+          "md5": "638381898bc7ec357cfed53141fa1327",
           "rows": 42
         },
         "england_daily": {
           "path": "england_daily/season=2023-24.parquet",
-          "md5": "898d9caeede43c57472538d0dc850707",
+          "md5": "79e3a8c36fbe64a4bea3cb4ce92628bf",
           "rows": 21
         },
         "trust_seasons": {
@@ -61,12 +61,12 @@
       "files": {
         "beds_daily": {
           "path": "beds_daily/season=2024-25.parquet",
-          "md5": "702c211e2fcb342b2a952029532eee2f",
+          "md5": "a2f60de6a17b556bb8981509a3459583",
           "rows": 84
         },
         "illness_daily": {
           "path": "illness_daily/season=2024-25.parquet",
-          "md5": "78f5f636845954b3ba7bc87dcaed6c7a",
+          "md5": "671586cc50ca0cecd3f458f31a5d3b9b",
           "rows": 84
         },
         "ae_daily": {
@@ -76,12 +76,12 @@
         },
         "region_daily": {
           "path": "region_daily/season=2024-25.parquet",
-          "md5": "11da36f9acb09b86ea77bb0b771d0be0",
+          "md5": "def112b15431480108cce63eca019546",
           "rows": 56
         },
         "england_daily": {
           "path": "england_daily/season=2024-25.parquet",
-          "md5": "105621a11352b1f46eed0e2347ba8035",
+          "md5": "5c185e45cd4c0636b08b9667939455df",
           "rows": 28
         },
         "trust_seasons": {
@@ -108,12 +108,12 @@
       "files": {
         "beds_daily": {
           "path": "beds_daily/season=2025-26.parquet",
-          "md5": "74e7dd684183778bee39a4fcd6334fb2",
+          "md5": "77e402afa11e10c3948c4cfc40f4e149",
           "rows": 42
         },
         "illness_daily": {
           "path": "illness_daily/season=2025-26.parquet",
-          "md5": "65c9de7d09d08a4f342ec98bae51ccba",
+          "md5": "d5051326e98bf0e79265e0c50093b372",
           "rows": 42
         },
         "ae_daily": {
@@ -123,12 +123,12 @@
         },
         "region_daily": {
           "path": "region_daily/season=2025-26.parquet",
-          "md5": "369f63bd5b9b7f6074e8f708bd0a97f9",
+          "md5": "d1d32b54318575bc19e3f7ecb17d8843",
           "rows": 42
         },
         "england_daily": {
           "path": "england_daily/season=2025-26.parquet",
-          "md5": "a7adbf9387406f01ff93a943b1659494",
+          "md5": "584a9afd34b9298fd4401da45835719e",
           "rows": 21
         },
         "trust_seasons": {
@@ -159,6 +159,11 @@
       "path": "dictionary.parquet",
       "md5": "9fd2a0a990116d0a6d5154e2d29711eb",
       "rows": 171
+    },
+    "validation": {
+      "path": "validation.parquet",
+      "md5": "225027dc623d18865c430530ed1d3c8b",
+      "rows": 45
     }
   }
 }

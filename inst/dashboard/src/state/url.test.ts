@@ -9,7 +9,10 @@ afterEach(() => {
 
 describe("URL state", () => {
   it("defaults to the England overview of occupancy", () => {
-    expect(readUrl("")).toEqual({ view: "overview", place: "ENG", measure: "occupancy", seasons: null, align: false });
+    expect(readUrl("")).toEqual({
+      view: "overview", place: "ENG", measure: "occupancy", seasons: null, align: false,
+      beds: "ga", compare: "regions", areas: null, scale: "shared", season: null,
+    });
   });
 
   it("ignores unknown views and measures", () => {
@@ -21,9 +24,27 @@ describe("URL state", () => {
   it("round-trips, leaving defaults out of the URL", () => {
     const search = "?view=overview&place=RH8&measure=flu&seasons=2025-26%2C2023-24&align=1";
     const s = readUrl(search);
-    expect(s).toEqual({ view: "overview", place: "RH8", measure: "flu", seasons: ["2025-26", "2023-24"], align: true });
+    expect(s).toMatchObject({ view: "overview", place: "RH8", measure: "flu", seasons: ["2025-26", "2023-24"], align: true });
     expect(toSearch(s)).toBe(search);
     expect(toSearch(readUrl(""))).toBe("?view=overview");
+  });
+
+  it("round-trips the Beds and Regions views' own settings", () => {
+    const search = "?view=regions&measure=spare&compare=R%3ALondon&areas=RAL%2CRF4&scale=own";
+    const s = readUrl(search);
+    expect(s).toMatchObject({ compare: "R:London", areas: ["RAL", "RF4"], scale: "own" });
+    expect(toSearch(s)).toBe(search);
+    expect(readUrl("?view=beds&beds=cc").beds).toBe("cc");
+    expect(toSearch(readUrl("?view=beds&beds=cc"))).toBe("?view=beds&beds=cc");
+  });
+
+  it("reads an empty areas list as none charted, and ignores unknown settings", () => {
+    expect(readUrl("?areas=").areas).toEqual([]);
+    expect(readUrl("?beds=nope").beds).toBe("ga");
+    expect(readUrl("?compare=London").compare).toBe("regions");
+    expect(readUrl("?scale=big").scale).toBe("shared");
+    expect(readUrl("?season=2024-25").season).toBe("2024-25");
+    expect(readUrl("?season=last").season).toBeNull();
   });
 
   it("drops empty seasons, and reads only align=1 as on", () => {

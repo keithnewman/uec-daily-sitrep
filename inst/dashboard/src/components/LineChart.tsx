@@ -3,20 +3,21 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Measure } from "../data/measures";
 import { isoDate } from "../data/places";
 import { dLong, fmt, nf } from "../lib/format";
-import { fromFrame, type Series } from "../lib/seasons";
+import { fromFrame, seriesName, type Series } from "../lib/seasons";
 
 const DAY = 864e5;
 // Previous seasons: one dash pattern each, most recent first. Colours come from
 // CSS (.p1 to .p4, darker = more recent), so a theme switch needs no redraw.
 const DASH = ["7 4", "2 3", "10 3 2 3", "3 6", "1 3", "12 4"];
 
-export const seriesClass = (s: Pick<Series, "k" | "slot">) =>
-  s.k === 0 ? "s-cur" : `s-prev p${Math.min(s.slot, 3) + 1}`;
-export const seriesDash = (s: Pick<Series, "k" | "slot">) =>
-  s.k === 0 ? undefined : DASH[s.slot % DASH.length];
+type Style = Pick<Series, "k" | "slot" | "cls" | "dash">;
+export const seriesClass = (s: Style) =>
+  s.cls ?? (s.k === 0 ? "s-cur" : `s-prev p${Math.min(s.slot, 3) + 1}`);
+export const seriesDash = (s: Style) =>
+  s.dash !== undefined ? (s.dash ?? undefined) : s.k === 0 ? undefined : DASH[s.slot % DASH.length];
 
 /** A short line in a series' colour and dash, for legends and tooltips. */
-export function Swatch({ s, width = 28 }: { s: Pick<Series, "k" | "slot">; width?: number }) {
+export function Swatch({ s, width = 28 }: { s: Style; width?: number }) {
   return (
     <svg width={width} height={10} aria-hidden="true" className={seriesClass(s)}>
       <line x1={0} x2={width} y1={5} y2={5} stroke="currentColor" strokeWidth={s.k === 0 ? 2.5 : 2} strokeDasharray={seriesDash(s)} />
@@ -50,6 +51,17 @@ interface LineChartProps {
   byWeekday?: boolean;
   /** Top of the y axis at least, so charts side by side share a scale. */
   yMax?: number;
+  /** Bottom of the y axis at most (percentages don't start at 0). */
+  yMin?: number;
+  /**
+   * Several measures on one chart: each series carries its own label and style,
+   * and none gets the current season's area fill and end dot.
+   */
+  multi?: boolean;
+  /** Start a count axis at zero (the default); false fits the axis to the data. */
+  zero?: boolean;
+  /** Room for direct labels at the right, in px, when they are longer than a season. */
+  labelSpace?: number;
 }
 
 /**
@@ -63,7 +75,7 @@ interface LineChartProps {
  * `useEffect` runs Plot after React has rendered, and again whenever the
  * data, the measure or the width change. Its cleanup removes the old chart.
  */
-export function LineChart({ series, measure, label, small = false, hintId, byWeekday = false, yMax }: LineChartProps) {
+export function LineChart({ series, measure, label, small = false, hintId, byWeekday = false, yMax, yMin, multi = false, zero = true, labelSpace }: LineChartProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -89,10 +101,10 @@ export function LineChart({ series, measure, label, small = false, hintId, byWee
     if (!vals.length || !width) return null;
     const W = Math.max(260, width);
     const H = small ? 160 : Math.round(Math.min(340, Math.max(240, W * 0.4)));
-    const m = { top: 10, right: small ? 10 : 70, bottom: 26, left: small ? 46 : 54 };
-    let lo = Math.min(...vals);
+    const m = { top: 10, right: small ? 10 : (labelSpace ?? (multi ? 130 : 70)), bottom: 26, left: small ? 46 : 54 };
+    let lo = Math.min(...vals, yMin ?? Infinity);
     const hi0 = Math.max(...vals, yMax ?? -Infinity);
-    if (measure.unit === "count") lo = 0;
+    if (measure.unit === "count" && zero) lo = 0;
     const yTicks = niceTicks(lo, hi0, small ? 3 : 5, measure.unit === "count");
     const y0 = yTicks[0] as number, y1 = yTicks[yTicks.length - 1] as number;
     const xs = all.map((p) => p.x.getTime());
@@ -105,7 +117,7 @@ export function LineChart({ series, measure, label, small = false, hintId, byWee
     const px = (d: Date) => m.left + ((d.getTime() - x0.getTime()) / (x1.getTime() - x0.getTime() || 1)) * iw;
     const py = (v: number) => m.top + (1 - (v - y0) / (y1 - y0)) * ih;
     return { W, H, m, y0, y1, yTicks, x0, x1, months, px, py, iw, ih, ndays: Math.round((x1.getTime() - x0.getTime()) / DAY) };
-  }, [series, measure, width, small, yMax]);
+  }, [series, measure, width, small, yMax, yMin, zero, multi, labelSpace]);
 
   // Draw the chart with Plot.
   useEffect(() => {
@@ -113,11 +125,21 @@ export function LineChart({ series, measure, label, small = false, hintId, byWee
     if (!el || !geo) return;
     const { W, H, m, y0, y1, yTicks, x0, x1, months, py, ih } = geo;
     const marks: Plot.Markish[] = [];
+    if (multi) {
+      // Bands first, so every line draws over them; then previous seasons, then this season.
+      for (const s of series.filter((x) => x.band)) {
+        const pts = s.points.map((p) => ({ x: p.x, y1: p.v == null ? null : s.band!.lower(p.row), y2: p.v }));
+        marks.push(Plot.areaY(pts, { x: "x", y1: "y1", y2: "y2", fill: "currentColor", fillOpacity: 0.28, className: seriesClass(s) }));
+      }
+      for (const s of [...series].sort((a, b) => b.k - a.k)) {
+        marks.push(Plot.lineY(s.points, { x: "x", y: "v", stroke: "currentColor", strokeWidth: s.k === 0 ? 2.5 : 2, strokeDasharray: seriesDash(s), className: seriesClass(s) }));
+      }
+    }
     // Oldest first, so more recent seasons draw on top.
-    for (const s of [...series].slice(1).reverse()) {
+    for (const s of multi ? [] : [...series].slice(1).reverse()) {
       marks.push(Plot.lineY(s.points, { x: "x", y: "v", stroke: "currentColor", strokeWidth: 2, strokeDasharray: seriesDash(s), className: seriesClass(s) }));
     }
-    const cur = series[0];
+    const cur = multi ? undefined : series[0];
     const curPts = cur ? cur.points.filter((p) => p.v != null) : [];
     const last = curPts[curPts.length - 1];
     if (cur && last) {
@@ -145,7 +167,7 @@ export function LineChart({ series, measure, label, small = false, hintId, byWee
       const toValue = (p: number) => y0 + (1 - (p - m.top) / ih) * (y1 - y0);
       for (const l of labels) {
         marks.push(
-          Plot.text([{ x: x1, y: toValue(l.py), t: l.s.season }], {
+          Plot.text([{ x: x1, y: toValue(l.py), t: seriesName(l.s) }], {
             x: "x", y: "y", text: "t", dx: 10, textAnchor: "start", fill: "currentColor",
             fontWeight: l.s.k === 0 ? 700 : 400, className: l.s.k === 0 ? "dlabel" : "dlabel prev", clip: false,
           }),
@@ -163,7 +185,7 @@ export function LineChart({ series, measure, label, small = false, hintId, byWee
     svg.setAttribute("aria-hidden", "true");
     el.replaceChildren(svg);
     return () => svg.remove();
-  }, [geo, series, measure, small]);
+  }, [geo, series, measure, small, multi]);
 
   if (!geo) {
     return (
@@ -189,7 +211,7 @@ export function LineChart({ series, measure, label, small = false, hintId, byWee
     if (announce) {
       setReadout(
         rowsAt(idx)
-          .map(({ s, p, xd }) => `${s.season}, ${dLong.format(p?.date ?? xd)}: ${p ? fmt(measure, p.v) : "not in season"}`)
+          .map(({ s, p, xd }) => `${seriesName(s)}${s.label ? ` (${s.season})` : ""}, ${dLong.format(p?.date ?? xd)}: ${p ? fmt(measure, p.v) : "not in season"}`)
           .join(". "),
       );
     }
@@ -236,7 +258,7 @@ export function LineChart({ series, measure, label, small = false, hintId, byWee
             <line className="xhair" x1={hx} x2={hx} y1={geo.m.top} y2={geo.m.top + geo.ih} />
             {rowsAt(hover).map(({ s, p }) =>
               p && p.v != null ? (
-                <circle key={s.season} className={`${seriesClass(s)} ${s.k ? "hover-prev" : "hover-cur"}`} cx={hx} cy={geo.py(p.v)} r={s.k ? 3.5 : 4.5} />
+                <circle key={seriesName(s)} className={`${seriesClass(s)} ${s.k ? "hover-prev" : "hover-cur"}`} cx={hx} cy={geo.py(p.v)} r={s.k ? 3.5 : 4.5} />
               ) : null,
             )}
           </svg>
@@ -247,8 +269,9 @@ export function LineChart({ series, measure, label, small = false, hintId, byWee
               <caption>{measure.label}</caption>
               <tbody>
                 {rowsAt(hover).map(({ s, p, xd }) => (
-                  <tr key={s.season}>
+                  <tr key={seriesName(s)}>
                     <td><Swatch s={s} width={18} /></td>
+                    {s.label && <td>{s.label}</td>}
                     <th scope="row">{dLong.format(p?.date ?? xd)}</th>
                     <td className="v">{p ? fmt(measure, p.v) : "not in season"}</td>
                     {measure.detail && <td>{p ? measure.detail(p.row) : ""}</td>}

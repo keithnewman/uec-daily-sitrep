@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from "react";
 import type { Measure } from "../data/measures";
 import { isoDate } from "../data/places";
 import { dLong, dShort, fmt } from "../lib/format";
-import { fromFrame, type Series } from "../lib/seasons";
+import { fromFrame, seriesName, type Series } from "../lib/seasons";
 import { Abbr } from "./Abbr";
 import { DataTable, type Column } from "./DataTable";
 import { InfoTip } from "./InfoTip";
@@ -22,6 +22,15 @@ interface ChartBlockProps {
   /** Offer the CSV download; by default only full-size charts do. */
   csv?: boolean;
   yMax?: number;
+  yMin?: number;
+  /** Several measures on one chart (see LineChart). */
+  multi?: boolean;
+  /** Start a count axis at zero (the default). */
+  zero?: boolean;
+  /** Room for direct labels at the right, in px (see LineChart). */
+  labelSpace?: number;
+  /** Extra controls beside the table and CSV buttons. */
+  controls?: ReactNode;
   onAnnounce?: (message: string) => void;
 }
 
@@ -40,7 +49,7 @@ function tableRows(series: Series[], byWeekday: boolean): TableRow[] {
       cells: series.map((s) => {
         const p = s.byX.get(isoDate(x));
         // A day with no value still gets the season's own date, as in the tooltip.
-        return { season: s.season, v: p?.v ?? null, date: p?.date ?? fromFrame(x, s.k, byWeekday), detail: null as string | null };
+        return { season: seriesName(s), v: p?.v ?? null, date: p?.date ?? fromFrame(x, s.k, byWeekday), detail: null as string | null };
       }),
     }));
 }
@@ -49,7 +58,7 @@ function tableRows(series: Series[], byWeekday: boolean): TableRow[] {
  * Every chart's frame: a heading with its definition, a written summary, the
  * legend, the chart, notes, and a table alternative with a CSV download.
  */
-export function ChartBlock({ heading, measure, series, summary, notes, byWeekday, fileStem, legend, small = false, csv = !small, yMax, onAnnounce }: ChartBlockProps) {
+export function ChartBlock({ heading, measure, series, summary, notes, byWeekday, fileStem, legend, small = false, csv = !small, yMax, yMin, multi = false, zero = true, labelSpace, controls, onAnnounce }: ChartBlockProps) {
   const id = useId();
   const [showTable, setShowTable] = useState(false);
   const rows = tableRows(series, byWeekday);
@@ -69,9 +78,9 @@ export function ChartBlock({ heading, measure, series, summary, notes, byWeekday
       sortValue: (r) => r.x.getTime(),
     },
     ...series.map((s, i): Column<TableRow> => ({
-      key: s.season,
-      name: s.season,
-      label: s.season,
+      key: seriesName(s),
+      name: seriesName(s),
+      label: seriesName(s),
       sortValue: (r) => r.cells[i]?.v ?? null,
       render: (r) => {
         const c = r.cells[i];
@@ -88,7 +97,7 @@ export function ChartBlock({ heading, measure, series, summary, notes, byWeekday
   ];
 
   const downloadCsv = () => {
-    const head = ["date", ...series.map((s) => `${s.season}_date`), ...series.map((s) => s.season)];
+    const head = ["date", ...series.map((s) => `${seriesName(s)}_date`), ...series.map(seriesName)];
     const lines = rows.map((r) =>
       [isoDate(r.x), ...r.cells.map((c) => isoDate(c.date)), ...r.cells.map((c) => (c.v == null ? "" : String(c.v)))].join(","),
     );
@@ -110,7 +119,7 @@ export function ChartBlock({ heading, measure, series, summary, notes, byWeekday
       </Heading>
       <p className={small ? "sm-sum" : "summary"}>{summary}</p>
       {legend}
-      <LineChart series={series} measure={measure} label={`${heading}. ${summary}`} small={small} hintId={`${id}-hint`} byWeekday={byWeekday} yMax={yMax} />
+      <LineChart series={series} measure={measure} label={`${heading}. ${summary}`} small={small} hintId={`${id}-hint`} byWeekday={byWeekday} yMax={yMax} yMin={yMin} multi={multi} zero={zero} labelSpace={labelSpace} />
       <p className="hint" id={`${id}-hint`}>
         Hover over the chart, or focus it and use the arrow keys, to read daily values for every season shown. Page Up and Page Down move a week.
       </p>
@@ -120,6 +129,7 @@ export function ChartBlock({ heading, measure, series, summary, notes, byWeekday
         </p>
       ))}
       <div className="actions">
+        {controls}
         <button type="button" className="btn" aria-expanded={showTable} aria-controls={`${id}-table`} onClick={() => setShowTable(!showTable)}>
           {showTable ? "Hide table" : "Show as table"}
         </button>

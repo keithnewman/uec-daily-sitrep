@@ -39,7 +39,18 @@ export interface Series {
   slot: number;
   points: Point[];
   byX: Map<string, Point>;
+  /** In a chart of several measures: the series' name in labels, tooltips and tables (default: the season). */
+  label?: string;
+  /** CSS class that sets its colour, in place of the season style. */
+  cls?: string;
+  /** Dash pattern in place of the season style; null for a solid line. */
+  dash?: string | null;
+  /** Draw a pale band from `lower` up to the value, under the line (nested measures such as long stays). */
+  band?: { lower: (row: DayRow) => number | null };
 }
+
+/** A series' name: its label in a chart of several measures, otherwise its season. */
+export const seriesName = (s: Pick<Series, "season" | "label">) => s.label ?? s.season;
 
 export interface SeasonRows {
   season: string;
@@ -90,4 +101,23 @@ export function valueOn(rows: DayRow[], date: Date, m: Measure): number | null {
   const key = isoDate(date);
   const row = rows.find((r) => isoDate(r.date) === key);
   return row ? m.get(row) : null;
+}
+
+/**
+ * The average a day over the 7 days ending on `end`, from the days with a
+ * figure. Null when none of the 7 days has one.
+ */
+export function weekMean(rows: DayRow[], end: Date, get: (r: DayRow) => number | null): { mean: number; days: number } | null {
+  const from = end.getTime() - 6 * DAY;
+  let sum = 0, days = 0;
+  for (const r of rows) {
+    const t = r.date.getTime();
+    if (t < from || t > end.getTime()) continue;
+    const v = get(r);
+    if (v != null) {
+      sum += v;
+      days++;
+    }
+  }
+  return days ? { mean: sum / days, days } : null;
 }

@@ -2,9 +2,16 @@
 import type { DayRow } from "./places";
 import type { MetricName } from "./schema.gen";
 
+/** The bed types on the Beds view. "ga" is all G&A beds, whose measures have the plain keys. */
+export type BedType = "ga" | "adult" | "paed" | "cc" | "picu" | "nicu";
+type BedStat = "occupancy" | "occ" | "open" | "void" | "spare";
+
 export type MeasureKey =
   | "occupancy" | "occ" | "open" | "flu" | "noro" | "rsv" | "ls21" | "esc" | "void"
-  | "ls7" | "ls14" | "rsvfree" | "closures" | "diverts";
+  | "ls7" | "ls14" | "rsvfree" | "closures" | "diverts"
+  | "spare" | "core" | "adult_core" | "adult_esc"
+  | `${Exclude<BedType, "ga">}_${BedStat}`
+  | "fluga" | "flucc" | "noro_adult" | "noro_adult_free" | "noro_paed" | "noro_paed_free";
 
 export interface Measure {
   key: MeasureKey;
@@ -31,18 +38,90 @@ export function add(...values: (number | null | undefined)[]): number | null {
 
 const nf = new Intl.NumberFormat("en-GB");
 
+/** A gold column as a measure's value. */
+const col = (c: MetricName) => (r: DayRow) => r[c] ?? null;
+
+export interface BedTypeInfo {
+  id: BedType;
+  /** Bed type menu, and the start of chart headings ("Adult G&A beds open"). */
+  label: string;
+  /** Plain words for sentences: "adult general and acute beds". */
+  words: string;
+  /** "beds", or "cots" for neonatal care. */
+  unit: "beds" | "cots";
+  /** Gold column prefix, e.g. "ga_adult_beds_" for "ga_adult_beds_open". */
+  prefix: string;
+  /** Whether void beds are published (G&A only). */
+  hasVoid: boolean;
+  /** Whether core and escalation beds are published (total and adult G&A, from 2023-24). */
+  hasCore: boolean;
+}
+
+export const BED_TYPES: BedTypeInfo[] = [
+  { id: "ga", label: "G&A", words: "general and acute beds", unit: "beds", prefix: "ga_total_beds_", hasVoid: true, hasCore: true },
+  { id: "adult", label: "Adult G&A", words: "adult general and acute beds", unit: "beds", prefix: "ga_adult_beds_", hasVoid: true, hasCore: true },
+  { id: "paed", label: "Paediatric G&A", words: "paediatric general and acute beds", unit: "beds", prefix: "ga_paed_beds_", hasVoid: true, hasCore: false },
+  { id: "cc", label: "Adult critical care", words: "adult critical care beds", unit: "beds", prefix: "cc_adult_beds_", hasVoid: false, hasCore: false },
+  { id: "picu", label: "Paediatric intensive care", words: "paediatric intensive care beds", unit: "beds", prefix: "picu_beds_", hasVoid: false, hasCore: false },
+  { id: "nicu", label: "Neonatal intensive care", words: "neonatal intensive care cots", unit: "cots", prefix: "nicu_cots_", hasVoid: false, hasCore: false },
+];
+
+export const isBedType = (v: string | null): v is BedType => BED_TYPES.some((b) => b.id === v);
+
+/** A bed type's measure key: the plain key for all G&A beds, otherwise prefixed. */
+export const bedKey = (b: BedType, stat: BedStat): MeasureKey => (b === "ga" ? stat : `${b}_${stat}`);
+
+/** Occupied as a share of open, and the counts behind it. */
+function occupancy(open: MetricName, occ: MetricName, unit: string): Pick<Measure, "get" | "detail"> {
+  return {
+    get: (r) => (r[open] && r[occ] != null ? (r[occ] as number) / (r[open] as number) : null),
+    detail: (r) => (r[open] && r[occ] != null ? `${nf.format(r[occ] as number)} of ${nf.format(r[open] as number)} ${unit}` : null),
+  };
+}
+
+/** Open minus occupied; missing when either is. */
+const spare = (open: MetricName, occ: MetricName) => (r: DayRow) =>
+  r[open] != null && r[occ] != null ? (r[open] as number) - (r[occ] as number) : null;
+
+/** Occupancy, occupied, open, void and spare measures for the bed types other than all G&A. */
+function bedTypeMeasures(b: BedTypeInfo): Measure[] {
+  const open = `${b.prefix}open` as MetricName;
+  const occ = `${b.prefix}occupied` as MetricName;
+  const one = b.unit === "cots" ? "cot" : "bed";
+  const out: Measure[] = [
+    {
+      key: bedKey(b.id, "occupancy"), label: `${b.label} ${one} occupancy`, tile: `${b.label} ${one} occupancy`, unit: "pct",
+      metrics: [open, occ], noun: `of open ${b.words} were occupied`, ...occupancy(open, occ, b.unit),
+    },
+    {
+      key: bedKey(b.id, "occ"), label: `${b.label} ${b.unit} occupied`, tile: `${b.label} ${b.unit} occupied`, unit: "count",
+      metrics: [occ], noun: `${b.words} were occupied`, get: col(occ),
+    },
+    {
+      key: bedKey(b.id, "open"), label: `${b.label} ${b.unit} open`, tile: `${b.label} ${b.unit} open`, unit: "count",
+      metrics: [open], noun: `${b.words} were open`, get: col(open),
+    },
+    {
+      key: bedKey(b.id, "spare"), label: `Spare ${b.label.replace(/^(Adult|Paediatric|Neonatal)/, (w) => w.toLowerCase())} ${b.unit}`,
+      tile: `spare ${b.words}`, unit: "count", metrics: [open, occ],
+      noun: `${b.words} were open but not occupied`, get: spare(open, occ),
+    },
+  ];
+  if (b.hasVoid) {
+    const v = `${b.prefix}void` as MetricName;
+    out.push({
+      key: bedKey(b.id, "void"), label: `${b.label} void beds`, tile: `${b.label} void beds`, unit: "count", metrics: [v],
+      noun: `${b.words} were void (unavailable to non-COVID admissions)`, get: col(v),
+    });
+  }
+  return out;
+}
+
 export const MEASURES: Measure[] = [
   {
     key: "occupancy", label: "G&A bed occupancy", tile: "G&A bed occupancy", unit: "pct", metrics: ["ga_total_beds_open", "ga_total_beds_occupied"],
     noun: "of open general and acute beds were occupied",
-    get: (r) =>
-      r.ga_total_beds_open && r.ga_total_beds_occupied != null
-        ? r.ga_total_beds_occupied / r.ga_total_beds_open
-        : null,
-    detail: (r) =>
-      r.ga_total_beds_open && r.ga_total_beds_occupied != null
-        ? `${nf.format(r.ga_total_beds_occupied)} of ${nf.format(r.ga_total_beds_open)} beds`
-        : null,
+    ...occupancy("ga_total_beds_open", "ga_total_beds_occupied", "beds"),
   },
   {
     key: "occ", label: "G&A beds occupied", tile: "G&A beds occupied", unit: "count", metrics: ["ga_total_beds_occupied"],
@@ -101,6 +180,53 @@ export const MEASURES: Measure[] = [
     get: (r) => r.rsv_paed_beds_closed_unoccupied ?? null,
   },
   {
+    key: "spare", label: "Spare G&A beds", tile: "spare G&A beds", unit: "count", metrics: ["ga_total_beds_open", "ga_total_beds_occupied"],
+    noun: "general and acute beds were open but not occupied", get: spare("ga_total_beds_open", "ga_total_beds_occupied"),
+  },
+  {
+    key: "core", label: "G&A core beds open", tile: "G&A core beds open", unit: "count", metrics: ["ga_total_core_beds_open"],
+    noun: "general and acute core beds were open", get: col("ga_total_core_beds_open"),
+  },
+  {
+    key: "adult_core", label: "Adult G&A core beds open", tile: "adult G&A core beds open", unit: "count", metrics: ["ga_adult_core_beds_open"],
+    noun: "adult general and acute core beds were open", get: col("ga_adult_core_beds_open"),
+  },
+  {
+    key: "adult_esc", label: "Adult G&A escalation beds open", tile: "adult escalation beds open", unit: "count", metrics: ["ga_adult_escalation_beds_open"],
+    noun: "adult general and acute escalation beds were open", get: col("ga_adult_escalation_beds_open"),
+  },
+  ...BED_TYPES.filter((b) => b.id !== "ga").flatMap(bedTypeMeasures),
+  {
+    key: "fluga", label: "G&A beds occupied: flu", tile: "G&A beds occupied: flu", unit: "count", metrics: ["flu_ga_beds_occupied"],
+    noun: "general and acute beds were occupied by laboratory-confirmed cases of influenza", get: col("flu_ga_beds_occupied"),
+  },
+  {
+    key: "flucc", label: "Critical care beds occupied: flu", tile: "critical care beds occupied: flu", unit: "count", metrics: ["flu_cc_beds_occupied"],
+    noun: "critical care beds were occupied by laboratory-confirmed cases of influenza", get: col("flu_cc_beds_occupied"),
+  },
+  {
+    key: "noro_adult", label: "Adult beds closed: D&V or norovirus", tile: "adult beds closed: D&V or norovirus", unit: "count",
+    metrics: ["noro_adult_beds_closed"], noun: "adult beds were closed because of diarrhoea and vomiting or norovirus",
+    get: col("noro_adult_beds_closed"),
+  },
+  {
+    key: "noro_adult_free", label: "Unoccupied adult beds closed: D&V or norovirus", tile: "unoccupied adult beds closed: D&V or norovirus",
+    unit: "count", metrics: ["noro_adult_beds_closed_unoccupied"],
+    noun: "of the adult beds closed because of diarrhoea and vomiting or norovirus were unoccupied",
+    get: col("noro_adult_beds_closed_unoccupied"),
+  },
+  {
+    key: "noro_paed", label: "Paediatric beds closed: D&V or norovirus", tile: "children's beds closed: D&V or norovirus", unit: "count",
+    metrics: ["noro_paed_beds_closed"], noun: "paediatric beds were closed because of diarrhoea and vomiting or norovirus",
+    get: col("noro_paed_beds_closed"),
+  },
+  {
+    key: "noro_paed_free", label: "Unoccupied paediatric beds closed: D&V or norovirus", tile: "unoccupied children's beds closed: D&V or norovirus",
+    unit: "count", metrics: ["noro_paed_beds_closed_unoccupied"],
+    noun: "of the paediatric beds closed because of diarrhoea and vomiting or norovirus were unoccupied",
+    get: col("noro_paed_beds_closed_unoccupied"),
+  },
+  {
     key: "closures", label: "A&E closures", tile: "A&E closures", unit: "count", metrics: ["ae_closures"],
     noun: "A&E closures were reported", get: (r) => r.ae_closures ?? null,
   },
@@ -112,7 +238,7 @@ export const MEASURES: Measure[] = [
 
 /** The Overview's Measure menu; the other measures have their own views. */
 export const OVERVIEW_MENU: MeasureKey[] = [
-  "occupancy", "occ", "open", "flu", "noro", "rsv", "ls21", "esc", "void",
+  "occupancy", "occ", "open", "spare", "flu", "noro", "rsv", "ls21", "esc", "void",
 ];
 
 export const MEASURE: Record<MeasureKey, Measure> = Object.fromEntries(
@@ -133,10 +259,37 @@ export const SMALL_MULTIPLES: MeasureKey[] = ["flu", "noro", "rsv", "ls21"];
 // TODO: move these into the data dictionary (ROADMAP module 6, "Wording").
 export interface Definition {
   text: string;
-  source: "footnotes" | "none";
+  /** "derived": worked out by this site from published figures. */
+  source: "footnotes" | "none" | "derived";
+}
+
+/** Definitions of the bed-type measures, which follow one pattern. */
+function bedTypeDefinitions(b: BedTypeInfo): Partial<Record<MeasureKey, Definition>> {
+  const Words = b.words[0]!.toUpperCase() + b.words.slice(1);
+  const defs: Partial<Record<MeasureKey, Definition>> = {
+    [bedKey(b.id, "occupancy")]: { source: "footnotes", text: `Occupied ${b.words} as a share of those open. The workbooks call open ${b.unit} "available".` },
+    [bedKey(b.id, "occ")]: { source: "footnotes", text: `${Words} occupied, as reported for each day.` },
+    [bedKey(b.id, "open")]: { source: "footnotes", text: `${Words} open on the day. The workbooks call these "available".` },
+    [bedKey(b.id, "spare")]: { source: "derived", text: `${Words} open but not occupied: open minus occupied.` },
+  };
+  if (b.hasVoid) {
+    defs[bedKey(b.id, "void")] = { source: "none", text: `${Words} unavailable to non-COVID admissions, as the workbooks label them. Not published in 2021-22.` };
+  }
+  return defs;
 }
 
 export const DEFINITIONS: Record<MeasureKey, Definition> = {
+  ...(Object.assign({}, ...BED_TYPES.filter((b) => b.id !== "ga").map(bedTypeDefinitions)) as Record<MeasureKey, Definition>),
+  spare: { source: "derived", text: "G&A beds open but not occupied: open minus occupied. 2021-22 adds up adult and paediatric beds." },
+  core: { source: "none", text: "G&A beds open within a trust's core bed base, as distinct from escalation beds. Published from 2023-24 onwards." },
+  adult_core: { source: "none", text: "Adult G&A beds open within a trust's core bed base, as distinct from escalation beds. Published from 2023-24 onwards." },
+  adult_esc: { source: "none", text: "Adult G&A beds open on top of a trust's core bed base, usually opened for a short time to meet demand. Published from 2023-24 onwards." },
+  fluga: { source: "footnotes", text: "G&A beds occupied by patients with laboratory-confirmed influenza." },
+  flucc: { source: "footnotes", text: "Critical care beds occupied by patients with laboratory-confirmed influenza." },
+  noro_adult: { source: "footnotes", text: "Adult beds closed due to diarrhoea and vomiting or norovirus-like symptoms, whether or not they are occupied." },
+  noro_adult_free: { source: "footnotes", text: "Of the adult beds closed due to diarrhoea and vomiting or norovirus-like symptoms, the number that are unoccupied." },
+  noro_paed: { source: "footnotes", text: "Paediatric beds closed due to diarrhoea and vomiting or norovirus-like symptoms, whether or not they are occupied." },
+  noro_paed_free: { source: "footnotes", text: "Of the paediatric beds closed due to diarrhoea and vomiting or norovirus-like symptoms, the number that are unoccupied." },
   occupancy: { source: "footnotes", text: 'Occupied G&A beds as a share of G&A beds open. The workbooks call open beds "available". Void beds are reported separately and are not part of the calculation. 2021-22 has no total G&A figures, so its totals add up adult and paediatric beds.' },
   occ: { source: "footnotes", text: "G&A beds occupied, as reported for each day. 2021-22 adds up adult and paediatric beds." },
   open: { source: "footnotes", text: 'G&A beds open on the day. The workbooks call these "available". 2021-22 adds up adult and paediatric beds.' },
@@ -156,6 +309,7 @@ export const DEFINITIONS: Record<MeasureKey, Definition> = {
 export const SOURCE_TEXT: Record<Definition["source"], string> = {
   footnotes: "Source: workbook footnotes and the data dictionary.",
   none: "The workbooks don't define this. Wording to be checked against NHS England's guidance.",
+  derived: "Worked out by this site from the published figures.",
 };
 
 /** Abbreviations marked up with <abbr>, with sentence-case titles. */
