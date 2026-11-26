@@ -17,14 +17,16 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 a { color: var(--link); }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* Two-tone focus ring: 3 px yellow touching the element, then a 3 px dark edge outside it.
+   The edge meets the page background at 16:1 on white; in dark mode it matches the background. */
+:focus-visible { outline: 3px solid var(--focus-edge); outline-offset: 3px; box-shadow: 0 0 0 3px var(--focus); }
 h1, h2, h3, h4 { line-height: 1.25; text-wrap: balance; margin: 0; }
 .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .new-tab { font-size: 0.875em; }
 abbr[title] { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 [hidden] { display: none !important; }
 
-.skip { position: absolute; left: 8px; top: -60px; background: var(--bg); color: var(--link); padding: 8px 12px; border: 2px solid var(--focus); z-index: 40; }
+.skip { position: absolute; left: 8px; top: -60px; background: var(--focus); color: var(--focus-ink); padding: 8px 12px; border: 2px solid var(--focus-edge); z-index: 40; }
 .skip:focus { top: 8px; }
 
 /* Header and nav */
@@ -90,7 +92,7 @@ select {
 .seg span { display: block; min-height: 36px; padding: 6px 12px; border: 2px solid var(--border); margin-left: -2px; font-size: 0.9375rem; background: var(--bg); color: var(--text); }
 .seg label:first-child span { margin-left: 0; }
 .seg input:checked + span { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; position: relative; z-index: 1; }
-.seg input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; position: relative; z-index: 2; }
+.seg input:focus-visible + span { outline: 3px solid var(--focus-edge); outline-offset: 3px; box-shadow: 0 0 0 3px var(--focus); position: relative; z-index: 2; }
 
 /* Area combobox (React Aria; it sets data-* attributes and --trigger-width) */
 .combo { display: flex; flex-direction: column; gap: 4px; }
@@ -112,7 +114,7 @@ select {
 .combo-list { outline: none; padding: 4px 0; overflow: auto; flex: 1; min-height: 0; }
 .combo-header { font-size: 0.8125rem; font-weight: 700; color: var(--text-2); padding: 8px 12px 4px; text-transform: uppercase; letter-spacing: 0.04em; }
 .combo-item { padding: 6px 12px; min-height: 32px; cursor: pointer; outline: none; }
-.combo-item[data-focused] { background: var(--surface-alt); outline: 2px solid var(--focus); outline-offset: -2px; }
+.combo-item[data-focused] { background: var(--focus); color: var(--focus-ink); box-shadow: inset 0 0 0 2px var(--focus-edge); }
 .combo-item[data-selected] { font-weight: 700; }
 
 /* Main column */
@@ -154,7 +156,6 @@ main:focus { outline: none; }
 .legend button[aria-pressed="false"] svg { opacity: 0.35; }
 
 .chart { position: relative; }
-.chart[tabindex]:focus-visible { outline-offset: 4px; }
 .chart svg { display: block; max-width: none; }
 .xhair-layer { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
 .xhair { stroke: var(--text-2); stroke-width: 1; }

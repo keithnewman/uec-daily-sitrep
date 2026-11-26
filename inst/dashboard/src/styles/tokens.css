@@ -11,7 +11,11 @@
   --link: #003087;
   --accent: #005eb8;
   --accent-ink: #ffffff;
-  --focus: #003087;
+  /* Focus ring: yellow inside, dark edge outside (see app.css). Yellow alone is 1.35:1 on white,
+     so the outer edge carries the 3:1 contrast against the background. */
+  --focus: #ffdd00;
+  --focus-edge: #231f20;
+  --focus-ink: #231f20;
   --danger: #da291c;
   /* Current season, then previous seasons, most recent first (darker = more recent). */
   --s1: #005eb8;
@@ -36,7 +40,7 @@
     --link: #8cc2f5;
     --accent: #8cc2f5;
     --accent-ink: #0b1116;
-    --focus: #8cc2f5;
+    --focus-edge: #11161b;
     --danger: #ff8a80;
     --s1: #6fb1f2;
     --p1: #9daab4;
@@ -56,7 +60,7 @@
   --link: #8cc2f5;
   --accent: #8cc2f5;
   --accent-ink: #0b1116;
-  --focus: #8cc2f5;
+  --focus-edge: #11161b;
   --danger: #ff8a80;
   --s1: #6fb1f2;
   --p1: #9daab4;
