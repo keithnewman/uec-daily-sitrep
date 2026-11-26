@@ -198,6 +198,7 @@ export function Beds(view: ViewProps) {
           }
           multi
           zero={zero}
+          shadeCurrent
           controls={
             <label className="check">
               <input

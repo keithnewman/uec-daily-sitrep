@@ -62,6 +62,8 @@ interface LineChartProps {
   zero?: boolean;
   /** Room for direct labels at the right, in px, when they are longer than a season. */
   labelSpace?: number;
+  /** With the axis at zero, shade this season's lines down to the baseline (multi charts only). */
+  shadeCurrent?: boolean;
 }
 
 /**
@@ -75,7 +77,7 @@ interface LineChartProps {
  * `useEffect` runs Plot after React has rendered, and again whenever the
  * data, the measure or the width change. Its cleanup removes the old chart.
  */
-export function LineChart({ series, measure, label, small = false, hintId, byWeekday = false, yMax, yMin, multi = false, zero = true, labelSpace }: LineChartProps) {
+export function LineChart({ series, measure, label, small = false, hintId, byWeekday = false, yMax, yMin, multi = false, zero = true, labelSpace, shadeCurrent = false }: LineChartProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -131,6 +133,12 @@ export function LineChart({ series, measure, label, small = false, hintId, byWee
         const pts = s.points.map((p) => ({ x: p.x, y1: p.v == null ? null : s.band!.lower(p.row), y2: p.v }));
         marks.push(Plot.areaY(pts, { x: "x", y1: "y1", y2: "y2", fill: "currentColor", fillOpacity: 0.28, className: seriesClass(s) }));
       }
+      // With the axis at zero, this season's lines can be shaded down to the baseline.
+      if (zero && shadeCurrent) {
+        for (const s of series.filter((x) => x.k === 0 && !x.band)) {
+          marks.push(Plot.areaY(s.points, { x: "x", y1: y0, y2: "v", fill: "currentColor", fillOpacity: 0.16, className: seriesClass(s) }));
+        }
+      }
       for (const s of [...series].sort((a, b) => b.k - a.k)) {
         marks.push(Plot.lineY(s.points, { x: "x", y: "v", stroke: "currentColor", strokeWidth: s.k === 0 ? 2.5 : 2, strokeDasharray: seriesDash(s), className: seriesClass(s) }));
       }
@@ -185,7 +193,7 @@ export function LineChart({ series, measure, label, small = false, hintId, byWee
     svg.setAttribute("aria-hidden", "true");
     el.replaceChildren(svg);
     return () => svg.remove();
-  }, [geo, series, measure, small, multi]);
+  }, [geo, series, measure, small, multi, shadeCurrent]);
 
   if (!geo) {
     return (

@@ -27,6 +27,8 @@ interface ChartBlockProps {
   multi?: boolean;
   /** Start a count axis at zero (the default). */
   zero?: boolean;
+  /** Shade this season's lines down to the baseline when the axis starts at zero. */
+  shadeCurrent?: boolean;
   /** Room for direct labels at the right, in px (see LineChart). */
   labelSpace?: number;
   /** Extra controls beside the table and CSV buttons. */
@@ -58,7 +60,7 @@ function tableRows(series: Series[], byWeekday: boolean): TableRow[] {
  * Every chart's frame: a heading with its definition, a written summary, the
  * legend, the chart, notes, and a table alternative with a CSV download.
  */
-export function ChartBlock({ heading, measure, series, summary, notes, byWeekday, fileStem, legend, small = false, csv = !small, yMax, yMin, multi = false, zero = true, labelSpace, controls, onAnnounce }: ChartBlockProps) {
+export function ChartBlock({ heading, measure, series, summary, notes, byWeekday, fileStem, legend, small = false, csv = !small, yMax, yMin, multi = false, zero = true, shadeCurrent = false, labelSpace, controls, onAnnounce }: ChartBlockProps) {
   const id = useId();
   const [showTable, setShowTable] = useState(false);
   const rows = tableRows(series, byWeekday);
@@ -119,7 +121,7 @@ export function ChartBlock({ heading, measure, series, summary, notes, byWeekday
       </Heading>
       <p className={small ? "sm-sum" : "summary"}>{summary}</p>
       {legend}
-      <LineChart series={series} measure={measure} label={`${heading}. ${summary}`} small={small} hintId={`${id}-hint`} byWeekday={byWeekday} yMax={yMax} yMin={yMin} multi={multi} zero={zero} labelSpace={labelSpace} />
+      <LineChart series={series} measure={measure} label={`${heading}. ${summary}`} small={small} hintId={`${id}-hint`} byWeekday={byWeekday} yMax={yMax} yMin={yMin} multi={multi} zero={zero} shadeCurrent={shadeCurrent} labelSpace={labelSpace} />
       <p className="hint" id={`${id}-hint`}>
         Hover over the chart, or focus it and use the arrow keys, to read daily values for every season shown. Page Up and Page Down move a week.
       </p>
