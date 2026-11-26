@@ -32,7 +32,6 @@ abbr[title] { text-decoration: underline dotted; text-underline-offset: 3px; cur
 /* Header and nav */
 header.site { border-bottom: 4px solid var(--link); }
 header.site .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-block: 16px 14px; }
-header.site .pop { margin-left: auto; }
 nav.views .repo-link { display: flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; padding: 12px 10px 10px; color: var(--text); }
 nav.views .repo-link:hover { color: var(--link); }
 .brand h1 { font-size: 1.5rem; }
@@ -44,7 +43,8 @@ nav.views ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap
 nav.views a { display: block; padding: 12px 14px 10px; text-decoration: none; color: var(--text); border-bottom: 4px solid transparent; }
 nav.views a:hover { color: var(--link); text-decoration: underline; }
 nav.views a[aria-current="page"] { font-weight: 700; color: var(--link); border-bottom-color: var(--accent); }
-.theme-li { margin-left: auto; }
+/* The GitHub, theme and Settings controls sit together at the right end of the nav. */
+.repo-li { margin-left: auto; }
 
 /* Buttons and fields */
 .btn {

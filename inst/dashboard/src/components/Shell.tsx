@@ -101,7 +101,7 @@ interface ShellProps {
   children: ReactNode;
 }
 
-/** Skip link, header with Settings, nav with the theme icon, main and footer. */
+/** Skip link, header, nav with the theme, GitHub and Settings controls on the right, main and footer. */
 export function Shell({ view, onView, settings, builtAt, children }: ShellProps) {
   useEffect(() => {
     document.title = `${VIEW_TITLES[view]} - ${SITE_NAME}`;
@@ -118,7 +118,6 @@ export function Shell({ view, onView, settings, builtAt, children }: ShellProps)
             <h1>{SITE_NAME}</h1>
             <p>Unofficial: not affiliated with NHS England. Data from the UEC Daily SitRep, under the Open Government Licence.</p>
           </div>
-          <Popover button={<>{GEAR}Settings</>}>{settings}</Popover>
         </div>
       </header>
       <nav className="views" aria-label="Views">
@@ -139,9 +138,6 @@ export function Shell({ view, onView, settings, builtAt, children }: ShellProps)
                 </a>
               </li>
             ))}
-            <li className="theme-li">
-              <ThemeControl />
-            </li>
             <li className="repo-li">
               <a
                 className="repo-link"
@@ -153,6 +149,14 @@ export function Shell({ view, onView, settings, builtAt, children }: ShellProps)
               >
                 {GITHUB_MARK}
               </a>
+            </li>
+            <li className="theme-li">
+              <ThemeControl />
+            </li>
+            <li className="settings-li">
+              <Popover button={GEAR} buttonClassName="iconbtn" label="Settings" tip="Settings">
+                {settings}
+              </Popover>
             </li>
           </ul>
         </div>
