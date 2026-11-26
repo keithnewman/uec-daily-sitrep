@@ -394,6 +394,47 @@ describe("the Regions and trusts view", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it("sorts the table by any column, and announces it", async () => {
+    await regions();
+    const names = () => bodyRows(/latest figures for the regions/).map((r) => r?.split(/\d/)[0]);
+    const table = () => screen.getByRole("table", { name: /latest figures for the regions/ });
+    // Up 1.5 points in London, 1.9 in South West.
+    fireEvent.click(within(table()).getByRole("button", { name: /Change on a week earlier/ }));
+    await waitFor(() => expect(liveText()).toBe("Sorted by change on a week earlier, descending."));
+    expect(names()).toEqual(["South West", "London"]);
+    expect(within(table()).getAllByRole("columnheader")[2]?.getAttribute("aria-sort")).toBe("descending");
+    fireEvent.click(within(table()).getByRole("button", { name: /Change on a week earlier/ }));
+    await waitFor(() => expect(liveText()).toBe("Sorted by change on a week earlier, ascending."));
+    expect(names()).toEqual(["London", "South West"]);
+    fireEvent.click(within(table()).getByRole("button", { name: /Region/ }));
+    expect(names()).toEqual(["South West", "London"]);
+  });
+
+  it("gives each small multiple its own scale when asked", async () => {
+    const { container } = await regions("&measure=open");
+    const ticks = () =>
+      [...container.querySelectorAll(".sm")].map((sm) =>
+        [...sm.querySelectorAll('[aria-label="y-axis tick label"] text')].map((t) => t.textContent).join(" "),
+      );
+    await waitFor(() => expect(ticks().every((t) => t.length > 0)).toBe(true), T);
+    const [london, southWest] = ticks();
+    expect(london).toBe("0 500 1,000 1,500");
+    expect(southWest).toBe(london);
+    expect(container.textContent).toContain("The charts share one scale, so their heights compare.");
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Same scale for every chart" }));
+    await waitFor(() => expect(liveText()).toBe("Each chart on its own scale."));
+    expect(window.location.search).toContain("scale=own");
+    expect(container.textContent).toContain("Each chart has its own scale: compare shapes, not heights.");
+
+    // London (1,320 open a year earlier, with RAP) sets the shared scale; South West (720) has its own.
+    await waitFor(() => expect(ticks()).toEqual([london, "0 250 500 750"]));
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Same scale for every chart" }));
+    await waitFor(() => expect(liveText()).toBe("Every chart on one scale."));
+    expect(window.location.search).not.toContain("scale=");
+  });
+
   it("links each region to its overview", async () => {
     await regions();
     const link = screen.getByRole("link", { name: "London" });
@@ -468,6 +509,39 @@ describe("the same week in each season", () => {
       "In the 7 days to 14 Dec 2025, general and acute bed occupancy in England averaged 94.3%, against 92.9% in the same week of 2024-25.",
     );
   });
+
+  // Week, occupancy and beds open, for each row. England has 2,030 beds open in 2024-25,
+  // 1,790 + 6d occupied on day d; 2,000 open in 2023-24, 1,760 + 6d occupied. This season's
+  // 1,509 open is 1,640 a day, but only RH5's 720 on 10 Dec, when RAL doesn't report.
+  const weeks = () =>
+    within(screen.getByRole("table", { name: /^Average a day: the latest 7 days/ }))
+      .getAllByRole("row")
+      .slice(1)
+      .map((r) => [r.querySelector("th")?.textContent, ...[...r.querySelectorAll("td")].slice(0, 3).map((td) => td.textContent)]);
+
+  it("includes any other season shown, on the same dates", async () => {
+    await ready("?seasons=2025-26,2024-25,2023-24");
+    // 8 to 14 Dec: days 13 to 19 of 2024-25, and 11 to 17 of 2023-24.
+    expect(weeks()).toEqual([
+      ["2025-26", "8 Dec to 14 Dec 2025", "94.3%", "1,509"],
+      ["2024-25", "8 Dec to 14 Dec 2024", "92.9%", "2,030"],
+      ["2023-24", "8 Dec to 14 Dec 2023", "92.2%", "2,000"],
+    ]);
+    expect(screen.getByRole("table", { name: /\(same dates\)$/ })).toBeTruthy();
+  });
+
+  it("compares the same days of the week when seasons are aligned", async () => {
+    const { container } = await ready("?seasons=2025-26,2024-25,2023-24&align=1");
+    // Sunday 14 Dec 2025 lines up with Sunday 15 Dec 2024 (days 14 to 20) and
+    // Sunday 17 Dec 2023, 2024 being a leap year (days 14 to 20 again).
+    expect(weeks()).toEqual([
+      ["2025-26", "8 Dec to 14 Dec 2025", "94.3%", "1,509"],
+      ["2024-25", "9 Dec to 15 Dec 2024", "93.2%", "2,030"],
+      ["2023-24", "11 Dec to 17 Dec 2023", "93.1%", "2,000"],
+    ]);
+    expect(screen.getByRole("table", { name: /\(same days of the week\)$/ })).toBeTruthy();
+    expect(container.textContent).toContain("averaged 94.3%, against 93.2% in the same week of 2024-25.");
+  });
 });
 
 describe("the About view", () => {
@@ -479,6 +553,22 @@ describe("the About view", () => {
     const headings = screen.getAllByRole("heading", { level: 3 });
     expect(links.map((a) => a.getAttribute("href"))).toEqual(headings.map((h) => `#${h.id}`));
     expect(links.map((a) => a.textContent)).toEqual(headings.map((h) => h.textContent));
+  });
+
+  it("opens at the section a link names, without gliding to it", async () => {
+    // jsdom has no layout, so no scrollIntoView: record which element it is called on.
+    const scrolled: { id: string; options: unknown }[] = [];
+    Element.prototype.scrollIntoView = function (this: Element, options?: unknown) {
+      scrolled.push({ id: this.id, options });
+    };
+    try {
+      renderApp("?view=about#validation");
+      await screen.findByRole("heading", { level: 2, name: "About the data" }, T);
+      expect(document.getElementById("validation")?.tagName).toBe("H3");
+      expect(scrolled).toEqual([{ id: "validation", options: { behavior: "instant" } }]);
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
   });
 
   it("lists footnotes and the validation results, and passes axe", async () => {

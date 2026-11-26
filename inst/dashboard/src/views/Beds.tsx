@@ -7,7 +7,7 @@ import { Swatch } from "../components/LineChart";
 import { warningsFor } from "../data/issues";
 import { BED_TYPES, MEASURE, bedKey, isBedType, type MeasureKey } from "../data/measures";
 import { isTrust, placeIn } from "../data/places";
-import type { MetricName } from "../data/schema.gen";
+import { openBedParts } from "../lib/composition";
 import { dMed, nf } from "../lib/format";
 import { buildSeries, latest, type Series } from "../lib/seasons";
 import { chartNotes, summarise } from "../lib/summary";
@@ -89,16 +89,7 @@ export function Beds(view: ViewProps) {
 
   // The latest day's make-up of the open beds.
   const last = latest(cur.rows, MEASURE[openKey]);
-  const col = (c: string) => (last?.row[c as MetricName] ?? null) as number | null;
-  const lastOpen = last?.v ?? 0;
-  const lastOcc = col(`${type.prefix}occupied`);
-  const lastVoid = type.hasVoid ? col(`${type.prefix}void`) : null;
-  const coreCols = type.id === "ga" ? ["ga_total_core_beds_open", "ga_total_escalation_beds_open"] : type.id === "adult" ? ["ga_adult_core_beds_open", "ga_adult_escalation_beds_open"] : null;
-  const lastCore = coreCols ? col(coreCols[0]!) : null;
-  const lastEsc = coreCols ? col(coreCols[1]!) : null;
-  const freeRaw = lastOcc == null ? null : lastOpen - lastOcc - (lastVoid ?? 0);
-  const otherRaw = lastCore == null || lastEsc == null ? null : lastOpen - lastCore - lastEsc;
-  const freeName = type.hasVoid ? "Free" : "Spare";
+  const comp = last ? openBedParts(type, last.row) : { use: null, kind: null };
 
   const lines = bySeason([named(openKey, "Open", "s-total"), named(occKey, "Occupied", "s-cur")]);
   const stays = bySeason([
@@ -136,41 +127,22 @@ export function Beds(view: ViewProps) {
         <h3 id="counts-h">
           <Abbr text={`${what[0]!.toUpperCase()}${what.slice(1)} open, ${name}`} />
         </h3>
-        {last && lastOcc != null ? (
+        {last && comp.use ? (
           <div className="comp-pair">
             <CompositionBar
               heading={`How the open ${type.unit} were used, ${dMed.format(last.date)}`}
-              parts={[
-                { name: "Occupied", value: lastOcc, fill: "f-cat1" },
-                ...(type.hasVoid ? [{ name: "Void", value: lastVoid ?? 0, fill: "f-cat2" }] : []),
-                { name: freeName, value: Math.max(0, freeRaw ?? 0), fill: "f-cat3" },
-              ]}
-              total={lastOpen}
+              parts={comp.use.parts}
+              total={comp.use.total}
               totalName={`Open ${type.unit}`}
-              note={
-                (type.hasVoid
-                  ? `Void ${type.unit} are open but can't take non-COVID admissions. Free ${type.unit} are open, unoccupied and not void.`
-                  : `Spare ${type.unit} are open but not occupied.`) +
-                ((freeRaw ?? 0) < 0 ? ` On this day the ${type.unit} reported occupied${type.hasVoid ? " and void" : ""} were more than those open, so ${freeName.toLowerCase()} shows as 0.` : "")
-              }
+              note={comp.use.note}
             />
-            {lastCore != null && lastEsc != null && (
+            {comp.kind && (
               <CompositionBar
                 heading={`What kind of beds were open, ${dMed.format(last.date)}`}
-                parts={[
-                  { name: "Core", value: lastCore, fill: "f-kind2" },
-                  { name: "Escalation", value: lastEsc, fill: "f-kind1" },
-                  { name: "Other / unexplained", value: Math.max(0, otherRaw ?? 0), fill: "f-other" },
-                ]}
-                total={lastOpen}
+                parts={comp.kind.parts}
+                total={comp.kind.total}
                 totalName="Open beds"
-                note={
-                  (otherRaw ?? 0) > 0
-                    ? "Core and escalation beds don't add up to the open beds. The workbook doesn't say why; the difference is shown as other / unexplained."
-                    : (otherRaw ?? 0) < 0
-                      ? "Core and escalation beds add up to more than the open beds on this day, so other / unexplained shows as 0."
-                      : "Core beds are a trust's usual bed base; escalation beds are opened on top of it to meet demand."
-                }
+                note={comp.kind.note}
               />
             )}
           </div>

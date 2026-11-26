@@ -8,6 +8,7 @@ import { Legend } from "../components/Legend";
 import { warningsFor, type Warning } from "../data/issues";
 import { MEASURE, OVERVIEW_MENU, type MeasureKey } from "../data/measures";
 import { filesFor, isRegion, isTrust, placeIn, placeName, rowsFor, type DayRow, type Place } from "../data/places";
+import { areaSlots, MAX_LINES } from "../lib/areas";
 import { dMed, delta, fmt } from "../lib/format";
 import { buildSeries, fromFrame, latest, valueOn, type Series } from "../lib/seasons";
 import { summarise } from "../lib/summary";
@@ -264,14 +265,12 @@ export function Regions(view: ViewProps) {
   };
   const legend = <Legend current={current?.season ?? ""} previous={[...manifest.seasons].slice(0, -1).reverse().map((s) => s.season)} visible={visiblePrevious} onToggle={onToggleSeason} />;
 
-  // One season, one line per charted area. Colour follows the area: its place in the
-  // list of regions or trusts, when that fits the 8 colours; otherwise its place among
-  // those charted, as no more than 8 are drawn.
-  const MAX_LINES = 8;
-  const slotOf = (o: (typeof pool)[number]) => (pool.length <= MAX_LINES ? pool.indexOf(o) : charted.indexOf(o));
+  // One season, one line per charted area, coloured by areaSlots().
+  const slots = areaSlots(pool.map((o) => o.id), charted.map((o) => o.id));
+  const slotOf = (o: (typeof pool)[number]) => slots?.get(o.id) ?? 0;
   const shortName = (id: Place) => (isRegion(id) ? id.slice(2) : id);
   const compareSeries: Series[] =
-    oneReady && one && oneTables && charted.length <= MAX_LINES
+    oneReady && one && oneTables && slots
       ? charted.flatMap((o) => {
           const rows = { season: one.season, yearEnd: one.year_end, rows: rowsFor(o.id, one, oneTables) };
           return buildSeries(rows, [], [], m, false).map((x) => ({ ...x, label: shortName(o.id), cls: `s-area${slotOf(o) + 1}`, dash: null }));

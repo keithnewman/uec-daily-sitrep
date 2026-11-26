@@ -1,12 +1,6 @@
+import type { Part } from "../lib/composition";
 import { nf } from "../lib/format";
 import { Abbr } from "./Abbr";
-
-export interface Part {
-  name: string;
-  value: number;
-  /** Fill class: f-cat1 to f-cat3, f-kind1, f-kind2 or f-other (grey hatch). */
-  fill: string;
-}
 
 const share = (v: number, total: number) =>
   v > 0 && v / total < 0.001 ? "under 0.1%" : `${((v / total) * 100).toFixed(1)}%`;
