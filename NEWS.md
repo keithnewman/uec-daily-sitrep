@@ -1,4 +1,18 @@
-# uec.daily.sitrep 0.2.0 (in development)
+# uec.daily.sitrep 0.2.1 (in development)
+
+* Accessibility fixes in the dashboard, found by a browser audit of every view
+  (axe-core, keyboard, contrast, reflow, text spacing and 200% text; results in
+  `ROADMAP.md`):
+  - focus can no longer be hidden behind the sticky nav when tabbing backwards
+    (WCAG 2.4.11);
+  - the Area picker's button now stays inside the filter bar at narrow widths and
+    with large text;
+  - the text follows the browser's font size setting.
+  The About page's accessibility statement now lists the remaining gaps: two
+  chart palettes below 3:1 in the light theme (each with labels and a table),
+  and no screen reader test yet.
+
+# uec.daily.sitrep 0.2.0
 
 * Gold tables now have total G&A beds (open, void, occupied) for 2021-22, which
   has no Total G&A sheet: `build_gold_season()` derives them as adult plus

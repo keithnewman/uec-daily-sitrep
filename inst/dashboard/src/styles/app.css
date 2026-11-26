@@ -1,13 +1,18 @@
 /* Layout: white header with a dark-blue rule, a wrapping top nav, then one
    72rem column of stacked blocks. Reflows to one column at 320px. */
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+/* --nav-h is the sticky nav's height, measured in Shell.tsx. The padding keeps whatever
+   gets scrolled to (by Tab, Shift+Tab or a #link) clear of the nav (WCAG 2.4.11). */
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(env(safe-area-inset-top, 0px) + var(--nav-h, 4.5rem) + 12px);
+}
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
-  font-size: 16px;
+  font-size: 1rem; /* follows the reader's browser font size */
   line-height: 1.5;
 }
 .wrap {
@@ -97,14 +102,16 @@ select {
 .seg input:focus-visible + span { outline: 3px solid var(--focus-edge); outline-offset: 3px; box-shadow: 0 0 0 3px var(--focus); position: relative; z-index: 2; }
 
 /* Area combobox (React Aria; it sets data-* attributes and --trigger-width) */
-.combo { display: flex; flex-direction: column; gap: 4px; }
-.combo-field { display: flex; }
+.combo { display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
+/* The text box and its button shrink together to fit the filter bar, whose padding a
+   width worked out from 100vw would miss. */
+.combo-field { display: flex; width: calc(26rem + 40px); max-width: 100%; }
 .combo-input {
-  font: inherit; color: var(--text); background: var(--bg); min-height: 40px; width: min(26rem, calc(100vw - 32px - 40px));
+  font: inherit; color: var(--text); background: var(--bg); min-height: 40px; flex: 1; min-width: 0;
   padding: 6px 10px; border: 2px solid var(--border); border-right: 0; border-radius: 0;
 }
 .combo-btn {
-  width: 40px; min-height: 40px; border: 2px solid var(--border); background: var(--bg); color: var(--text);
+  flex: none; width: 40px; min-height: 40px; border: 2px solid var(--border); background: var(--bg); color: var(--text);
   border-radius: 0; cursor: pointer; font-size: 1rem;
 }
 .combo-btn::before { content: "▾"; }
@@ -287,15 +294,13 @@ td .sub { display: block; font-size: 0.75rem; color: var(--text-2); }
 .toc p { margin: 0 0 4px; font-weight: 700; }
 .toc ul { list-style: none; margin: 0; padding: 0; }
 .toc a { display: block; padding: 4px 0; }
-/* Keeps a heading reached from the list clear of the sticky nav. */
-.prose h3 { scroll-margin-top: 4.5rem; }
 /* Glide to a heading from the list. The reduced-motion rule at the end turns this off. */
 html:has(.about-layout) { scroll-behavior: smooth; }
 @media (min-width: 56rem) {
   .about-layout { grid-template-columns: minmax(0, 65ch) 15rem; justify-content: space-between; align-items: start; }
   .about-layout > .prose { grid-column: 1; grid-row: 1; }
   .about-layout > .prose > p:first-child { margin-top: 0; }
-  .toc { grid-column: 2; grid-row: 1; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 4.5rem); max-height: calc(100vh - 6rem); overflow-y: auto; }
+  .toc { grid-column: 2; grid-row: 1; position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--nav-h, 3.25rem) + 20px); max-height: calc(100vh - var(--nav-h, 3.25rem) - 40px); overflow-y: auto; }
 }
 .prose { max-width: 65ch; }
 .prose h3 { margin-top: 1.25rem; }
@@ -318,8 +323,6 @@ footer.site p { margin: 0; max-width: 80ch; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .small-multiples { grid-template-columns: minmax(0, 1fr); }
   .tile .big { font-size: 1.625rem; }
-  /* The nav can wrap to three rows here. */
-  .prose h3 { scroll-margin-top: 9.5rem; }
 }
 @media (max-width: 360px) {
   .tiles { grid-template-columns: minmax(0, 1fr); }

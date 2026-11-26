@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAnnounce } from "../state/live";
 import { applyTheme, readTheme, type Theme } from "../state/theme";
 import type { View } from "../state/url";
@@ -107,6 +107,22 @@ export function Shell({ view, onView, settings, builtAt, children }: ShellProps)
     document.title = `${VIEW_TITLES[view]} - ${SITE_NAME}`;
   }, [view]);
 
+  // The nav sticks to the top of the window, so anything scrolled to sits below it
+  // (WCAG 2.4.11: focus mustn't be hidden). Its height changes as it wraps or the text
+  // grows, so a ResizeObserver keeps --nav-h up to date for scroll-padding in app.css.
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => root.style.setProperty("--nav-h", `${nav.offsetHeight}px`));
+    observer.observe(nav);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--nav-h");
+    };
+  }, []);
+
   return (
     <>
       <a className="skip" href="#main">
@@ -120,7 +136,7 @@ export function Shell({ view, onView, settings, builtAt, children }: ShellProps)
           </div>
         </div>
       </header>
-      <nav className="views" aria-label="Views">
+      <nav className="views" aria-label="Views" ref={navRef}>
         <div className="wrap">
           <ul>
             {NAV.map(([v, text]) => (

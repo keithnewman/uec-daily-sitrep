@@ -202,10 +202,22 @@ export function About({ manifest, issues }: { manifest: Manifest; issues: Valida
           <p>Known gaps:</p>
           <ul>
             <li>
-              Automated checks can't measure the contrast of chart axis text and some symbols. Their colours were chosen to
-              meet the WCAG ratios, but haven't been checked in every browser.
+              On the Beds view in the light theme, the orange used for patients in hospital 21 days or more, and for void
+              beds, has a contrast of 2.5:1 against the page, below the 3:1 WCAG asks for. Each orange
+              line or bar has a text label beside it, and its figures are in the chart&apos;s table.
             </li>
-            <li>A full screen reader test (NVDA, VoiceOver) has not been done yet.</li>
+            <li>
+              On the Regions and trusts view in the light theme, four of the eight colours on the chart comparing areas
+              are below 3:1 against the page. Every line is labelled with its area, and the figures are in the table.
+            </li>
+            <li>
+              Chart axis text and symbols were checked for contrast in Firefox only. Colour contrast in other browsers
+              should be the same, as the colours are set by the site, but this hasn&apos;t been tested.
+            </li>
+            <li>
+              The site has been tested with the keyboard and with automated tools, but not yet with a screen reader
+              (NVDA, VoiceOver).
+            </li>
             <li>
               Definitions the workbooks don't give come from NHS England's guidance on the daily situation report web form,
               last updated on 5 August 2024. A later version may exist, and I haven't checked for one. Each definition says

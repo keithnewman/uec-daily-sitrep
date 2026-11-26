@@ -22,6 +22,31 @@ const shell = (view: View = "overview", onView = vi.fn()) => {
 };
 
 describe("Shell", () => {
+  it("publishes the sticky nav's height as --nav-h, for the scroll padding that keeps focus clear of it", () => {
+    // jsdom has no ResizeObserver or layout, so stand in for both.
+    let notify = () => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: () => void) {
+          notify = cb;
+        }
+        observe() {}
+        disconnect = disconnect;
+      },
+    );
+    const { unmount } = shell();
+    const nav = screen.getByRole("navigation", { name: "Views" });
+    Object.defineProperty(nav, "offsetHeight", { value: 98, configurable: true });
+    notify();
+    expect(document.documentElement.style.getPropertyValue("--nav-h")).toBe("98px");
+    unmount();
+    expect(disconnect).toHaveBeenCalled();
+    expect(document.documentElement.style.getPropertyValue("--nav-h")).toBe("");
+    vi.unstubAllGlobals();
+  });
+
   it("has the landmarks, a skip link to main, and the unofficial disclaimer", () => {
     shell();
     const skip = screen.getByRole("link", { name: "Skip to main content" });
