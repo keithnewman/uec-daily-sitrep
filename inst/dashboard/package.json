@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "data": "node scripts/copy-data.mjs",
-    "gen:types": "node scripts/gen-types.mjs"
+    "gen:types": "node scripts/gen-types.mjs",
+    "fixture": "cd ../.. && Rscript inst/dashboard/test-fixtures/make-gold.R"
   },
   "dependencies": {
     "@observablehq/plot": "0.6.19",

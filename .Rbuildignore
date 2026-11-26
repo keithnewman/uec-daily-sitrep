@@ -13,3 +13,4 @@
 ^pipeline-data$
 ^_targets$
 ^inst/dashboard/\.nvmrc$
+^inst/dashboard/test-fixtures$

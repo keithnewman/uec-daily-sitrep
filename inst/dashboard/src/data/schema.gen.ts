@@ -200,16 +200,6 @@ export interface RegionDailyRow {
   region: string;
   /** Number of trusts in the region with data on this date */
   n_trusts: number | null;
-  /** A&E closures */
-  ae_closures: number | null;
-  /** A&E diverts */
-  ae_diverts: number | null;
-  /** Patients arriving by ambulance */
-  ambulance_arrivals: number | null;
-  /** Ambulance handover delays of 30 to 60 minutes */
-  ambulance_handover_30_60_mins: number | null;
-  /** Ambulance handover delays of over 60 minutes */
-  ambulance_handover_over_60_mins: number | null;
   /** Total G&A beds open; adult plus paediatric in 2021-22, which has no Total G&A sheet */
   ga_total_beds_open: number | null;
   /** Total G&A beds unavailable to non-COVID admissions (void); adult plus paediatric in 2021-22, which has no Total G&A sheet */
@@ -270,6 +260,16 @@ export interface RegionDailyRow {
   rsv_paed_beds_closed: number | null;
   /** Of the paediatric beds closed due to RSV, the number unoccupied */
   rsv_paed_beds_closed_unoccupied: number | null;
+  /** A&E closures */
+  ae_closures: number | null;
+  /** A&E diverts */
+  ae_diverts: number | null;
+  /** Patients arriving by ambulance */
+  ambulance_arrivals: number | null;
+  /** Ambulance handover delays of 30 to 60 minutes */
+  ambulance_handover_30_60_mins: number | null;
+  /** Ambulance handover delays of over 60 minutes */
+  ambulance_handover_over_60_mins: number | null;
 }
 
 /** Every metric for England as published in the workbook (not summed by this pipeline): one row per day per aggregate. */
@@ -282,16 +282,6 @@ export interface EnglandDailyRow {
   date: Date;
   /** Which England total: all_acute_trusts or type_1_acute_trusts */
   aggregate: string;
-  /** A&E closures */
-  ae_closures: number | null;
-  /** A&E diverts */
-  ae_diverts: number | null;
-  /** Patients arriving by ambulance */
-  ambulance_arrivals: number | null;
-  /** Ambulance handover delays of 30 to 60 minutes */
-  ambulance_handover_30_60_mins: number | null;
-  /** Ambulance handover delays of over 60 minutes */
-  ambulance_handover_over_60_mins: number | null;
   /** Total G&A beds open; adult plus paediatric in 2021-22, which has no Total G&A sheet */
   ga_total_beds_open: number | null;
   /** Total G&A beds unavailable to non-COVID admissions (void); adult plus paediatric in 2021-22, which has no Total G&A sheet */
@@ -352,6 +342,16 @@ export interface EnglandDailyRow {
   rsv_paed_beds_closed: number | null;
   /** Of the paediatric beds closed due to RSV, the number unoccupied */
   rsv_paed_beds_closed_unoccupied: number | null;
+  /** A&E closures */
+  ae_closures: number | null;
+  /** A&E diverts */
+  ae_diverts: number | null;
+  /** Patients arriving by ambulance */
+  ambulance_arrivals: number | null;
+  /** Ambulance handover delays of 30 to 60 minutes */
+  ambulance_handover_30_60_mins: number | null;
+  /** Ambulance handover delays of over 60 minutes */
+  ambulance_handover_over_60_mins: number | null;
 }
 
 /** The trusts in each season's workbook, with the name and region the workbook gives them: one row per trust per season. The trusts table is built from these. */
@@ -441,3 +441,17 @@ export interface ValidationRow {
   /** Whether the check passed */
   passed: boolean | null;
 }
+
+/** Each gold table's columns, in order: the same columns as its row interface. */
+export const TABLE_COLUMNS: Record<string, readonly string[]> = {
+  beds_daily: ["season","year_end","date","trust_code","region","ga_total_beds_open","ga_total_beds_void","ga_total_beds_occupied","ga_total_core_beds_open","ga_total_escalation_beds_open","ga_adult_beds_open","ga_adult_beds_void","ga_adult_beds_occupied","ga_adult_core_beds_open","ga_adult_escalation_beds_open","ga_paed_beds_open","ga_paed_beds_void","ga_paed_beds_occupied","cc_adult_beds_open","cc_adult_beds_occupied","picu_beds_open","picu_beds_occupied","nicu_cots_open","nicu_cots_occupied","long_stay_7_days","long_stay_14_days","long_stay_21_days"],
+  illness_daily: ["season","year_end","date","trust_code","region","flu_ga_beds_occupied","flu_cc_beds_occupied","noro_adult_beds_closed","noro_adult_beds_closed_unoccupied","noro_paed_beds_closed","noro_paed_beds_closed_unoccupied","rsv_paed_beds_closed","rsv_paed_beds_closed_unoccupied"],
+  ae_daily: ["season","year_end","date","trust_code","region","ae_closures","ae_diverts","ambulance_arrivals","ambulance_handover_30_60_mins","ambulance_handover_over_60_mins"],
+  region_daily: ["season","year_end","date","region","n_trusts","ga_total_beds_open","ga_total_beds_void","ga_total_beds_occupied","ga_total_core_beds_open","ga_total_escalation_beds_open","ga_adult_beds_open","ga_adult_beds_void","ga_adult_beds_occupied","ga_adult_core_beds_open","ga_adult_escalation_beds_open","ga_paed_beds_open","ga_paed_beds_void","ga_paed_beds_occupied","cc_adult_beds_open","cc_adult_beds_occupied","picu_beds_open","picu_beds_occupied","nicu_cots_open","nicu_cots_occupied","long_stay_7_days","long_stay_14_days","long_stay_21_days","flu_ga_beds_occupied","flu_cc_beds_occupied","noro_adult_beds_closed","noro_adult_beds_closed_unoccupied","noro_paed_beds_closed","noro_paed_beds_closed_unoccupied","rsv_paed_beds_closed","rsv_paed_beds_closed_unoccupied","ae_closures","ae_diverts","ambulance_arrivals","ambulance_handover_30_60_mins","ambulance_handover_over_60_mins"],
+  england_daily: ["season","year_end","date","aggregate","ga_total_beds_open","ga_total_beds_void","ga_total_beds_occupied","ga_total_core_beds_open","ga_total_escalation_beds_open","ga_adult_beds_open","ga_adult_beds_void","ga_adult_beds_occupied","ga_adult_core_beds_open","ga_adult_escalation_beds_open","ga_paed_beds_open","ga_paed_beds_void","ga_paed_beds_occupied","cc_adult_beds_open","cc_adult_beds_occupied","picu_beds_open","picu_beds_occupied","nicu_cots_open","nicu_cots_occupied","long_stay_7_days","long_stay_14_days","long_stay_21_days","flu_ga_beds_occupied","flu_cc_beds_occupied","noro_adult_beds_closed","noro_adult_beds_closed_unoccupied","noro_paed_beds_closed","noro_paed_beds_closed_unoccupied","rsv_paed_beds_closed","rsv_paed_beds_closed_unoccupied","ae_closures","ae_diverts","ambulance_arrivals","ambulance_handover_30_60_mins","ambulance_handover_over_60_mins"],
+  trust_seasons: ["season","year_end","trust_code","trust_name","region"],
+  footnotes: ["season","year_end","footnote_id","footnote_no","text","sheets","trust_codes"],
+  trusts: ["trust_code","trust_name","region","first_season","last_season","seasons","successor_code","merged_on"],
+  dictionary: ["table","column","type","key","metric","description"],
+  validation: ["stage","table","check","column","severity","n","n_failed","passed"],
+};

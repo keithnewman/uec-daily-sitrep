@@ -77,7 +77,23 @@ jobs:
           path: pipeline-data/reports/
           if-no-files-found: ignore
 
-      # Only a run that passed validation gets here, so the gold files are safe to deploy.
+      # The dashboard's app and accessibility tests, on the real gold files just built.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: inst/dashboard/.nvmrc
+          cache: npm
+          cache-dependency-path: inst/dashboard/package-lock.json
+
+      - name: Test the dashboard on the gold data
+        working-directory: inst/dashboard
+        env:
+          REQUIRE_GOLD: "1"
+        run: |
+          npm ci
+          npm test
+
+      # Only a run that passed validation and the dashboard tests gets here, so the gold
+      # files are safe to deploy.
       - name: Upload gold data
         uses: actions/upload-artifact@v4
         with:

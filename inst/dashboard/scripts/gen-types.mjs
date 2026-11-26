@@ -2,31 +2,10 @@
 // inst/extdata/, so the dashboard's row types always match the gold schema.
 // Run with `npm run gen:types` (the build runs it too). Don't edit the output.
 import { readFileSync, writeFileSync } from "node:fs";
+import { parseCsv } from "./csv.mjs";
 
 const extdata = new URL("../../extdata/", import.meta.url);
 const read = (name) => readFileSync(new URL(name, extdata), "utf8");
-
-// A small RFC 4180 CSV parser: quoted fields may hold commas, newlines and "".
-function parseCsv(text) {
-  const rows = [];
-  let row = [], field = "", quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
-      else if (c === '"') quoted = false;
-      else field += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ",") { row.push(field); field = ""; }
-    else if (c === "\n" || c === "\r") {
-      if (c === "\r" && text[i + 1] === "\n") i++;
-      row.push(field); rows.push(row); row = []; field = "";
-    } else field += c;
-  }
-  if (field !== "" || row.length) { row.push(field); rows.push(row); }
-  const [header, ...body] = rows.filter((r) => r.some((f) => f !== ""));
-  return body.map((r) => Object.fromEntries(header.map((h, j) => [h, r[j] ?? ""])));
-}
 
 const tables = parseCsv(read("gold_tables.csv"));
 const schema = parseCsv(read("gold_schema.csv"));
@@ -49,19 +28,31 @@ out += "export const METRIC_DESCRIPTIONS: Record<MetricName, string> = {\n";
 out += metrics.map((m) => `  ${m.metric}: ${JSON.stringify(m.description)},`).join("\n");
 out += "\n};\n";
 
+const columns = {};
 for (const t of tables) {
   const topics = t.metrics.split(";").map((s) => s.trim()).filter(Boolean);
+  // In topic order, then dictionary order, as the gold layer writes them.
+  const tableMetrics = topics.flatMap((topic) => metrics.filter((m) => m.topic === topic));
   out += `\n/** ${t.description.replace(/\*\//g, "* /")} */\n`;
   out += `export interface ${pascal(t.table)}Row {\n`;
   for (const c of schema.filter((s) => s.table === t.table)) {
     const nullable = c.key === "TRUE" ? "" : " | null";
     out += doc(c.description) + `  ${c.column}: ${tsType[c.type]}${nullable};\n`;
   }
-  for (const m of metrics.filter((m) => topics.includes(m.topic))) {
+  for (const m of tableMetrics) {
     out += doc(m.description) + `  ${m.metric}: number | null;\n`;
   }
   out += "}\n";
+  columns[t.table] = [
+    ...schema.filter((s) => s.table === t.table).map((c) => c.column),
+    ...tableMetrics.map((m) => m.metric),
+  ];
 }
+
+out += "\n/** Each gold table's columns, in order: the same columns as its row interface. */\n";
+out += "export const TABLE_COLUMNS: Record<string, readonly string[]> = {\n";
+out += Object.entries(columns).map(([t, cs]) => `  ${t}: ${JSON.stringify(cs)},`).join("\n");
+out += "\n};\n";
 
 const dest = new URL("../src/data/schema.gen.ts", import.meta.url);
 writeFileSync(dest, out);

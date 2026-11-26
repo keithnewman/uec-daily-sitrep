@@ -36,7 +36,8 @@ npm run data          # copy pipeline-data/gold/ into public/data/ (run the pipe
 npm run dev           # local dev server
 npm run gen:types     # regenerate src/data/schema.gen.ts from inst/extdata/*.csv
 npm run typecheck     # tsc
-npm test              # vitest: unit tests, plus app + axe-core tests on the real gold files
+npm test              # vitest: unit, component and app + axe-core tests (see Testing notes)
+npm run fixture       # regenerate the synthetic gold fixture in test-fixtures/gold/ (needs R)
 VITE_BASE=/uec-daily-sitrep/ npm run build   # static dist/ for GitHub Pages
 ```
 
@@ -73,6 +74,7 @@ This was checked against the 2024-25 and 2025-26 files in `inst/extdata/`, and a
 
 - testthat edition 3. `test-get_download_url.R` makes no requests to the NHS website, to keep load on it down. `rvest::read_html` is mocked to return saved copies of the NHS pages in `tests/testthat/fixtures/` (2021-22 and 2024-25). If the NHS page layout or file names change, these tests will not notice. Re-download the fixtures by hand (a couple of requests, not on every run).
 - Internal functions such as `get_site_url()` are tested directly; testthat loads the package namespace.
+- Dashboard app tests (`App.fixture.test.tsx`) render the whole app against a small synthetic gold directory, `inst/dashboard/test-fixtures/gold/`, written by `test-fixtures/make-gold.R` through the real gold builders and writers, so they run in CI. `src/fixture.test.ts` fails when the fixture no longer matches the gold schema: after a change to the data dictionary CSVs, run `npm run gen:types` and `npm run fixture`. `App.test.tsx` repeats the key checks on the real `pipeline-data/gold/`; it skips when that is empty, except in `pipeline.yaml`, which sets `REQUIRE_GOLD` and runs the dashboard tests before uploading gold. Shared helpers are in `src/test/`.
 
 ## Conventions
 

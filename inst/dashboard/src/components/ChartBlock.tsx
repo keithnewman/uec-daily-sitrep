@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from "react";
 import type { Measure } from "../data/measures";
 import { isoDate } from "../data/places";
 import { dLong, dShort, fmt } from "../lib/format";
-import type { Series } from "../lib/seasons";
+import { fromFrame, type Series } from "../lib/seasons";
 import { Abbr } from "./Abbr";
 import { DataTable, type Column } from "./DataTable";
 import { InfoTip } from "./InfoTip";
@@ -27,7 +27,7 @@ interface TableRow {
   cells: { season: string; v: number | null; date: Date; detail: string | null }[];
 }
 
-function tableRows(series: Series[]): TableRow[] {
+function tableRows(series: Series[], byWeekday: boolean): TableRow[] {
   const days = new Map<string, Date>();
   series.forEach((s) => s.points.forEach((p) => days.set(isoDate(p.x), p.x)));
   return [...days.values()]
@@ -36,7 +36,8 @@ function tableRows(series: Series[]): TableRow[] {
       x,
       cells: series.map((s) => {
         const p = s.byX.get(isoDate(x));
-        return { season: s.season, v: p?.v ?? null, date: p?.date ?? x, detail: null as string | null };
+        // A day with no value still gets the season's own date, as in the tooltip.
+        return { season: s.season, v: p?.v ?? null, date: p?.date ?? fromFrame(x, s.k, byWeekday), detail: null as string | null };
       }),
     }));
 }
@@ -48,7 +49,7 @@ function tableRows(series: Series[]): TableRow[] {
 export function ChartBlock({ heading, measure, series, summary, notes, byWeekday, fileStem, legend, small = false, onAnnounce }: ChartBlockProps) {
   const id = useId();
   const [showTable, setShowTable] = useState(false);
-  const rows = tableRows(series);
+  const rows = tableRows(series, byWeekday);
   for (const r of rows) {
     r.cells.forEach((c, i) => {
       const p = series[i]?.byX.get(isoDate(r.x));

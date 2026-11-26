@@ -1,58 +1,23 @@
 // Renders the whole app against the real gold files in pipeline-data/gold/ and
-// runs axe-core on it. Skipped when there are no gold files (run the pipeline).
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import axe from "axe-core";
-import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { App } from "./App";
-import { LiveRegionProvider } from "./state/live";
+// runs axe-core on it. Skipped when there are no gold files (run the pipeline),
+// unless REQUIRE_GOLD is set, as in the pipeline workflow, where a missing file
+// is an error. App.fixture.test.tsx covers the same ground with synthetic data.
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { existsSync } from "node:fs";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { axeViolations, REAL_GOLD, renderApp, stubGoldFetch, stubResizeObserver } from "./test/app";
 
-// Vitest runs from inst/dashboard/.
-const gold = `${resolve(process.cwd(), "../../pipeline-data/gold")}/`;
-const haveGold = existsSync(`${gold}manifest.json`);
+const haveGold = existsSync(`${REAL_GOLD}manifest.json`);
+if (!haveGold && process.env.REQUIRE_GOLD) throw new Error(`REQUIRE_GOLD is set, but there is no ${REAL_GOLD}manifest.json.`);
 
 beforeAll(() => {
-  // jsdom has no layout, so no ResizeObserver; charts get a fixed width.
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-  vi.stubGlobal("fetch", async (url: string) => {
-    const path = url.replace(/^.*?data\//, "");
-    const file = `${gold}${path}`;
-    if (!existsSync(file)) return new Response("", { status: 404 });
-    const b = readFileSync(file);
-    return new Response(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer);
-  });
+  stubResizeObserver();
+  stubGoldFetch(REAL_GOLD);
 });
 afterEach(() => {
   cleanup();
   window.history.replaceState(null, "", "/");
 });
-
-const renderApp = (search = "") => {
-  window.history.replaceState(null, "", `/${search}`);
-  return render(
-    <LiveRegionProvider>
-      <App />
-    </LiveRegionProvider>,
-  );
-};
-
-async function axeViolations(root: Element) {
-  const result = await axe.run(root, {
-    runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
-    // jsdom can't compute colours or layout; contrast is checked in ROADMAP.md
-    // and by a browser run of axe.
-    rules: { "color-contrast": { enabled: false } },
-  });
-  return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
-}
 
 describe.skipIf(!haveGold)("the app with real gold data", () => {
   it("shows the England overview with headline figures, and passes axe", async () => {

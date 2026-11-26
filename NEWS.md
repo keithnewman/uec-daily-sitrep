@@ -12,6 +12,13 @@
   season-comparison chart with legend toggles, keyboard crosshair and table,
   and small multiples), and the About view. Row types are generated from the
   gold data dictionary.
+* Dashboard tests now run in CI against a small synthetic gold fixture, built
+  with the package's own gold writers, covering the app, its components and
+  accessibility (axe-core). The pipeline workflow runs them on the real gold
+  files before uploading, and CI checks that the generated row types match the
+  data dictionary.
+* In a chart's table and CSV download, a previous season's date on a day it has
+  no figure is now that season's own date, not the current season's.
 
 # uec.daily.sitrep 0.1.0
 
