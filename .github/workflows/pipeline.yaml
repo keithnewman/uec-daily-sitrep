@@ -1,0 +1,234 @@
+# Checks the code, runs the data pipeline, then builds the dashboard and deploys it to
+# GitHub Pages with the gold Parquet files. Each stage runs only if the one before passed:
+#
+#   1. check:    R CMD check (always) and the dashboard CI (only when a push to main
+#                changed the dashboard or the data dictionary).
+#   2. pipeline: acquisition -> bronze -> silver -> gold, every validation, and the
+#                dashboard tests on the real gold files; uploads the gold-data artifact.
+#   3. deploy:   builds the dashboard with that artifact in public/data/ and deploys it
+#                to Pages (main only).
+#
+# A failure at any stage leaves the previous deployment live. That deployment is also
+# the pipeline's cache for past seasons, so it must only ever hold validated files.
+on:
+  schedule:
+    # NHS England publishes the UEC Daily SitRep on Thursdays at 09:30 UK time during the
+    # winter season (late November to the start of April). 11:30 UTC leaves some margin.
+    - cron: "30 11 * 1-4,11-12 4"
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      rebuild_all:
+        description: "Rebuild every season from source, ignoring the published files"
+        type: boolean
+        default: false
+
+name: pipeline.yaml
+
+permissions:
+  contents: read
+
+# One run at a time, so two deploys never race and a run never reads a half-deployed
+# cache. A queued run waits rather than cancelling the one in progress.
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+jobs:
+  # --- 1. Check ---------------------------------------------------------------------
+
+  # Decides whether the dashboard CI runs: only for a push that changed its paths (the
+  # same list as dashboard-test.yaml's pull_request filter). Scheduled and manual runs
+  # change no code, so they skip it; the pipeline job still tests the dashboard on the
+  # real data.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      dashboard: ${{ steps.diff.outputs.dashboard }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          paths=(inst/dashboard 'inst/extdata/*.csv' .github/workflows/dashboard-test.yaml)
+          if [ "$GITHUB_EVENT_NAME" != "push" ]; then
+            changed=false
+          elif ! git fetch --no-tags --depth=1 origin "$BEFORE" 2>/dev/null; then
+            # A new branch or a force-push: no base to compare with, so run the checks.
+            changed=true
+          elif git diff --quiet "$BEFORE" HEAD -- "${paths[@]}"; then
+            changed=false
+          else
+            changed=true
+          fi
+          echo "Dashboard changed: $changed"
+          echo "dashboard=$changed" >> "$GITHUB_OUTPUT"
+
+  r-cmd-check:
+    uses: ./.github/workflows/R-CMD-check.yaml
+
+  dashboard-test:
+    needs: changes
+    if: needs.changes.outputs.dashboard == 'true'
+    uses: ./.github/workflows/dashboard-test.yaml
+
+  # --- 2. Pipeline ------------------------------------------------------------------
+
+  pipeline:
+    needs: [changes, r-cmd-check, dashboard-test]
+    # dashboard-test is skipped when the dashboard didn't change, and a skipped need
+    # would skip this job too, so spell out what counts as passing.
+    if: >-
+      !cancelled()
+      && needs.changes.result == 'success'
+      && needs.r-cmd-check.result == 'success'
+      && (needs.dashboard-test.result == 'success' || needs.dashboard-test.result == 'skipped')
+    runs-on: ubuntu-latest
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      RENV_PATHS_ROOT: ~/.cache/R/renv
+      # Let renv::restore() install packages with pak (parallel downloads, binary packages).
+      RENV_CONFIG_PAK_ENABLED: TRUE
+      UEC_REBUILD_ALL: ${{ inputs.rebuild_all || false }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      # The published gold files on the Pages site, used as the cache for frozen seasons.
+      # Built from github.repository, which every event has (a scheduled run's event
+      # payload has no repository object).
+      - name: Set the cache URL
+        run: |
+          echo "UEC_CACHE_URL=https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/data" >> "$GITHUB_ENV"
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      - name: Cache packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.RENV_PATHS_ROOT }}
+          key: ${{ runner.os }}-renv-${{ hashFiles('**/renv.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-renv-
+
+      - name: Restore packages and install uec.daily.sitrep
+        shell: Rscript {0}
+        run: |
+          if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv")
+          if (!requireNamespace("pak", quietly = TRUE)) install.packages("pak")
+          renv::restore()
+          install.packages(".", repos = NULL, type = "source")
+
+      - name: Run pipeline
+        shell: Rscript {0}
+        run: |
+          uec.daily.sitrep::run_pipeline(
+            output_dir = "pipeline-data",
+            cache = Sys.getenv("UEC_CACHE_URL"),
+            rebuild_all = identical(Sys.getenv("UEC_REBUILD_ALL"), "true")
+          )
+
+      # The reports explain a validation failure, so upload them whatever happened.
+      - name: Upload validation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-reports
+          path: pipeline-data/reports/
+          if-no-files-found: ignore
+
+      # The dashboard's app and accessibility tests, on the real gold files just built.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: inst/dashboard/.nvmrc
+          cache: npm
+          cache-dependency-path: inst/dashboard/package-lock.json
+
+      - name: Test the dashboard on the gold data
+        working-directory: inst/dashboard
+        env:
+          REQUIRE_GOLD: "1"
+        run: |
+          npm ci
+          npm test
+
+      # Only a run that passed validation and the dashboard tests gets here, so the gold
+      # files are safe to deploy.
+      - name: Upload gold data
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-data
+          path: pipeline-data/gold/
+          if-no-files-found: error
+
+  # --- 3. Build and deploy ----------------------------------------------------------
+
+  deploy:
+    needs: pipeline
+    # Needs an explicit condition: the default success() also looks at skipped jobs
+    # further up the chain (dashboard-test), which would skip the deploy. Only main
+    # deploys; a manual run on another branch stops after the pipeline.
+    if: >-
+      !cancelled()
+      && needs.pipeline.result == 'success'
+      && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    defaults:
+      run:
+        working-directory: inst/dashboard
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: inst/dashboard/.nvmrc
+          cache: npm
+          cache-dependency-path: inst/dashboard/package-lock.json
+
+      - run: npm ci
+
+      # Vite copies public/ into dist/, so the data is served at <base>/data/, where
+      # the dashboard's dataUrl() and the next run's cache both look for it.
+      - name: Download gold data
+        uses: actions/download-artifact@v4
+        with:
+          name: gold-data
+          path: inst/dashboard/public/data
+
+      # Gives the site's path, e.g. /uec-daily-sitrep, for Vite's base.
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Build the dashboard
+        env:
+          VITE_BASE: ${{ steps.pages.outputs.base_path }}/
+        run: |
+          npm run build
+          test -f dist/data/manifest.json
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: inst/dashboard/dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

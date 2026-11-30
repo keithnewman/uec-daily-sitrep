@@ -1,13 +1,17 @@
 # Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
 # Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
+#
+# Runs on pull requests. Pushes to main run it from pipeline.yaml (workflow_call), as the
+# first stage before the data pipeline and the deploy.
 on:
-  push:
-    branches: [main, master]
   pull_request:
+  workflow_call:
 
 name: R-CMD-check.yaml
 
-permissions: read-all
+# A called workflow can't ask for more than its caller grants, so ask only for what it uses.
+permissions:
+  contents: read
 
 jobs:
   R-CMD-check:
@@ -27,6 +31,8 @@ jobs:
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      # Let renv::restore() install packages with pak (parallel downloads, binary packages).
+      RENV_CONFIG_PAK_ENABLED: TRUE
       R_KEEP_PKG_SOURCE: yes
       RENV_PATHS_ROOT: ~/.cache/R/renv
 

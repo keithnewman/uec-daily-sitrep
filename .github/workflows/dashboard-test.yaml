@@ -1,0 +1,46 @@
+# Type-checks and tests the dashboard. CI has no pipeline output, so the tests that need
+# the real gold files skip themselves; the app tests run against the synthetic gold
+# fixture in inst/dashboard/test-fixtures/ instead. The pipeline workflow runs the
+# real-data tests on each refresh.
+#
+# Runs on pull requests that touch the dashboard. Pushes to main run it from pipeline.yaml
+# (workflow_call) when the same paths changed; keep the two path lists in step.
+# Module 9 extends this into the full front-end CI (lint, axe-core gate).
+on:
+  pull_request:
+    paths: ["inst/dashboard/**", "inst/extdata/*.csv", ".github/workflows/dashboard-test.yaml"]
+  workflow_call:
+
+name: dashboard-test.yaml
+
+# A called workflow can't ask for more than its caller grants, so ask only for what it uses.
+permissions:
+  contents: read
+
+jobs:
+  dashboard-test:
+    runs-on: ubuntu-latest
+    name: typecheck and test
+    defaults:
+      run:
+        working-directory: inst/dashboard
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: inst/dashboard/.nvmrc
+          cache: npm
+          cache-dependency-path: inst/dashboard/package-lock.json
+
+      - run: npm ci
+
+      # The row types are generated from the data dictionary; a dictionary change
+      # without `npm run gen:types` would leave them out of date.
+      - name: Check src/data/schema.gen.ts is up to date
+        run: |
+          npm run gen:types
+          git diff --exit-code -- src/data/schema.gen.ts
+
+      - run: npm run typecheck
+      - run: npm test

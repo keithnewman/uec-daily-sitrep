@@ -6,13 +6,16 @@
 
 An open-source pipeline and public dashboard for NHS England's **Urgent and Emergency Care (UEC) Daily Situation Reports**: winter hospital bed availability and occupancy, including beds occupied by patients with flu, norovirus/diarrhoea and vomiting, and RSV, for every acute trust in England.
 
-> **Status:** early development. The package can currently find each season's data file on the NHS England website. The pipeline and dashboard are being built; see [ROADMAP.md](ROADMAP.md).
+> **Status:** in development. The data pipeline and the dashboard (UEC Daily SitRep Explorer) are built;
+
+> [!NOTE]
+> This is an independent project. It is not produced, endorsed or checked by NHS England.
 
 ## Why
 
-Every winter, NHS England publishes daily UEC SitRep figures as an Excel workbook, updated weekly, on its [statistics website](https://www.england.nhs.uk/statistics/statistical-work-areas/uec-sitrep/). The workbooks are hard to explore as published: wide sheets, one column per day, a separate file per season.
+Every winter, NHS England publishes daily UEC SitRep figures as an Excel workbook, updated weekly, on its [statistics website](https://www.england.nhs.uk/statistics/statistical-work-areas/uec-sitrep/).
 
-This project turns them into tidy, validated data and an interactive dashboard, **using only free, open-source tools and static hosting**:
+This project extracts the content into tidy, validated data and an interactive dashboard, **using only free, open-source tools and static hosting**:
 
 - data processing runs on a schedule in **GitHub Actions**, not on a server;
 - the dashboard runs **entirely in the browser** and is hosted on **GitHub Pages**;
@@ -37,7 +40,7 @@ NHS England website ──► GitHub Actions (weekly, during winter)
                       deployed to GitHub Pages with the Parquet files
 ```
 
-In the dashboard you can filter by illness, bed type, NHS region and trust. In the spirit of meeting the requirements that a public body like NHS England has to meet, it is being built to meet [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA.
+The dashboard has views for beds, illness, A&E, and NHS regions and trusts, and compares winter seasons. In the spirit of meeting the requirements that a public body like NHS England has to meet, it is being built to meet [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA where possible, although this won't be formally audited.
 
 ## Installation
 
@@ -48,11 +51,58 @@ pak::pak("keithnewman/uec-daily-sitrep")
 
 ## Usage
 
+### Pull and clean one season
+
+A season runs from 1 December to 30 November and is identified by the year it ends in, so `2026` is 2025-26. This downloads that season's workbook, reads it (bronze) and tidies it (silver):
+
 ```r
 library(uec.daily.sitrep)
 
-# Which season is a date in? Seasons run 1 December – 30 November and are
-# identified by the year they end in.
+silver <- 2026 |>
+  download_sitrep_files(dest = "pipeline-data/raw") |>
+  read_sitrep_workbook(year_end = 2026) |> # bronze: cells and footnotes, as published
+  getElement("cells") |>
+  tidy_sitrep_cells()                      # silver: typed, long-format tables
+
+silver$trust    # one row per trust, day and metric
+silver$england  # the England aggregate rows
+```
+
+The silver tables are not validated at this point; the pipeline does that with `validate_silver()`.
+
+### Run the pipeline
+
+The pipeline downloads, processes and validates every season from 2021-22, writing Parquet files to `pipeline-data/gold/` and validation reports to `pipeline-data/reports/`, under the working directory.
+
+```r
+library(uec.daily.sitrep)
+
+run_pipeline()
+
+# Or reuse the published files for past seasons, so only recent ones are rebuilt
+run_pipeline(cache = "https://keithnewman.github.io/uec-daily-sitrep/data")
+
+# Rebuild every season from source, e.g. after NHS England republishes one
+run_pipeline(rebuild_all = TRUE)
+```
+
+`run_pipeline()` runs the installed package's pipeline, so reinstall the package (`devtools::install()`) after changing its code.
+
+### Run the dashboard
+
+The dashboard is run from a clone of this repository, not from the installed R package. It needs Node 22 and npm. First run the pipeline from the repository root, as above, then in a shell:
+
+```sh
+cd inst/dashboard
+npm ci          # first time only: install dependencies
+npm run data    # copy pipeline-data/gold/ into the dashboard
+npm run dev     # then open the address shown, usually http://localhost:5173
+```
+
+### Other helpers
+
+```r
+# Which season is a date in?
 get_year_end(as.Date("2025-12-15"))
 #> [1] 2026
 
@@ -73,6 +123,49 @@ lintr::lint_package()
 
 Two sample workbooks (2024-25 and 2025-26) are included in `inst/extdata/` for offline development and testing.
 
+### Dashboard
+
+The dashboard lives in `inst/dashboard/` and is built with Vite, React and TypeScript. It needs Node 22 (see `inst/dashboard/.nvmrc`; with [nvm](https://github.com/nvm-sh/nvm), run `nvm use` in that folder) and npm. Run all of these commands from `inst/dashboard/`:
+
+```sh
+cd inst/dashboard
+nvm use                      # or install Node 22 another way
+npm ci                       # first time only: install dependencies from package-lock.json
+npm run data                 # copy pipeline-data/gold/ into public/data/ (run the pipeline first)
+npm run dev                  # development server, usually at http://localhost:5173
+```
+
+`npm run dev` reloads the page as you edit files in `src/`. To check the production build locally:
+
+```sh
+VITE_BASE=/uec-daily-sitrep/ npm run build     # static site in dist/, for GitHub Pages
+VITE_BASE=/uec-daily-sitrep/ npm run preview   # serves dist/ at http://localhost:4173/uec-daily-sitrep/
+```
+
+Use the same `VITE_BASE` for `build` and `preview`. A build made for `/uec-daily-sitrep/` loads its scripts and styles from that path, so previewing it at `/` shows a blank page.
+
+Other useful commands:
+
+| Command | What it does |
+|---|---|
+| `npm run gen:types` | Regenerate `src/data/schema.gen.ts` from `inst/extdata/*.csv` |
+| `npm run typecheck` | Run `tsc` without emitting files |
+| `npm test` | Run vitest: unit tests, component tests such as the area picker's keyboard and focus behaviour, and app and axe-core accessibility tests |
+| `npm run fixture` | Regenerate the synthetic test data in `test-fixtures/gold/` (needs R). Do this, after `npm run gen:types`, when the data dictionary CSVs change |
+
+To run a single test file, or re-run on every save while you work:
+
+```sh
+npx vitest run src/components/AreaPicker.test.tsx   # one file
+npx vitest                                          # watch mode
+```
+
+GitHub Actions runs the type check and these tests on every push or pull request that touches the dashboard code (`.github/workflows/dashboard-test.yaml`, called by `pipeline.yaml` on `main`).
+
+The tests run in jsdom, which has no layout. The app and axe-core tests run on the synthetic data in `test-fixtures/gold/`. Some are repeated on the real files, and skip when `pipeline-data/gold/` is empty. The area picker tests guard the causes of three browser bugs: a React dev-mode crash that froze the input, the list closing when the page scrolled on focus, and the arrow keys not scrolling the list. They can't prove the list scrolls in a real browser, so after changing `AreaPicker.tsx`, `src/dev-fixes.ts` or the `.combo-*` CSS, try the picker by hand with `npm run dev`. Tab into it on a short window, then press the down arrow past the end of the visible list.
+
+`npm run data` needs `pipeline-data/gold/`, which the R pipeline creates. Re-run it after each pipeline run, because `public/data/` is a copy. Add new npm packages with `npm install --save-exact --before=<date two weeks ago> <package>`, which keeps versions pinned and avoids very recent releases.
+
 ## Data source and licence
 
 The data is published by NHS England under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) (see NHS England's [terms and conditions](https://www.england.nhs.uk/terms-and-conditions/)). It contains public sector information licensed under the Open Government Licence v3.0.
@@ -81,4 +174,4 @@ The code in this repository is licensed under GPL (>= 3); see [LICENSE.md](LICEN
 
 ## Acknowledgements
 
-My thanks to Andy McCann and the DS Team within NUCT at NHS ML who created the original inspiration for this app with their ['flu-tracker Shiny application](https://nhsml-nuct.shinyapps.io/NationalFlu/) ([source code](https://github.com/MLCSU/NationalFlu)).
+My thanks to Andy McCann and the DS Team within NUCT at NHS ML who created the original inspiration for this app with their ['flu-tracker' Shiny application](https://nhsml-nuct.shinyapps.io/NationalFlu/) ([source code](https://github.com/MLCSU/NationalFlu)).

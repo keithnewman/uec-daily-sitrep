@@ -1,0 +1,67 @@
+table,column,type,key,description
+beds_daily,season,string,TRUE,"Winter season, e.g. 2025-26"
+beds_daily,year_end,integer,FALSE,"Year the season ends, e.g. 2026 for 2025-26"
+beds_daily,date,date,TRUE,Date of the observation
+beds_daily,trust_code,string,TRUE,"Trust code; join to trusts for the full name"
+beds_daily,region,string,FALSE,NHS England region of the trust in this season
+illness_daily,season,string,TRUE,"Winter season, e.g. 2025-26"
+illness_daily,year_end,integer,FALSE,"Year the season ends, e.g. 2026 for 2025-26"
+illness_daily,date,date,TRUE,Date of the observation
+illness_daily,trust_code,string,TRUE,"Trust code; join to trusts for the full name"
+illness_daily,region,string,FALSE,NHS England region of the trust in this season
+ae_daily,season,string,TRUE,"Winter season, e.g. 2025-26"
+ae_daily,year_end,integer,FALSE,"Year the season ends, e.g. 2026 for 2025-26"
+ae_daily,date,date,TRUE,Date of the observation
+ae_daily,trust_code,string,TRUE,"Trust code; join to trusts for the full name"
+ae_daily,region,string,FALSE,NHS England region of the trust in this season
+region_daily,season,string,TRUE,"Winter season, e.g. 2025-26"
+region_daily,year_end,integer,FALSE,"Year the season ends, e.g. 2026 for 2025-26"
+region_daily,date,date,TRUE,Date of the observation
+region_daily,region,string,TRUE,NHS England region
+region_daily,n_trusts,integer,FALSE,Number of trusts in the region with data on this date
+england_daily,season,string,TRUE,"Winter season, e.g. 2025-26"
+england_daily,year_end,integer,FALSE,"Year the season ends, e.g. 2026 for 2025-26"
+england_daily,date,date,TRUE,Date of the observation
+england_daily,aggregate,string,TRUE,"Which England total: all_acute_trusts or type_1_acute_trusts"
+trust_seasons,season,string,TRUE,"Winter season, e.g. 2025-26"
+trust_seasons,year_end,integer,FALSE,"Year the season ends, e.g. 2026 for 2025-26"
+trust_seasons,trust_code,string,TRUE,Trust code
+trust_seasons,trust_name,string,FALSE,Trust name in this season's workbook
+trust_seasons,region,string,FALSE,NHS England region of the trust in this season
+footnotes,season,string,TRUE,"Winter season, e.g. 2025-26"
+footnotes,year_end,integer,FALSE,"Year the season ends, e.g. 2026 for 2025-26"
+footnotes,footnote_id,integer,TRUE,"Footnote identifier within the season, numbering the footnotes in the order they first appear in the workbook"
+footnotes,footnote_no,integer,FALSE,"Footnote number as printed; numbering restarts on each sheet, so it is not unique within a season"
+footnotes,text,string,FALSE,Footnote text
+footnotes,sheets,string,FALSE,"Sheets the footnote appears on, separated by ""; """
+footnotes,trust_codes,string,FALSE,"Codes of the trusts the footnote names, separated by ""; ""; empty if none"
+trusts,trust_code,string,TRUE,Trust code
+trusts,trust_name,string,FALSE,Trust name in the latest season it appears in
+trusts,region,string,FALSE,NHS England region in the latest season it appears in
+trusts,first_season,string,FALSE,First season the trust appears in
+trusts,last_season,string,FALSE,Last season the trust appears in
+trusts,seasons,string,FALSE,"Every season the trust appears in, separated by ""; """
+trusts,successor_code,string,FALSE,"Code of the trust this one merged into, if any"
+trusts,merged_on,date,FALSE,"Date the merger took effect, if any"
+validation_issues,check,string,FALSE,"Check failed: occupied_exceeds_open or trust_sum_vs_england"
+validation_issues,season,string,FALSE,"Winter season, e.g. 2025-26"
+validation_issues,date,date,FALSE,Date of the observation
+validation_issues,trust_code,string,FALSE,"Trust code; missing for an England-level failure"
+validation_issues,region,string,FALSE,"NHS England region of the trust; missing for an England-level failure"
+validation_issues,metrics,string,FALSE,"Metric columns involved, separated by ""; """
+validation_issues,value,integer,FALSE,"Occupied beds, or the sum over trusts"
+validation_issues,limit,integer,FALSE,"Open beds, or the published England figure"
+dictionary,table,string,TRUE,Table name
+dictionary,column,string,TRUE,Column name
+dictionary,type,string,FALSE,"Column type: string, integer, date or boolean"
+dictionary,key,boolean,FALSE,Whether the column is part of the table's unique key
+dictionary,metric,boolean,FALSE,"Whether the column is a metric from the workbook (see metric_lookup.csv in the R package)"
+dictionary,description,string,FALSE,What the column holds
+validation,stage,string,FALSE,Pipeline layer checked: silver or gold
+validation,table,string,FALSE,Table checked
+validation,check,string,FALSE,What the check tests
+validation,column,string,FALSE,"Columns checked, separated by "", """
+validation,severity,string,FALSE,"stop (a failure stops the pipeline) or warn (a failure only warns)"
+validation,n,integer,FALSE,Rows checked
+validation,n_failed,integer,FALSE,Rows that failed the check
+validation,passed,boolean,FALSE,Whether the check passed

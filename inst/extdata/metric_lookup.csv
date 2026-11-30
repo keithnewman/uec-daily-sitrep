@@ -1,0 +1,36 @@
+sheet,label,sheet_std,metric,description,topic
+A&E Closures,,A&E Closures,ae_closures,A&E closures,ae
+A&E Diverts,,A&E Diverts,ae_diverts,A&E diverts,ae
+Ambulance Arrivals and Delays,Arriving by ambulance,Ambulance Arrivals and Delays,ambulance_arrivals,Patients arriving by ambulance,ae
+Ambulance Arrivals and Delays,Delay 30-60 mins,Ambulance Arrivals and Delays,ambulance_handover_30_60_mins,Ambulance handover delays of 30 to 60 minutes,ae
+Ambulance Arrivals and Delays,Delay >60 mins,Ambulance Arrivals and Delays,ambulance_handover_over_60_mins,Ambulance handover delays of over 60 minutes,ae
+Total G&A beds,Total G&A Beds Open,Total G&A beds,ga_total_beds_open,"Total G&A beds open; adult plus paediatric in 2021-22, which has no Total G&A sheet",beds
+Total G&A beds,"Total G&A Beds Unavailable to non-covid admissions ""void""",Total G&A beds,ga_total_beds_void,"Total G&A beds unavailable to non-COVID admissions (void); adult plus paediatric in 2021-22, which has no Total G&A sheet",beds
+Total G&A beds,Total G&A beds occ'd,Total G&A beds,ga_total_beds_occupied,"Total G&A beds occupied; adult plus paediatric in 2021-22, which has no Total G&A sheet",beds
+Total G&A Core Esc beds,Total Core beds open,Total G&A Core Esc beds,ga_total_core_beds_open,Total G&A core beds open,beds
+Total G&A Core Esc beds,Total Escalation beds open,Total G&A Core Esc beds,ga_total_escalation_beds_open,Total G&A escalation beds open,beds
+Adult G&A beds,Adult G&A Beds Open,Adult G&A beds,ga_adult_beds_open,Adult G&A beds open,beds
+Adult G&A beds,"Adult G&A beds unavailable to non-covid admissions ""void""",Adult G&A beds,ga_adult_beds_void,Adult G&A beds unavailable to non-COVID admissions (void),beds
+Adult G&A beds,Adult G&A beds occ'd,Adult G&A beds,ga_adult_beds_occupied,Adult G&A beds occupied,beds
+Adult G&A Core Esc beds,Adult Core beds open,Adult G&A Core Esc beds,ga_adult_core_beds_open,Adult G&A core beds open,beds
+Adult G&A Core Esc beds,Adult Escalation beds open,Adult G&A Core Esc beds,ga_adult_escalation_beds_open,Adult G&A escalation beds open,beds
+Paediatric G&A beds,Paeds G&A Beds Open,Paediatric G&A beds,ga_paed_beds_open,Paediatric G&A beds open,beds
+Paediatric G&A beds,"Paeds G&A beds unavailable to non-covid admissions ""void""",Paediatric G&A beds,ga_paed_beds_void,Paediatric G&A beds unavailable to non-COVID admissions (void),beds
+Paediatric G&A beds,Paeds G&A beds occ'd,Paediatric G&A beds,ga_paed_beds_occupied,Paediatric G&A beds occupied,beds
+Adult critical care,CC Adult Open,Adult critical care,cc_adult_beds_open,Adult critical care beds open,beds
+Adult critical care,CC Adult Occ,Adult critical care,cc_adult_beds_occupied,Adult critical care beds occupied,beds
+Paediatric intensive care,Paed Int Care Open,Paediatric intensive care,picu_beds_open,Paediatric intensive care beds open,beds
+Paediatric intensive care,Paed Int Care Occ,Paediatric intensive care,picu_beds_occupied,Paediatric intensive care beds occupied,beds
+Neonatal critical care,Neo Int Care Open,Neonatal critical care,nicu_cots_open,Neonatal intensive care cots open,beds
+Neonatal critical care,Neo Int Care Occ,Neonatal critical care,nicu_cots_occupied,Neonatal intensive care cots occupied,beds
+Beds Occ by long stay patients,> 7 days,Beds Occ by long stay patients,long_stay_7_days,Beds occupied by patients with a length of stay of 7 days or more,beds
+Beds Occ by long stay patients,> 14 days,Beds Occ by long stay patients,long_stay_14_days,Beds occupied by patients with a length of stay of 14 days or more,beds
+Beds Occ by long stay patients,> 21 days,Beds Occ by long stay patients,long_stay_21_days,Beds occupied by patients with a length of stay of 21 days or more,beds
+Flu,G&A flu beds,Flu,flu_ga_beds_occupied,G&A beds occupied by patients with laboratory-confirmed flu,illness
+Flu,CC flu beds,Flu,flu_cc_beds_occupied,Critical care beds occupied by patients with laboratory-confirmed flu,illness
+"Adult D&V, Norovirus",Adult D&V beds closed,"Adult D&V, Norovirus",noro_adult_beds_closed,Adult beds closed due to diarrhoea and vomiting or norovirus,illness
+"Adult D&V, Norovirus",Adult D&V beds closed unocc,"Adult D&V, Norovirus",noro_adult_beds_closed_unoccupied,"Of the adult beds closed due to diarrhoea and vomiting or norovirus, the number unoccupied",illness
+"Paediatric D&V, Norovirus",Paeds D&V beds closed,"Paediatric D&V, Norovirus",noro_paed_beds_closed,Paediatric beds closed due to diarrhoea and vomiting or norovirus,illness
+"Paediatric D&V, Norovirus",Paeds D&V beds closed unocc,"Paediatric D&V, Norovirus",noro_paed_beds_closed_unoccupied,"Of the paediatric beds closed due to diarrhoea and vomiting or norovirus, the number unoccupied",illness
+RSV,Paeds RSV beds closed,RSV,rsv_paed_beds_closed,Paediatric beds closed due to RSV,illness
+RSV,Paeds RSV beds closed unocc,RSV,rsv_paed_beds_closed_unoccupied,"Of the paediatric beds closed due to RSV, the number unoccupied",illness
