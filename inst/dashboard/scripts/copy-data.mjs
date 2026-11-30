@@ -1,6 +1,6 @@
 // Copies the pipeline's gold files into public/data/ for local development.
-// public/data/ is git-ignored and build-ignored; the deploy job (module 8) fills
-// it from the pipeline's artifact instead.
+// public/data/ is git-ignored and build-ignored; the deploy job fills
+// it from the pipeline's gold-data artifact instead (pipeline.yaml).
 import { cpSync, existsSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 

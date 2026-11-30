@@ -2,16 +2,20 @@
 # the real gold files skip themselves; the app tests run against the synthetic gold
 # fixture in inst/dashboard/test-fixtures/ instead. The pipeline workflow runs the
 # real-data tests on each refresh.
+#
+# Runs on pull requests that touch the dashboard. Pushes to main run it from pipeline.yaml
+# (workflow_call) when the same paths changed; keep the two path lists in step.
+# Module 9 extends this into the full front-end CI (lint, axe-core gate).
 on:
-  push:
-    branches: [main, master]
-    paths: ["inst/dashboard/**", "inst/extdata/*.csv", ".github/workflows/dashboard-test.yaml"]
   pull_request:
     paths: ["inst/dashboard/**", "inst/extdata/*.csv", ".github/workflows/dashboard-test.yaml"]
+  workflow_call:
 
 name: dashboard-test.yaml
 
-permissions: read-all
+# A called workflow can't ask for more than its caller grants, so ask only for what it uses.
+permissions:
+  contents: read
 
 jobs:
   dashboard-test:

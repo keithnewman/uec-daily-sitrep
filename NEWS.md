@@ -1,5 +1,12 @@
 # uec.daily.sitrep 0.2.1 (in development)
 
+* The dashboard is now deployed to GitHub Pages with the gold Parquet files
+  (module 8). `pipeline.yaml` runs three stages, each only if the one before
+  passed: R CMD check (and the dashboard CI when its code changed), the data
+  pipeline with every validation, then the dashboard build and deploy. It runs
+  on the weekly schedule and on every push to `main`. The deployed data is the
+  pipeline's cache for past seasons from the next run on.
+
 * Accessibility fixes in the dashboard, found by a browser audit of every view
   (axe-core, keyboard, contrast, reflow, text spacing and 200% text; results in
   `ROADMAP.md`):
