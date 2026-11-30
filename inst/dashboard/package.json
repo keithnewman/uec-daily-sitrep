@@ -1,0 +1,39 @@
+{
+  "name": "uec-daily-sitrep-explorer",
+  "private": true,
+  "version": "0.2.1",
+  "description": "UEC Daily SitRep Explorer: a static, client-side dashboard of NHS England UEC Daily SitRep data. Unofficial; not affiliated with NHS England.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run gen:types && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "data": "node scripts/copy-data.mjs",
+    "gen:types": "node scripts/gen-types.mjs",
+    "fixture": "cd ../.. && Rscript inst/dashboard/test-fixtures/make-gold.R"
+  },
+  "dependencies": {
+    "@observablehq/plot": "0.6.19",
+    "hyparquet": "1.33.0",
+    "react": "19.3.1",
+    "react-aria-components": "1.22.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/react": "16.3.3",
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "axe-core": "4.14.0",
+    "jsdom": "31.0.0",
+    "typescript": "5.9.3",
+    "vite": "8.3.7",
+    "vitest": "5.1.0"
+  }
+}

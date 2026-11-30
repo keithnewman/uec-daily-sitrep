@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The point of the project is to show what can be done with only free, open-source tools and static hosting. Do not introduce anything that needs a server, a database, a paid service or user accounts. The data is public, under the Open Government Licence; no auth is needed.
 
-Current state: only `get_year_end()` and `get_download_url()` exist. `ROADMAP.md` holds the module-by-module plan and the observed workbook layout. Read it before starting pipeline or dashboard work, and update it when a module's design changes.
+Current state: modules 0–5 are done (acquisition, bronze, silver and gold layers with Parquet export to `pipeline-data/gold/`, wired into `inst/_targets.R`, run by `run_pipeline()` and weekly by `.github/workflows/pipeline.yaml`); modules 6 (dashboard scaffold) and 7 (dashboard views) are built; module 8 is done: `pipeline.yaml` runs check (R CMD check, plus the dashboard CI when its code changed) → pipeline → build and deploy to GitHub Pages, on the schedule and on every push to `main`. Module 9 (hardening) is next. The dashboard design was agreed in 0.2.0 from a reviewed mockup and is recorded in the Module 6 and 7 sections of `ROADMAP.md` (site name: UEC Daily SitRep Explorer). The gold schema is the data dictionary: `inst/extdata/gold_tables.csv`, `gold_schema.csv` and the `topic` column of `metric_lookup.csv`. Change those, not code, to add or move columns, and bump `pipeline_version()` when gold output changes. `ROADMAP.md` holds the module-by-module plan and the observed workbook layout. Read it before starting pipeline or dashboard work, and update it when a module's design changes.
 
 ## Commands
 
@@ -29,14 +29,28 @@ lintr::lint_package()                     # lint (.lintr: line length 100)
 
 From a shell, `Rscript -e 'devtools::test()'` works the same way. Roxygen uses markdown. Edit the `#'` comments, never `NAMESPACE` or `man/` directly.
 
+The dashboard (`inst/dashboard/`) uses Node 22 (`.nvmrc`; on this machine via nvm in `~/.nvm`, so run `. ~/.nvm/nvm.sh && nvm use` first; the system Node is 18 and has no npm). Install dependencies with `npm ci`; add new ones with `npm install --before=<date two weeks ago> --save-exact`.
+
+```sh
+npm run data          # copy pipeline-data/gold/ into public/data/ (run the pipeline first)
+npm run dev           # local dev server
+npm run gen:types     # regenerate src/data/schema.gen.ts from inst/extdata/*.csv
+npm run typecheck     # tsc
+npm test              # vitest: unit, component and app + axe-core tests (see Testing notes)
+npm run fixture       # regenerate the synthetic gold fixture in test-fixtures/gold/ (needs R)
+VITE_BASE=/uec-daily-sitrep/ npm run build   # static dist/ for GitHub Pages
+```
+
+After changing package code the pipeline uses, reinstall (`R CMD INSTALL .`); `targets` doesn't track package internals, so invalidate the affected targets (e.g. `targets::tar_invalidate(starts_with("gold"))`) before `run_pipeline()`.
+
 ## Source workbook layout (drives all parsing)
 
-This was checked against the 2024-25 and 2025-26 files in `inst/extdata/`; earlier seasons are not yet checked.
+This was checked against the 2024-25 and 2025-26 files in `inst/extdata/`, and against 2021-22 to 2025-26 in the git-ignored `pipeline-data/raw/` (the tests that use those skip when it is empty). `ROADMAP.md` lists the per-season differences.
 
-- There are 15 sheets per workbook. Rows 1–10 are metadata ("Period:", "Published:" and so on). Row 14 holds the Region / Code / Name headers. Two England aggregate rows come first, then trusts, then footnotes.
+- There are 15 sheets per workbook (13 in 2021-22 and 2022-23). (Row numbers below count from the first non-blank row, as `readxl` does by default. The sheet's first Excel row is blank, so add 1 for the Excel row numbers that the bronze `row` column uses.) Rows 1–10 are metadata ("Period:", "Published:" and so on). Row 14 holds the Region / Code / Name headers. Two England aggregate rows come first, then trusts, then footnotes (sometimes under a "Notes:" row with no blank row before it). Find the header row and the Region/Code/Name columns by label, not by position. Missing values are `-`.
 - Dates are Excel serial numbers. Single-metric sheets (A&E Closures/Diverts) have one column per day. The other sheets have repeating 2–3 column blocks per day: the date is in row 13 above the first column only, and the metric label is in row 14.
-- **The row 11 variable codes are wrong on several sheets** (e.g. the Flu and RSV sheets say `Beds_Closed_Noro`). Derive metric names from sheet name + row 14 label instead.
-- The footnotes describe trust mergers and data-quality incidents. Trust codes and names change between seasons.
+- **The row 11 variable codes are wrong on several sheets** (e.g. the Flu and RSV sheets say `Beds_Closed_Noro`). Derive metric names from sheet name + row 14 label instead, via `inst/extdata/metric_lookup.csv`.
+- The footnotes describe trust mergers and data-quality incidents. Trust codes and names change between seasons; mergers are kept by hand in `inst/extdata/trust_mergers.csv`.
 - A season's workbook starts in late November (e.g. 24 Nov 2025), before the 1 December boundary used by `get_year_end()`. Assign the season from the source file, not from the observation date.
 - Each sample workbook is about 2.5 MB. Use them as offline test fixtures rather than adding more.
 
@@ -44,7 +58,8 @@ This was checked against the 2024-25 and 2025-26 files in `inst/extdata/`; earli
 
 - `get_year_end()`: season logic. A season runs 1 Dec – 30 Nov and is identified by the year it ends (`2025-26` → `2026`). Everything is keyed by `year_end`.
 - `get_site_url()` (internal) turns `year_end` into the NHS statistics page address. `get_download_url()` scrapes that page with rvest for links matching `UEC-Daily-SitRep.*\.xlsx$`. NHS file names vary between years; that regex is the fragile point.
-- `R/download_sitrep_files.R` is a stub. `inst/_targets.R` currently uses `tar_source(system.file("R", ...))`, which won't work: an installed package has no `R/` directory. The planned fix is to make pipeline steps exported package functions, load them via `tar_option_set(packages = "uec.daily.sitrep")`, and run with `tar_make(script = system.file("_targets.R", package = ...))`.
+- `inst/_targets.R` loads the *installed* package via `tar_option_set(packages = "uec.daily.sitrep")`, so it can only call exported functions; reinstall after code changes before running it. `run_pipeline()` runs it with `tar_make(script = system.file("_targets.R", ...))`, passing settings through the `UEC_DATA_DIR`, `UEC_CACHE` and `UEC_REBUILD_ALL` environment variables (read back by `pipeline_settings()`).
+- Past seasons are restored from the previously published gold files by `plan_gold_seasons()` (`R/gold_cache.R`), because every Actions run starts with an empty `targets` store. Silver covers only the seasons built in a run; gold validation covers every season. Every season must build correctly with no cache.
 - Keep pipeline logic in package functions under `R/`, so it is unit-testable. `_targets.R` should only wire targets together.
 
 ## Dashboard and deployment constraints
@@ -52,16 +67,18 @@ This was checked against the 2024-25 and 2025-26 files in `inst/extdata/`; earli
 - GitHub Pages cannot fetch Actions artifacts at runtime, and release assets lack CORS headers. The Parquet files must be copied into the dashboard build and deployed with it in the Pages artifact.
 - The dashboard source lives inside the R package (`inst/dashboard/`). Its `node_modules/`, `dist/` and generated data must be listed in `.Rbuildignore` (and `.gitignore`), or `R CMD check` breaks.
 - **WCAG 2.2 AA compliance is a requirement for all dashboard work.** Every chart needs a text summary and a table alternative, and must not rely on colour alone. Use native or accessible headless form controls, with targets of at least 24×24 px. Announce filter results in a live region. The layout must reflow at 320 px. See the accessibility section of `ROADMAP.md` for the full list, and check new UI against it.
-- The planned stack is Vite + React + TypeScript, with hyparquet for reading Parquet; see `ROADMAP.md` module 6. The user is new to React, so explain React-specific patterns when introducing them.
+- The planned stack is Vite + React + TypeScript, with hyparquet for reading Parquet and Observable Plot for charts; see `ROADMAP.md` module 6. The user is new to React, so explain React-specific patterns when introducing them.
+- The project is not affiliated with NHS England. The visual style borrows from the NHS palette (see "Visual style" in `ROADMAP.md` module 6) but must not imitate it: no NHS logo or wordmark, no solid NHS-blue header bar, no "NHS" in the site name, and an "Unofficial" disclaimer in the header.
 
 ## Testing notes
 
 - testthat edition 3. `test-get_download_url.R` makes no requests to the NHS website, to keep load on it down. `rvest::read_html` is mocked to return saved copies of the NHS pages in `tests/testthat/fixtures/` (2021-22 and 2024-25). If the NHS page layout or file names change, these tests will not notice. Re-download the fixtures by hand (a couple of requests, not on every run).
 - Internal functions such as `get_site_url()` are tested directly; testthat loads the package namespace.
+- Dashboard app tests (`App.fixture.test.tsx`) render the whole app against a small synthetic gold directory, `inst/dashboard/test-fixtures/gold/`, written by `test-fixtures/make-gold.R` through the real gold builders and writers, so they run in CI. `src/fixture.test.ts` fails when the fixture no longer matches the gold schema: after a change to the data dictionary CSVs, run `npm run gen:types` and `npm run fixture`. `App.test.tsx` repeats the key checks on the real `pipeline-data/gold/`; it skips when that is empty, except in `pipeline.yaml`, which sets `REQUIRE_GOLD` and runs the dashboard tests before uploading gold. Shared helpers are in `src/test/`.
 
 ## Conventions
 
 - Long URLs stay on one line with `#nolint: line_length_linter`.
 - Errors and warnings use `cli::cli_abort()` / `cli::cli_warn()`. Pick cli inline markup by meaning: `{.var}` for argument or variable names, `{.val}` for values, `{.fn}` for functions, `{.file}` / `{.path}` for files, `{.url}` for URLs, `{.pkg}` for packages, `{.code}` for code. See <https://cli.r-lib.org/reference/inline-markup.html> for the full list.
-- CI (`.github/workflows/R-CMD-check.yaml`) runs R CMD check on macOS, Windows and Ubuntu, across R devel/release/oldrel-1.
+- CI (`.github/workflows/R-CMD-check.yaml`) runs R CMD check on macOS, Windows and Ubuntu, across R devel/release/oldrel-1. On pull requests it and `dashboard-test.yaml` run by themselves; on `main` `pipeline.yaml` calls them (`workflow_call`) as the first stage, and only deploys if they pass. Keep the dashboard path list in `dashboard-test.yaml` and the `changes` job of `pipeline.yaml` in step.
 - Add a `NEWS.md` entry for user-visible changes.
