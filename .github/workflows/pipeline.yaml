@@ -118,6 +118,10 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-renv-
 
+      # pak, which installs the packages, needs libcurl's development headers to build.
+      - name: Install system libraries for pak
+        run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev
+
       - name: Restore packages and install uec.daily.sitrep
         shell: Rscript {0}
         run: |

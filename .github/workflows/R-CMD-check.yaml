@@ -54,6 +54,12 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-renv-
 
+      # pak needs libcurl's development headers to build on Linux (the macOS and Windows
+      # runners have them already).
+      - name: Install system libraries for pak
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev
+
       - name: Restore packages
         shell: Rscript {0}
         run: |
