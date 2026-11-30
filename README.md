@@ -6,13 +6,16 @@
 
 An open-source pipeline and public dashboard for NHS England's **Urgent and Emergency Care (UEC) Daily Situation Reports**: winter hospital bed availability and occupancy, including beds occupied by patients with flu, norovirus/diarrhoea and vomiting, and RSV, for every acute trust in England.
 
-> **Status:** early development. The data pipeline works and runs weekly in GitHub Actions; the dashboard is being built. See [ROADMAP.md](ROADMAP.md).
+> **Status:** in development. The data pipeline and the dashboard (UEC Daily SitRep Explorer) are built;
+
+> [!NOTE]
+> This is an independent project. It is not produced, endorsed or checked by NHS England.
 
 ## Why
 
-Every winter, NHS England publishes daily UEC SitRep figures as an Excel workbook, updated weekly, on its [statistics website](https://www.england.nhs.uk/statistics/statistical-work-areas/uec-sitrep/). The workbooks are hard to explore as published: wide sheets, one column per day, a separate file per season.
+Every winter, NHS England publishes daily UEC SitRep figures as an Excel workbook, updated weekly, on its [statistics website](https://www.england.nhs.uk/statistics/statistical-work-areas/uec-sitrep/).
 
-This project turns them into tidy, validated data and an interactive dashboard, **using only free, open-source tools and static hosting**:
+This project extracts the content into tidy, validated data and an interactive dashboard, **using only free, open-source tools and static hosting**:
 
 - data processing runs on a schedule in **GitHub Actions**, not on a server;
 - the dashboard runs **entirely in the browser** and is hosted on **GitHub Pages**;
@@ -37,7 +40,7 @@ NHS England website ──► GitHub Actions (weekly, during winter)
                       deployed to GitHub Pages with the Parquet files
 ```
 
-In the dashboard you can filter by illness, bed type, NHS region and trust. In the spirit of meeting the requirements that a public body like NHS England has to meet, it is being built to meet [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA.
+The dashboard has views for beds, illness, A&E, and NHS regions and trusts, and compares winter seasons. In the spirit of meeting the requirements that a public body like NHS England has to meet, it is being built to meet [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA where possible, although this won't be formally audited.
 
 ## Installation
 
@@ -48,27 +51,64 @@ pak::pak("keithnewman/uec-daily-sitrep")
 
 ## Usage
 
+### Pull and clean one season
+
+A season runs from 1 December to 30 November and is identified by the year it ends in, so `2026` is 2025-26. This downloads that season's workbook, reads it (bronze) and tidies it (silver):
+
 ```r
 library(uec.daily.sitrep)
 
-# Which season is a date in? Seasons run 1 December – 30 November and are
-# identified by the year they end in.
+silver <- 2026 |>
+  download_sitrep_files(dest = "pipeline-data/raw") |>
+  read_sitrep_workbook(year_end = 2026) |> # bronze: cells and footnotes, as published
+  getElement("cells") |>
+  tidy_sitrep_cells()                      # silver: typed, long-format tables
+
+silver$trust    # one row per trust, day and metric
+silver$england  # the England aggregate rows
+```
+
+The silver tables are not validated at this point; the pipeline does that with `validate_silver()`.
+
+### Run the pipeline
+
+The pipeline downloads, processes and validates every season from 2021-22, writing Parquet files to `pipeline-data/gold/` and validation reports to `pipeline-data/reports/`, under the working directory.
+
+```r
+library(uec.daily.sitrep)
+
+run_pipeline()
+
+# Or reuse the published files for past seasons, so only recent ones are rebuilt
+run_pipeline(cache = "https://keithnewman.github.io/uec-daily-sitrep/data")
+
+# Rebuild every season from source, e.g. after NHS England republishes one
+run_pipeline(rebuild_all = TRUE)
+```
+
+`run_pipeline()` runs the installed package's pipeline, so reinstall the package (`devtools::install()`) after changing its code.
+
+### Run the dashboard
+
+The dashboard is run from a clone of this repository, not from the installed R package. It needs Node 22 and npm. First run the pipeline from the repository root, as above, then in a shell:
+
+```sh
+cd inst/dashboard
+npm ci          # first time only: install dependencies
+npm run data    # copy pipeline-data/gold/ into the dashboard
+npm run dev     # then open the address shown, usually http://localhost:5173
+```
+
+### Other helpers
+
+```r
+# Which season is a date in?
 get_year_end(as.Date("2025-12-15"))
 #> [1] 2026
 
 # Find the Excel file for the 2024-25 season
 get_download_url(2025)
-
-# Run the whole pipeline: download, process and validate every season, writing
-# Parquet files to pipeline-data/gold/ and validation reports to
-# pipeline-data/reports/.
-run_pipeline()
-
-# Reuse the published files for past seasons, so only recent ones are rebuilt.
-run_pipeline(cache = "https://keithnewman.github.io/uec-daily-sitrep/data")
 ```
-
-`run_pipeline()` runs the installed package's pipeline, so reinstall the package (`devtools::install()`) after changing its code.
 
 ## Development
 
@@ -85,11 +125,11 @@ Two sample workbooks (2024-25 and 2025-26) are included in `inst/extdata/` for o
 
 ### Dashboard
 
-The dashboard lives in `inst/dashboard/` and is built with Vite, React and TypeScript. It needs Node 22 (see `.nvmrc`) and npm. Run all of these commands from `inst/dashboard/`:
+The dashboard lives in `inst/dashboard/` and is built with Vite, React and TypeScript. It needs Node 22 (see `inst/dashboard/.nvmrc`; with [nvm](https://github.com/nvm-sh/nvm), run `nvm use` in that folder) and npm. Run all of these commands from `inst/dashboard/`:
 
 ```sh
 cd inst/dashboard
-. ~/.nvm/nvm.sh && nvm use   # or install Node 22 another way
+nvm use                      # or install Node 22 another way
 npm ci                       # first time only: install dependencies from package-lock.json
 npm run data                 # copy pipeline-data/gold/ into public/data/ (run the pipeline first)
 npm run dev                  # development server, usually at http://localhost:5173
@@ -110,7 +150,8 @@ Other useful commands:
 |---|---|
 | `npm run gen:types` | Regenerate `src/data/schema.gen.ts` from `inst/extdata/*.csv` |
 | `npm run typecheck` | Run `tsc` without emitting files |
-| `npm test` | Run vitest: unit tests, component tests such as the area picker's keyboard and focus behaviour, and app and axe-core accessibility tests on the real gold files |
+| `npm test` | Run vitest: unit tests, component tests such as the area picker's keyboard and focus behaviour, and app and axe-core accessibility tests |
+| `npm run fixture` | Regenerate the synthetic test data in `test-fixtures/gold/` (needs R). Do this, after `npm run gen:types`, when the data dictionary CSVs change |
 
 To run a single test file, or re-run on every save while you work:
 
@@ -119,9 +160,9 @@ npx vitest run src/components/AreaPicker.test.tsx   # one file
 npx vitest                                          # watch mode
 ```
 
-GitHub Actions runs the type check and these tests on every push or pull request that touches `inst/dashboard/` (`.github/workflows/dashboard-test.yaml`). There is no pipeline output in CI, so only the tests that don't need it run there.
+GitHub Actions runs the type check and these tests on every push or pull request that touches the dashboard code (`.github/workflows/dashboard-test.yaml`, called by `pipeline.yaml` on `main`).
 
-The tests run in jsdom, which has no layout. The app and axe-core tests skip themselves when `pipeline-data/gold/` is empty. The area picker tests don't need it. They guard the causes of three browser bugs: a React dev-mode crash that froze the input, the list closing when the page scrolled on focus, and the arrow keys not scrolling the list. They can't prove the list scrolls in a real browser, so after changing `AreaPicker.tsx`, `src/dev-fixes.ts` or the `.combo-*` CSS, try the picker by hand with `npm run dev`. Tab into it on a short window, then press the down arrow past the end of the visible list.
+The tests run in jsdom, which has no layout. The app and axe-core tests run on the synthetic data in `test-fixtures/gold/`. Some are repeated on the real files, and skip when `pipeline-data/gold/` is empty. The area picker tests guard the causes of three browser bugs: a React dev-mode crash that froze the input, the list closing when the page scrolled on focus, and the arrow keys not scrolling the list. They can't prove the list scrolls in a real browser, so after changing `AreaPicker.tsx`, `src/dev-fixes.ts` or the `.combo-*` CSS, try the picker by hand with `npm run dev`. Tab into it on a short window, then press the down arrow past the end of the visible list.
 
 `npm run data` needs `pipeline-data/gold/`, which the R pipeline creates. Re-run it after each pipeline run, because `public/data/` is a copy. Add new npm packages with `npm install --save-exact --before=<date two weeks ago> <package>`, which keeps versions pinned and avoids very recent releases.
 
@@ -133,4 +174,4 @@ The code in this repository is licensed under GPL (>= 3); see [LICENSE.md](LICEN
 
 ## Acknowledgements
 
-My thanks to Andy McCann and the DS Team within NUCT at NHS ML who created the original inspiration for this app with their ['flu-tracker Shiny application](https://nhsml-nuct.shinyapps.io/NationalFlu/) ([source code](https://github.com/MLCSU/NationalFlu)).
+My thanks to Andy McCann and the DS Team within NUCT at NHS ML who created the original inspiration for this app with their ['flu-tracker' Shiny application](https://nhsml-nuct.shinyapps.io/NationalFlu/) ([source code](https://github.com/MLCSU/NationalFlu)).

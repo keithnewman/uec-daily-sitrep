@@ -577,6 +577,8 @@ describe("the About view", () => {
     await waitFor(() => expect(container.textContent).toContain("every check passed"), T);
     expect(container.textContent).toContain("1 figure in the published data fails a soft check.");
     expect(screen.getByRole("link", { name: "Open Government Licence v3.0" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Acknowledgements" })).toBeTruthy();
+    expect(container.textContent).toContain("Andy McCann");
     await waitFor(() => expect(container.querySelectorAll("details.footnotes")).toHaveLength(3));
     expect(container.textContent).toContain("Synthetic test data: not real figures.");
     expect(await axeViolations(container)).toEqual([]);

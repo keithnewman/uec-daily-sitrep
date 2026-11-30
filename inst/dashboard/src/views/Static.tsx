@@ -9,6 +9,8 @@ import type { FootnotesRow, ValidationIssuesRow, ValidationRow } from "../data/s
 import { dMed, nf } from "../lib/format";
 
 const OGL_URL = "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/";
+const FLU_TRACKER_URL = "https://nhsml-nuct.shinyapps.io/NationalFlu/";
+const FLU_TRACKER_SOURCE_URL = "https://github.com/MLCSU/NationalFlu";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${nf.format(n)} ${n === 1 ? one : many}`;
 
@@ -92,6 +94,7 @@ const SECTIONS = {
   method: "How the figures are built",
   validation: "Validation",
   accessibility: "Accessibility",
+  acknowledgements: "Acknowledgements",
 } as const;
 
 function SectionHeading({ id }: { id: keyof typeof SECTIONS }) {
@@ -227,6 +230,12 @@ export function About({ manifest, issues }: { manifest: Manifest; issues: Valida
           <p>
             To report a problem, open an issue on the project's{" "}
             <a href={`${REPO_URL}/issues`}>GitHub repository</a>.
+          </p>
+          <SectionHeading id="acknowledgements" />
+          <p>
+            My thanks to Andy McCann and the DS Team within NUCT at NHS ML who created the original inspiration for this app
+            with their <a href={FLU_TRACKER_URL}>&lsquo;flu-tracker&rsquo; Shiny application</a> (
+            <a href={FLU_TRACKER_SOURCE_URL}>source code</a>).
           </p>
         </div>
       </div>

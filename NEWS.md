@@ -5,6 +5,9 @@
 * Dashboard accessibility fixes: keyboard focus is no longer hidden behind the
   sticky nav, the Area picker fits narrow screens and large text, and text follows
   the browser's font size. The About page lists the remaining gaps.
+* The dashboard's About page has an Acknowledgements section, and the README
+  explains how to build one season to silver, run the pipeline and run the
+  dashboard.
 
 # uec.daily.sitrep 0.2.0
 
