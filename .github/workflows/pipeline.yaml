@@ -110,13 +110,28 @@ jobs:
           r-version: release
           use-public-rspm: true
 
+      # renv's global cache is laid out by OS and R minor version, so the key needs both. Without
+      # them, a cache saved by one R version is restored for another, holds nothing usable, and
+      # every package is reinstalled.
+      - name: Work out the renv cache key
+        id: renv-key
+        shell: bash
+        run: |
+          r_minor=$(Rscript -e 'cat(R.version$major, sub("\\..*$", "", R.version$minor), sep = ".")')
+          os_name=$RUNNER_OS
+          if [ -f /etc/os-release ]; then
+            os_name=$(. /etc/os-release && echo "$VERSION_CODENAME")
+          fi
+          echo "r_minor=$r_minor" >> "$GITHUB_OUTPUT"
+          echo "os_name=$os_name" >> "$GITHUB_OUTPUT"
+
       - name: Cache packages
         uses: actions/cache@v4
         with:
           path: ${{ env.RENV_PATHS_ROOT }}
-          key: ${{ runner.os }}-renv-${{ hashFiles('**/renv.lock') }}
+          key: ${{ runner.os }}-${{ steps.renv-key.outputs.os_name }}-R${{ steps.renv-key.outputs.r_minor }}-renv-${{ hashFiles('**/renv.lock') }}
           restore-keys: |
-            ${{ runner.os }}-renv-
+            ${{ runner.os }}-${{ steps.renv-key.outputs.os_name }}-R${{ steps.renv-key.outputs.r_minor }}-renv-
 
       # pak, which installs the packages, needs libcurl's development headers to build.
       - name: Install system libraries for pak
