@@ -84,10 +84,6 @@ jobs:
           RENV_CONFIG_PAK_ENABLED: ${{ runner.os != 'Windows' }}
         run: |
           if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv")
-          # On Windows, renv's pak integration looks up processx, so install it up front.
-          if (.Platform$OS.type == "windows" && !requireNamespace("processx", quietly = TRUE)) {
-            install.packages("processx")
-          }
           renv::restore()
           renv::install("rcmdcheck")
 
