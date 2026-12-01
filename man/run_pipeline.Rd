@@ -10,6 +10,7 @@ run_pipeline(
   output_dir = "pipeline-data",
   cache = NULL,
   rebuild_all = FALSE,
+  log_level = pipeline_log_level(),
   ...
 )
 
@@ -29,6 +30,11 @@ the published gold directory, or a local directory. See
 
 \item{rebuild_all}{If \code{TRUE}, ignore \code{cache} and build every season from
 source. Use it when NHS England republishes a past season.}
+
+\item{log_level}{How much progress to log: \code{"debug"}, \code{"info"},
+\code{"success"}, \code{"warn"}, \code{"error"} or \code{"off"}. Defaults to the current level
+(see \code{\link[=pipeline_log_level]{pipeline_log_level()}}), which is \code{"info"} unless set with the option
+\code{uec.daily.sitrep.log_level} or the environment variable \code{UEC_LOG_LEVEL}.}
 
 \item{...}{Passed on to \code{\link[targets:tar_make]{targets::tar_make()}}, e.g. \code{reporter}.}
 }
@@ -55,7 +61,8 @@ code.
 \itemize{
 \item \code{pipeline_settings()}: The settings the pipeline script reads from the
 environment variables \code{run_pipeline()} sets: \code{UEC_DATA_DIR}, \code{UEC_CACHE}
-and \code{UEC_REBUILD_ALL}. The defaults (no cache, output to
+and \code{UEC_REBUILD_ALL}. (\code{UEC_LOG_LEVEL} is read by
+\code{\link[=pipeline_log_level]{pipeline_log_level()}}.) The defaults (no cache, output to
 \verb{pipeline-data/}) apply when the script is run directly with
 \code{\link[targets:tar_make]{targets::tar_make()}}.
 
@@ -64,6 +71,7 @@ and \code{UEC_REBUILD_ALL}. The defaults (no cache, output to
 \dontrun{
 run_pipeline()
 run_pipeline(cache = "https://keithnewman.github.io/uec-daily-sitrep/data")
+run_pipeline(log_level = "debug")
 }
 }
 \seealso{

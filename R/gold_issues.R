@@ -80,6 +80,11 @@ find_gold_issues <- function(gold, tolerance = 0.02) {
     limit = sums$england
   )
 
-  dplyr::bind_rows(over, sums) |>
+  issues <- dplyr::bind_rows(over, sums) |>
     dplyr::arrange(.data$date, .data$check, .data$trust_code, .data$metrics)
+  log_info(
+    "Found {nrow(issues)} figure{?s} failing a soft check ({nrow(over)} occupied over open, ",
+    "{nrow(sums)} trust sum{?s} off the England total)."
+  )
+  issues
 }

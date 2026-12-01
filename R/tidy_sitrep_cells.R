@@ -52,10 +52,24 @@
 #' }
 tidy_sitrep_cells <- function(cells, lookup = metric_lookup()) {
   check_columns(cells, c("year_end", "sheet", "row", "col", "value"), "cells")
+  start <- Sys.time()
+  seasons <- season_label(sort(unique(cells$year_end)))
   groups <- split(cells, list(cells$year_end, cells$sheet), drop = TRUE)
-  parts <- purrr::map(groups, \(x) tidy_sheet(x, lookup))
+  log_info("Silver {seasons}: tidying {length(groups)} sheet{?s}.")
+  parts <- purrr::map(groups, \(x) {
+    part <- tidy_sheet(x, lookup)
+    log_debug(
+      "Silver {season_label(x$year_end[[1]])}: sheet {.val {x$sheet[[1]]}} gave ",
+      "{format_n(nrow(part$trust))} trust and {format_n(nrow(part$england))} England row{?s}."
+    )
+    part
+  })
   trust <- purrr::map(parts, "trust") |> purrr::list_rbind()
   england <- purrr::map(parts, "england") |> purrr::list_rbind()
+  log_success(
+    "Silver {seasons}: {format_n(nrow(trust))} trust and {format_n(nrow(england))} England ",
+    "row{?s} in {format_elapsed(start)}."
+  )
   list(
     trust = dplyr::arrange(trust, .data$year_end, .data$date, .data$trust_code, .data$metric),
     england = dplyr::arrange(england, .data$year_end, .data$date, .data$aggregate, .data$metric)

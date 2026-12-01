@@ -30,4 +30,10 @@ file name always contains the string "UEC-Daily-SitRep" and is in .xlsx
 format, so we search the page for a hyperlink matching this format. There
 is no guarantee that this will continue to remain consistent going into the
 future.
+
+A failed request is tried twice more, after 5 and then 10 seconds. A
+season counts as unpublished only when its page doesn't exist (HTTP 404 or
+410), or loads but has no link to the workbook. Any other failure, such as
+a network error, a server error or an empty response, is an error, so that
+a temporary fault can't make the pipeline skip a season.
 }

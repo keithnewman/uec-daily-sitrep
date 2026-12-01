@@ -10,7 +10,9 @@ settings <- uec.daily.sitrep::pipeline_settings()
 gold_dir <- settings$gold_dir
 
 list(
-  tar_target(years, 2022:get_year_end(Sys.Date())),
+  # Always runs: targets doesn't see the date change, so a persistent store would otherwise
+  # miss a new season starting on 1 December.
+  tar_target(years, 2022:get_year_end(Sys.Date()), cue = tar_cue("always")),
   # Which seasons to build from source, and which to reuse from the cache (the previously
   # published gold files). Reused seasons' files are copied into gold_dir. It always runs,
   # because the date, the cache and the rebuild request can all change between runs.
@@ -39,8 +41,8 @@ list(
   tar_target(
     sitrep_file,
     {
-      sitrep_url # dependency: re-download when the remote file changes
-      download_sitrep_files(available_years, dest = settings$raw_dir)
+      # Depends on sitrep_url, so a season is re-downloaded when the remote file changes.
+      download_sitrep_files(available_years, dest = settings$raw_dir, url = sitrep_url)
     },
     pattern = map(available_years, sitrep_url),
     format = "file"

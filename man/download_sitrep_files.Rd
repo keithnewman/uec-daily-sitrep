@@ -4,13 +4,17 @@
 \alias{download_sitrep_files}
 \title{Download UEC Daily SitRep workbooks}
 \usage{
-download_sitrep_files(year_end, dest = tempdir())
+download_sitrep_files(year_end, dest = tempdir(), url = NULL)
 }
 \arguments{
 \item{year_end}{Integer vector of season end years (e.g. \code{2026} for
 2025-26). See \code{\link[=get_year_end]{get_year_end()}}.}
 
 \item{dest}{Directory to save the files in. Created if it doesn't exist.}
+
+\item{url}{The workbook URL for each \code{year_end}, \code{NA} for a season with no
+published workbook. Found with \code{\link[=get_download_url]{get_download_url()}} by default; pass it
+when it is already known, to save requests to the NHS England website.}
 }
 \value{
 A character vector of file paths, one per \code{year_end}, in the same
@@ -24,7 +28,9 @@ England are not stable between years.
 }
 \details{
 Each file is first downloaded to a temporary name and only renamed once the
-download succeeds, so a failed download never leaves a truncated workbook.
+download succeeds, so a failed download never leaves a truncated workbook. A
+download that fails, or that isn't an Excel workbook (e.g. an error page),
+is tried twice more, after 5 and then 10 seconds.
 }
 \examples{
 \dontrun{

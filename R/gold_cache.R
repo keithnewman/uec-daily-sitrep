@@ -71,6 +71,7 @@ plan_gold_seasons <- function(year_end, cache = NULL, dir, rebuild_all = FALSE,
     built_at = NA_character_
   )
   frozen <- season_frozen(year_end, today)
+  log_info("Planning {length(year_end)} season{?s}; {sum(frozen)} {?is/are} frozen.")
   if (rebuild_all) {
     plan$reason[frozen] <- "rebuild requested"
   } else if (!any(frozen)) {
@@ -98,11 +99,9 @@ plan_gold_seasons <- function(year_end, cache = NULL, dir, rebuild_all = FALSE,
       }
     }
   }
-  cli::cli_inform(c(
-    "Gold seasons:",
-    stats::setNames(paste0(plan$season, ": ", plan$action, " (", plan$reason, ")"),
-                    rep("*", nrow(plan)))
-  ))
+  for (i in seq_len(nrow(plan))) {
+    log_info("Season {plan$season[[i]]}: {plan$action[[i]]} ({plan$reason[[i]]}).")
+  }
   plan
 }
 
@@ -123,6 +122,7 @@ season_frozen <- function(year_end, today = Sys.Date(), grace = freeze_grace()) 
 read_cache_manifest <- function(cache) {
   tmp <- tempfile(fileext = ".json")
   on.exit(unlink(tmp), add = TRUE)
+  log_debug("Reading the gold cache manifest from {.path {cache}}.")
   tryCatch(
     {
       fetch_cache_file(cache, "manifest.json", tmp)
@@ -195,17 +195,20 @@ restore_cached_season <- function(manifest, season, cache, dir) {
     ))
     return(no("checksum mismatch"))
   }
+  log_debug("Fetched and checked {length(paths)} cached file{?s} for season {season}.")
   dest <- file.path(dir, paths)
   purrr::walk(unique(dirname(dest)), dir.create, recursive = TRUE, showWarnings = FALSE)
   if (!all(file.copy(file.path(staging, paths), dest, overwrite = TRUE))) {
     cli::cli_abort("Can't copy the cached files for season {.val {season}} into {.path {dir}}.")
   }
+  log_success("Restored season {season} from the cache.")
   list(reason = "restored from cache", entry = entry, files = unname(dest))
 }
 
 # Copies `path` (relative to the cache) from a cache URL or directory to `dest`.
 fetch_cache_file <- function(cache, path, dest) {
   dir.create(dirname(dest), recursive = TRUE, showWarnings = FALSE)
+  log_debug("Fetching {.file {path}} from the cache.")
   if (grepl("^https?://", cache)) {
     # download.file() warns as well as erroring on a 404; the error says enough.
     suppressWarnings(download_file(paste0(sub("/+$", "", cache), "/", path), dest))

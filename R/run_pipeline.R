@@ -25,6 +25,10 @@
 #'   [plan_gold_seasons()]. `NULL` builds every season from source.
 #' @param rebuild_all If `TRUE`, ignore `cache` and build every season from
 #'   source. Use it when NHS England republishes a past season.
+#' @param log_level How much progress to log: `"debug"`, `"info"`,
+#'   `"success"`, `"warn"`, `"error"` or `"off"`. Defaults to the current level
+#'   (see [pipeline_log_level()]), which is `"info"` unless set with the option
+#'   `uec.daily.sitrep.log_level` or the environment variable `UEC_LOG_LEVEL`.
 #' @param ... Passed on to [targets::tar_make()], e.g. `reporter`.
 #' @return The path of the gold `manifest.json`, invisibly.
 #' @seealso [plan_gold_seasons()]
@@ -33,9 +37,10 @@
 #' \dontrun{
 #' run_pipeline()
 #' run_pipeline(cache = "https://keithnewman.github.io/uec-daily-sitrep/data")
+#' run_pipeline(log_level = "debug")
 #' }
 run_pipeline <- function(store = "_targets", output_dir = "pipeline-data", cache = NULL,
-                         rebuild_all = FALSE, ...) {
+                         rebuild_all = FALSE, log_level = pipeline_log_level(), ...) {
   check_dir(output_dir)
   if (!is.null(cache) && !rlang::is_string(cache)) {
     cli::cli_abort("{.var cache} must be {.val NULL} or a single URL or directory.")
@@ -43,6 +48,7 @@ run_pipeline <- function(store = "_targets", output_dir = "pipeline-data", cache
   if (!rlang::is_bool(rebuild_all)) {
     cli::cli_abort("{.var rebuild_all} must be {.val TRUE} or {.val FALSE}.")
   }
+  log_level <- check_log_level(log_level)
   script <- system.file("_targets.R", package = "uec.daily.sitrep")
   if (!nzchar(script)) {
     cli::cli_abort(c(
@@ -54,21 +60,38 @@ run_pipeline <- function(store = "_targets", output_dir = "pipeline-data", cache
   vars <- c(
     UEC_DATA_DIR = output_dir,
     UEC_CACHE = cache %||% "",
-    UEC_REBUILD_ALL = if (rebuild_all) "true" else "false"
+    UEC_REBUILD_ALL = if (rebuild_all) "true" else "false",
+    UEC_LOG_LEVEL = log_level
   )
   old <- Sys.getenv(names(vars), unset = NA, names = TRUE)
+  old_opt <- options(uec.daily.sitrep.log_level = log_level)
   on.exit({
     Sys.unsetenv(names(old)[is.na(old)])
     if (any(!is.na(old))) do.call(Sys.setenv, as.list(old[!is.na(old)]))
+    options(old_opt)
   }, add = TRUE)
   do.call(Sys.setenv, as.list(vars))
-  targets::tar_make(script = script, store = store, ...)
-  invisible(file.path(output_dir, "gold", "manifest.json"))
+
+  cache_text <- if (is.null(cache) || !nzchar(cache)) "none" else cache
+  log_info(
+    "Running the pipeline into {.path {output_dir}} ",
+    "(cache: {cache_text}; rebuild all: {rebuild_all}; log level: {log_level})."
+  )
+  log_debug("Pipeline script {.file {script}}, store {.path {store}}.")
+  start <- Sys.time()
+  withCallingHandlers(
+    targets::tar_make(script = script, store = store, ...),
+    error = function(e) log_error("The pipeline failed after {format_elapsed(start)}.")
+  )
+  manifest <- file.path(output_dir, "gold", "manifest.json")
+  log_success("The pipeline finished in {format_elapsed(start)}. Manifest: {.file {manifest}}.")
+  invisible(manifest)
 }
 
 #' @describeIn run_pipeline The settings the pipeline script reads from the
 #'   environment variables `run_pipeline()` sets: `UEC_DATA_DIR`, `UEC_CACHE`
-#'   and `UEC_REBUILD_ALL`. The defaults (no cache, output to
+#'   and `UEC_REBUILD_ALL`. (`UEC_LOG_LEVEL` is read by
+#'   [pipeline_log_level()].) The defaults (no cache, output to
 #'   `pipeline-data/`) apply when the script is run directly with
 #'   [targets::tar_make()].
 #' @export
@@ -108,8 +131,10 @@ pipeline_settings <- function() {
 #' @export
 available_seasons <- function(year_end) {
   if (length(year_end) == 0L) {
+    log_info("No seasons to build: every season is restored from the cache.")
     return(year_end)
   }
+  log_info("Checking which of {length(year_end)} season{?s} to build {?is/are} published.")
   published <- year_end[!is.na(get_download_url(year_end))]
   if (length(published) == 0L) {
     cli::cli_abort(c(
@@ -120,6 +145,11 @@ available_seasons <- function(year_end) {
       )
     ))
   }
+  skipped <- setdiff(year_end, published)
+  if (length(skipped) > 0L) {
+    log_warn("Skipping unpublished season{?s} {.val {season_label(skipped)}}.")
+  }
+  log_success("Published season{?s} to build: {.val {season_label(published)}}.")
   published
 }
 

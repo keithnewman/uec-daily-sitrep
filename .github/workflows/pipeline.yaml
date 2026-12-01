@@ -23,6 +23,11 @@ on:
         description: "Rebuild every season from source, ignoring the published files"
         type: boolean
         default: false
+      log_level:
+        description: "How much of the pipeline's progress to log"
+        type: choice
+        options: [debug, info, success, warn, error]
+        default: info
 
 name: pipeline.yaml
 
@@ -149,8 +154,12 @@ jobs:
           renv::restore()
           install.packages(".", repos = NULL, type = "source")
 
+      # Debug logging when chosen for a manual run, or when a run is re-run with GitHub's
+      # "Enable debug logging" box ticked; info otherwise.
       - name: Run pipeline
         shell: Rscript {0}
+        env:
+          UEC_LOG_LEVEL: ${{ inputs.log_level || (runner.debug == '1' && 'debug') || 'info' }}
         run: |
           uec.daily.sitrep::run_pipeline(
             output_dir = "pipeline-data",

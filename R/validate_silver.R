@@ -87,6 +87,7 @@ interrogate_silver <- function(silver, trusts, periods, tolerance = 0.02) {
   }
   check_columns(trusts, c("trust_code", "successor_code"), "trusts")
   check_columns(periods, c("year_end", "period_start", "period_end"), "periods")
+  log_info("Validating silver ({format_n(nrow(silver$trust))} trust row{?s}).")
 
   bounds <- periods[c("year_end", "period_start", "period_end")]
   trust <- dplyr::left_join(silver$trust, bounds, by = "year_end")
@@ -180,6 +181,19 @@ check_validation <- function(validation) {
   check_validation_object(validation)
   report <- validation$report
   failed <- report[!report$passed, ]
+  title <- validation$title
+  n_hard <- sum(failed$severity == "stop")
+  n_soft <- sum(failed$severity == "warn")
+  if (n_hard > 0L) {
+    log_error("{title}: {n_hard} hard check{?s} failed; see the validation report.")
+  } else if (n_soft > 0L) {
+    log_warn(
+      "{title}: {nrow(report) - n_soft} of {nrow(report)} checks passed; ",
+      "{n_soft} soft check{?s} failed."
+    )
+  } else {
+    log_success("{title}: all {nrow(report)} checks passed.")
+  }
   if (any(failed$severity == "warn")) {
     warn <- failed[failed$severity == "warn", ]
     cli::cli_warn(c(paste0(validation$title, ": warnings"), report_bullets(warn, "!")))

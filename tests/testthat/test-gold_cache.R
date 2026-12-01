@@ -51,10 +51,11 @@ test_that("without a cache every season is built", {
 test_that("frozen seasons in the cache are restored, with their checksums and details", {
   cache <- cache_fixture()
   out <- withr::local_tempdir()
-  expect_message(
-    plan <- plan_gold_seasons(2024:2026, cache = cache, dir = out, today = summer),
-    "2024-25: reuse"
+  withr::local_options(uec.daily.sitrep.log_level = "info")
+  msgs <- testthat::capture_messages(
+    plan <- plan_gold_seasons(2024:2026, cache = cache, dir = out, today = summer)
   )
+  expect_true(any(grepl("Season 2024-25: reuse \\(restored from cache\\)", msgs)))
   expect_identical(plan$action, c("build", "reuse", "build"))
   expect_identical(plan$reason, c("not in cache", "restored from cache", "not frozen"))
   files <- plan$files[[2]]
@@ -183,6 +184,17 @@ test_that("available_seasons() keeps published seasons and stops if there are no
   expect_error(available_seasons(2027L), "None of the seasons")
 })
 
+test_that("run_pipeline() logs an error when the pipeline fails, and rethrows it", {
+  local_mocked_bindings(tar_make = function(...) stop("boom"), .package = "targets")
+  withr::local_options(uec.daily.sitrep.log_level = "error")
+  out <- file.path(withr::local_tempdir(), "data")
+  expect_error(
+    expect_message(run_pipeline(output_dir = out, log_level = "error"),
+                   "The pipeline failed", class = "uec_log_error"),
+    "boom"
+  )
+})
+
 test_that("pipeline settings come from the environment, with local defaults", {
   withr::local_envvar(UEC_DATA_DIR = NA, UEC_CACHE = NA, UEC_REBUILD_ALL = NA)
   s <- pipeline_settings()
@@ -198,17 +210,20 @@ test_that("pipeline settings come from the environment, with local defaults", {
 })
 
 test_that("run_pipeline() passes its settings to the pipeline and restores the environment", {
-  withr::local_envvar(UEC_CACHE = "before", UEC_REBUILD_ALL = NA)
+  withr::local_envvar(UEC_CACHE = "before", UEC_REBUILD_ALL = NA, UEC_LOG_LEVEL = NA)
   seen <- NULL
   local_mocked_bindings(
     tar_make = function(script, store, ...) {
-      seen <<- list(script = script, store = store, settings = pipeline_settings())
+      seen <<- list(script = script, store = store, settings = pipeline_settings(),
+                    log_level = Sys.getenv("UEC_LOG_LEVEL"))
     },
     .package = "targets"
   )
   out <- file.path(withr::local_tempdir(), "data")
-  manifest <- run_pipeline(store = "s", output_dir = out, cache = "https://x",
-                           rebuild_all = TRUE)
+  manifest <- suppressMessages(
+    run_pipeline(store = "s", output_dir = out, cache = "https://x", rebuild_all = TRUE,
+                 log_level = "DEBUG")
+  )
   expect_identical(manifest, file.path(out, "gold", "manifest.json"))
   expect_identical(seen$store, "s")
   expect_true(endsWith(seen$script, "_targets.R"))
@@ -216,5 +231,10 @@ test_that("run_pipeline() passes its settings to the pipeline and restores the e
   expect_true(seen$settings$rebuild_all)
   expect_identical(Sys.getenv("UEC_CACHE"), "before")
   expect_identical(Sys.getenv("UEC_REBUILD_ALL", unset = NA), NA_character_)
+  # The pipeline process gets the log level through the environment.
+  expect_identical(seen$log_level, "debug")
+  expect_identical(Sys.getenv("UEC_LOG_LEVEL", unset = NA), NA_character_)
+  expect_identical(getOption("uec.daily.sitrep.log_level"), "off")
   expect_error(run_pipeline(output_dir = out, rebuild_all = "yes"), "rebuild_all")
+  expect_error(run_pipeline(output_dir = out, log_level = "loud"), "log_level")
 })

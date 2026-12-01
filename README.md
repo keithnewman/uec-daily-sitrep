@@ -84,7 +84,12 @@ run_pipeline(cache = "https://keithnewman.github.io/uec-daily-sitrep/data")
 
 # Rebuild every season from source, e.g. after NHS England republishes one
 run_pipeline(rebuild_all = TRUE)
+
+# Log every step, including each web request
+run_pipeline(log_level = "debug")
 ```
+
+The pipeline logs its progress at five levels: `debug`, `info` (the default), `success`, `warn` and `error`. `off` turns logging off. Set the level with `run_pipeline(log_level = )`, the option `uec.daily.sitrep.log_level` or the environment variable `UEC_LOG_LEVEL`. In GitHub Actions, choose it when starting the pipeline workflow by hand; a re-run with debug logging turned on also logs at `debug`.
 
 `run_pipeline()` runs the installed package's pipeline, so reinstall the package (`devtools::install()`) after changing its code.
 

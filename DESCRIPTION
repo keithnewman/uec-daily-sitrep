@@ -1,6 +1,6 @@
 Package: uec.daily.sitrep
 Title: UEC Daily SitRep Processing
-Version: 0.2.1
+Version: 0.3.0
 Authors@R:
     person("Keith", "Newman", , "knewma@hotmail.com", role = c("aut", "cre"))
 Description: Perform data pre-processing view a HTML dashboard for data in
@@ -10,6 +10,7 @@ Depends:
     R (>= 4.1.0)
 Imports:
     cli,
+    curl,
     dplyr,
     gt,
     jsonlite,
@@ -22,12 +23,11 @@ Imports:
     rvest,
     stringr,
     targets,
-    tidyr
-Suggests:
-    curl,
-    testthat (>= 3.0.0),
-    withr,
+    tidyr,
     xml2
+Suggests:
+    testthat (>= 3.0.0),
+    withr
 Config/roxygen2/version: 8.1.1
 Config/testthat/edition: 3
 Config/testthat/parallel: true

@@ -1,3 +1,20 @@
+# uec.daily.sitrep 0.3.0
+
+* The pipeline logs its progress (seasons planned, pages fetched, workbooks
+  downloaded, rows in each layer, validation results and files written). Choose
+  the level with the new `log_level` argument of `run_pipeline()`, the option
+  `uec.daily.sitrep.log_level` or the environment variable `UEC_LOG_LEVEL`; see
+  `pipeline_log_level()`. The manual pipeline workflow has a `log_level` input.
+* `get_download_url()` retries failed requests, and treats a season as
+  unpublished only when its page is missing (404 or 410) or has no workbook
+  link. Any other failure, such as an empty response, is now an error, rather
+  than a confusing one from rvest or a season silently left out.
+* `download_sitrep_files()` retries failed downloads, rejects files that aren't
+  Excel workbooks, and takes the workbook URLs in a new `url` argument, so the
+  pipeline requests each NHS England page once less.
+* The pipeline notices a new season on 1 December even with a persistent
+  `targets` store.
+
 # uec.daily.sitrep 0.2.1
 
 * The dashboard and its data are now deployed to GitHub Pages, weekly and on

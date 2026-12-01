@@ -32,6 +32,7 @@
 tidy_sitrep_footnotes <- function(footnotes, trust) {
   check_columns(footnotes, c("year_end", "sheet", "footnote_no", "text"), "footnotes")
   check_columns(trust, c("trust_code", "trust_name"), "trust")
+  log_debug("Tidying {nrow(footnotes)} footnote row{?s}.")
   notes <- footnotes |>
     dplyr::mutate(
       text = stringr::str_squish(.data$text),

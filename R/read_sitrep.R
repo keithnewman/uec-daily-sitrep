@@ -61,14 +61,29 @@ read_sitrep_footnotes <- function(path, sheet, year_end = NULL) {
 read_sitrep_workbook <- function(path, year_end = NULL) {
   year_end <- resolve_year_end(path, year_end)
   check_sheet(path, 1L)
+  start <- Sys.time()
+  season <- season_label(year_end)
   sheets <- readxl::excel_sheets(path)
-  parts <- purrr::map(sheets, \(s) read_sheet_parts(path, s))
-  list(
+  log_info("Bronze {season}: reading {length(sheets)} sheets from {.file {basename(path)}}.")
+  parts <- purrr::map(sheets, \(s) {
+    p <- read_sheet_parts(path, s)
+    log_debug(
+      "Bronze {season}: sheet {.val {s}} has {format_n(length(p$cells$value))} cells and ",
+      "{length(p$footnotes$text)} footnote row{?s}."
+    )
+    p
+  })
+  out <- list(
     cells = purrr::map2(parts, sheets, \(p, s) cells_table(p, path, s, year_end)) |>
       purrr::list_rbind(),
     footnotes = purrr::map2(parts, sheets, \(p, s) footnotes_table(p, path, s, year_end)) |>
       purrr::list_rbind()
   )
+  log_success(
+    "Bronze {season}: {format_n(nrow(out$cells))} cells and {nrow(out$footnotes)} ",
+    "footnote{?s} in {format_elapsed(start)}."
+  )
+  out
 }
 
 # Internal helpers ------------------------------------------------------------

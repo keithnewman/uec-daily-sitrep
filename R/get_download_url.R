@@ -13,6 +13,12 @@
 #' is no guarantee that this will continue to remain consistent going into the
 #' future.
 #'
+#' A failed request is tried twice more, after 5 and then 10 seconds. A
+#' season counts as unpublished only when its page doesn't exist (HTTP 404 or
+#' 410), or loads but has no link to the workbook. Any other failure, such as
+#' a network error, a server error or an empty response, is an error, so that
+#' a temporary fault can't make the pipeline skip a season.
+#'
 #' @param year_end The end year for a data reporting period. For example,
 #'   the 2022-23 period has a `year_end` value of 2023. A vector of year end
 #'   values can be provided, and each of those pages will be searched to find
@@ -28,7 +34,9 @@ get_download_url <- function(year_end) {
 
 get_one_download_url <- function(year_end) {
   url <- get_site_url(year_end = year_end)
-  page <- tryCatch(rvest::read_html(url), error = function(e) NULL)
+  season <- season_label(year_end)
+  log_debug("Looking for the {season} workbook on {.url {url}}.")
+  page <- fetch_page(url)
   if (is.null(page)) {
     cli::cli_warn(
       "No SitRep page found for {.var year_end} {.val {year_end}} at {.url {url}}."
@@ -42,6 +50,10 @@ get_one_download_url <- function(year_end) {
     )
     return(NA_character_)
   }
+  if (length(links) > 1L) {
+    log_debug("{length(links)} workbook links on the {season} page; using the first.")
+  }
+  log_info("Found the {season} workbook: {.url {links[[1L]]}}.")
   links[[1L]]
 }
 
