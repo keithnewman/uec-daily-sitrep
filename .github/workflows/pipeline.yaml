@@ -127,7 +127,7 @@ jobs:
           echo "os_name=$os_name" >> "$GITHUB_OUTPUT"
 
       - name: Cache packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.RENV_PATHS_ROOT }}
           key: ${{ runner.os }}-${{ steps.renv-key.outputs.os_name }}-R${{ steps.renv-key.outputs.r_minor }}-renv-${{ hashFiles('**/renv.lock') }}
@@ -138,8 +138,12 @@ jobs:
       - name: Install system libraries for pak
         run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev
 
+      # pak hangs during restore on Windows runners (run 46560680312), so renv installs with
+      # its own installer there. Other platforms keep pak.
       - name: Restore packages and install uec.daily.sitrep
         shell: Rscript {0}
+        env:
+          RENV_CONFIG_PAK_ENABLED: ${{ runner.os != 'Windows' }}
         run: |
           if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv")
           renv::restore()
