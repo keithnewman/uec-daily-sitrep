@@ -127,7 +127,7 @@ jobs:
           echo "os_name=$os_name" >> "$GITHUB_OUTPUT"
 
       - name: Cache packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.RENV_PATHS_ROOT }}
           key: ${{ runner.os }}-${{ steps.renv-key.outputs.os_name }}-R${{ steps.renv-key.outputs.r_minor }}-renv-${{ hashFiles('**/renv.lock') }}
@@ -141,11 +141,11 @@ jobs:
       - name: Restore packages and install uec.daily.sitrep
         shell: Rscript {0}
         run: |
+          if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv")
           # On Windows, renv's pak integration looks up processx, so install it up front.
           if (.Platform$OS.type == "windows" && !requireNamespace("processx", quietly = TRUE)) {
             install.packages("processx")
           }
-          if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv")
           renv::restore()
           install.packages(".", repos = NULL, type = "source")
 
