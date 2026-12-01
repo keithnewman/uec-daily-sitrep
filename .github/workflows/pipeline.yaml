@@ -141,6 +141,10 @@ jobs:
       - name: Restore packages and install uec.daily.sitrep
         shell: Rscript {0}
         run: |
+          # On Windows, renv's pak integration looks up processx, so install it up front.
+          if (.Platform$OS.type == "windows" && !requireNamespace("processx", quietly = TRUE)) {
+            install.packages("processx")
+          }
           if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv")
           renv::restore()
           install.packages(".", repos = NULL, type = "source")
