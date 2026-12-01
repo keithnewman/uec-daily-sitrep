@@ -138,8 +138,12 @@ jobs:
       - name: Install system libraries for pak
         run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev
 
+      # pak hangs during restore on Windows runners (run 46560680312), so renv installs with
+      # its own installer there. Other platforms keep pak.
       - name: Restore packages and install uec.daily.sitrep
         shell: Rscript {0}
+        env:
+          RENV_CONFIG_PAK_ENABLED: ${{ runner.os != 'Windows' }}
         run: |
           if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv")
           # On Windows, renv's pak integration looks up processx, so install it up front.
