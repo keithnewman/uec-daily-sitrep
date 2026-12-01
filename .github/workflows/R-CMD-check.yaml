@@ -53,7 +53,8 @@ jobs:
         id: renv-key
         shell: bash
         run: |
-          r_minor=$(Rscript -e 'cat(R.version$major, sub("\\..*$", "", R.version$minor), sep = ".")')
+          # --vanilla skips the project's .Rprofile, which prints renv's startup messages.
+          r_minor=$(Rscript --vanilla -e 'cat(R.version$major, sub("\\..*$", "", R.version$minor), sep = ".")')
           os_name=$RUNNER_OS
           if [ -f /etc/os-release ]; then
             os_name=$(. /etc/os-release && echo "$VERSION_CODENAME")
