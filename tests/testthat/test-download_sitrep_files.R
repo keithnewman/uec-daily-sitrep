@@ -4,7 +4,7 @@ mock_downloads <- function(env = parent.frame()) {
       ifelse(year_end == 2030L, NA_character_, paste0("https://example.org/", year_end, ".xlsx"))
     },
     # "Download" the real 2024-25 workbook shipped with the package.
-    download_file = function(url, path) {
+    download_file = function(url, path, ...) {
       file.copy(sample_workbook(), path, overwrite = TRUE)
       invisible(path)
     },
@@ -46,7 +46,7 @@ test_that("download_sitrep_files() aborts on failure and leaves no partial file"
   local_no_pause()
   testthat::local_mocked_bindings(
     get_download_url = function(year_end) "https://example.org/x.xlsx",
-    download_file = function(url, path) {
+    download_file = function(url, path, ...) {
       writeLines("partial", path)
       stop("connection reset")
     }
@@ -70,7 +70,7 @@ test_that("a download that isn't a workbook is retried, then aborts", {
   local_no_pause()
   calls <- 0L
   testthat::local_mocked_bindings(
-    download_file = function(url, path) {
+    download_file = function(url, path, ...) {
       calls <<- calls + 1L
       writeLines("<html>Access denied</html>", path)
       invisible(path)
@@ -85,14 +85,17 @@ test_that("a download that isn't a workbook is retried, then aborts", {
   expect_length(list.files(dest, all.files = TRUE, no.. = TRUE), 0L)
 })
 
-test_that("a download that fails once and then works is kept", {
+test_that("a download that isn't a workbook once and then works is kept", {
   local_no_pause()
   calls <- 0L
   testthat::local_mocked_bindings(
-    download_file = function(url, path) {
+    download_file = function(url, path, ...) {
       calls <<- calls + 1L
-      if (calls == 1L) stop("connection reset")
-      file.copy(sample_workbook(), path, overwrite = TRUE)
+      if (calls == 1L) {
+        writeLines("<html>Try later</html>", path)
+      } else {
+        file.copy(sample_workbook(), path, overwrite = TRUE)
+      }
       invisible(path)
     }
   )
@@ -100,6 +103,20 @@ test_that("a download that fails once and then works is kept", {
   path <- download_sitrep_files(2025, dest, url = "https://example.org/x.xlsx")
   expect_identical(calls, 2L)
   expect_identical(unname(tools::md5sum(path)), unname(tools::md5sum(sample_workbook())))
+})
+
+test_that("a failed download isn't retried again, as download_file() already retried it", {
+  calls <- 0L
+  testthat::local_mocked_bindings(
+    download_file = function(url, path, ...) {
+      calls <<- calls + 1L
+      stop("connection reset")
+    }
+  )
+  dest <- withr::local_tempdir()
+  expect_error(download_sitrep_files(2025, dest, url = "https://example.org/x.xlsx"),
+               "connection reset")
+  expect_identical(calls, 1L)
 })
 
 test_that("download_sitrep_files() rejects bad input", {

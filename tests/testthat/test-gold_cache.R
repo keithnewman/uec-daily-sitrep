@@ -85,7 +85,7 @@ test_that("frozen seasons in the cache are restored, with their checksums and de
 test_that("a cache URL is fetched relative to the published directory", {
   cache <- cache_fixture()
   fetched <- character()
-  local_mocked_bindings(download_file = function(url, path) {
+  local_mocked_bindings(download_file = function(url, path, ...) {
     fetched <<- c(fetched, url)
     rel <- sub("^https://example.org/site/data/", "", url)
     if (!file.copy(file.path(cache, rel), path, overwrite = TRUE)) stop("404")

@@ -216,8 +216,7 @@ fetch_cache_file <- function(cache, path, dest) {
   dir.create(dirname(dest), recursive = TRUE, showWarnings = FALSE)
   log_debug("Fetching {.file {path}} from the cache.")
   if (grepl("^https?://", cache)) {
-    # download.file() warns as well as erroring on a 404; the error says enough.
-    suppressWarnings(download_file(paste0(sub("/+$", "", cache), "/", path), dest))
+    download_file(paste0(sub("/+$", "", cache), "/", path), dest)
   } else {
     src <- file.path(cache, path)
     if (!file.exists(src)) {

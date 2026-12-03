@@ -3,6 +3,13 @@
 * The dashboard's data-quality warning box is now collapsed by default, showing
   one summary line (with the number of figures that failed a check); open it to
   see the full list.
+* Web requests (pages, the WordPress API, workbooks and the gold cache) are
+  retried by httr2: network failures and transient statuses (408, 429, 500,
+  502, 503, 504) up to three tries, waiting 5s then 10s. Other statuses, such
+  as 403, are no longer retried. A response that arrives but can't be used (an
+  empty page, or a download that isn't a workbook) is still retried as before.
+  Downloads now use httr2 rather than `download.file()`, with a 10-minute
+  timeout.
 
 # uec.daily.sitrep 0.3.1
 

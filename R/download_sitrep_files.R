@@ -77,8 +77,9 @@ download_one <- function(url, path, year_end) {
   invisible(path)
 }
 
-# One try at a download. An .xlsx file is a zip archive, so anything else (such as an HTML
-# error page served with status 200) is a failed download.
+# One try at a download. A failed request is final, because `download_file()` has already
+# retried it. An .xlsx file is a zip archive, so anything else (such as an HTML error page
+# served with status 200) is a failed download, worth trying again.
 download_attempt <- function(url, path) {
   unlink(path)
   err <- tryCatch({
@@ -86,7 +87,7 @@ download_attempt <- function(url, path) {
     NULL
   }, error = identity)
   if (!is.null(err)) {
-    return(list(problem = conditionMessage(err)))
+    return(list(problem = error_text(err), done = TRUE))
   }
   if (!is_zip_file(path)) {
     size <- if (file.exists(path)) file.size(path) else 0
@@ -102,12 +103,6 @@ is_zip_file <- function(path) {
   con <- file(path, "rb")
   on.exit(close(con), add = TRUE)
   identical(readBin(con, "raw", 4L), as.raw(c(0x50, 0x4b, 0x03, 0x04)))
-}
-
-# Thin wrapper so tests can mock the network call.
-download_file <- function(url, path) {
-  utils::download.file(url, path, mode = "wb", quiet = TRUE)
-  invisible(path)
 }
 
 sitrep_file_path <- function(year_end, dest) {

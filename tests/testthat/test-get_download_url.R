@@ -26,7 +26,7 @@ blocked_response <- function() {
 # Requests are recorded in `log`, an environment.
 local_nhs <- function(api = list(list()), pages = list(), log = NULL, env = parent.frame()) {
   testthat::local_mocked_bindings(
-    http_get = function(url, query = list()) {
+    http_get = function(url, query = list(), ...) {
       if (!is.null(log)) log$requests <- c(log$requests, list(list(url = url, query = query)))
       if (url == wp_media_url()) {
         if (!is.null(api$status_code)) return(api)
@@ -49,7 +49,7 @@ local_nhs <- function(api = list(list()), pages = list(), log = NULL, env = pare
 }
 
 test_that("a stored link is used without any request", {
-  testthat::local_mocked_bindings(http_get = function(url, query = list()) stop("no requests"))
+  testthat::local_mocked_bindings(http_get = function(url, query = list(), ...) stop("no requests"))
   stored <- stored_workbook_urls()
   expect_identical(get_download_url(2025, current = 2027),
                    stored$url[stored$year_end == 2025])
@@ -162,7 +162,7 @@ test_that("upload windows run from 1 November to 1 November", {
 test_that("a 404 or 410 means missing, with no retry", {
   for (status in c(404L, 410L)) {
     calls <- 0L
-    testthat::local_mocked_bindings(http_get = function(url, query = list()) {
+    testthat::local_mocked_bindings(http_get = function(url, query = list(), ...) {
       calls <<- calls + 1L
       http_response(status)
     })
@@ -174,7 +174,7 @@ test_that("a 404 or 410 means missing, with no retry", {
 test_that("an empty page is retried, then aborts", {
   local_no_pause()
   calls <- 0L
-  testthat::local_mocked_bindings(http_get = function(url, query = list()) {
+  testthat::local_mocked_bindings(http_get = function(url, query = list(), ...) {
     calls <<- calls + 1L
     http_response(200L, "\n\n")
   })
@@ -185,7 +185,7 @@ test_that("an empty page is retried, then aborts", {
 
 test_that("a bot-protection challenge isn't retried", {
   calls <- 0L
-  testthat::local_mocked_bindings(http_get = function(url, query = list()) {
+  testthat::local_mocked_bindings(http_get = function(url, query = list(), ...) {
     calls <<- calls + 1L
     blocked_response()
   })
@@ -205,20 +205,28 @@ test_that("the stored workbook links are complete and well formed", {
   expect_false(anyNA(links$checked))
 })
 
-test_that("network errors and other statuses are retried, then abort", {
-  local_no_pause()
-  testthat::local_mocked_bindings(http_get = function(url, query = list()) stop("Timeout"))
-  expect_error(fetch_page("https://example.org/", tries = 2L), "Timeout")
-  testthat::local_mocked_bindings(http_get = function(url, query = list()) http_response(403L))
-  expect_error(fetch_page("https://example.org/"), "HTTP 403")
+test_that("a failure httr2 has already retried isn't retried again, and aborts", {
+  calls <- 0L
+  testthat::local_mocked_bindings(http_get = function(url, query = list(), ...) {
+    calls <<- calls + 1L
+    stop("Timeout")
+  })
+  expect_error(fetch_page("https://example.org/"), "request failed: Timeout",
+               class = "uec_fetch_error")
+  testthat::local_mocked_bindings(http_get = function(url, query = list(), ...) {
+    calls <<- calls + 1L
+    http_response(403L)
+  })
+  expect_error(fetch_page("https://example.org/"), "HTTP 403", class = "uec_fetch_error")
+  expect_identical(calls, 2L)
 })
 
-test_that("a failed request that then succeeds is used, with the wait growing each time", {
+test_that("an unusable body is retried, with the wait growing each time", {
   waits <- numeric()
   testthat::local_mocked_bindings(pause = function(seconds) waits <<- c(waits, seconds))
-  responses <- list(http_response(503L), http_response(200L, ""),
+  responses <- list(http_response(200L, ""), http_response(200L, "<!-- -->"),
                     http_response(200L, "<html><body><p>Hi</p></body></html>"))
-  testthat::local_mocked_bindings(http_get = function(url, query = list()) {
+  testthat::local_mocked_bindings(http_get = function(url, query = list(), ...) {
     r <- responses[[1]]
     responses <<- responses[-1]
     r
@@ -226,7 +234,7 @@ test_that("a failed request that then succeeds is used, with the wait growing ea
   withr::local_options(uec.daily.sitrep.log_level = "warn")
   msgs <- testthat::capture_messages(page <- fetch_page("https://example.org/", wait = 2))
   expect_length(msgs, 2L)
-  expect_match(msgs[[1]], "WARN.*Attempt 1 of 3 .*HTTP 503")
+  expect_match(msgs[[1]], "WARN.*Attempt 1 of 3 .*no HTML")
   expect_match(msgs[[2]], "Attempt 2 of 3 .*no HTML")
   expect_identical(rvest::html_text(rvest::html_element(page, "p")), "Hi")
   expect_identical(waits, c(2, 4))
