@@ -1,9 +1,10 @@
 table,partitioned,min_rows,metrics,description
 beds_daily,TRUE,1,beds,"Bed capacity and occupancy: one row per trust per day. G&A (total, adult, paediatric; core and escalation), adult critical care, paediatric intensive care, neonatal cots, and beds occupied by long-stay patients."
-illness_daily,TRUE,1,illness,"Beds affected by flu, diarrhoea and vomiting or norovirus, and RSV: one row per trust per day."
+illness_daily,TRUE,1,illness,"Beds affected by flu, diarrhoea and vomiting or norovirus, RSV and (from 2026-27) COVID-19: one row per trust per day."
 ae_daily,TRUE,1,ae,"A&E closures and diverts, and (2021-22 only) ambulance arrivals and handover delays: one row per trust per day."
-region_daily,TRUE,1,beds; illness; ae,"Every metric summed over the trusts in each NHS England region: one row per region per day. Missing trust values are left out of the sum; a region whose trusts are all missing for a metric gets a missing value."
-england_daily,TRUE,1,beds; illness; ae,"Every metric for England as published in the workbook (not summed by this pipeline): one row per day per aggregate."
+staff_daily,TRUE,0,staff,"Staff absences, published from 2026-27: one row per trust per day. Earlier seasons have no rows."
+region_daily,TRUE,1,beds; illness; ae; staff,"Every metric summed over the trusts in each NHS England region: one row per region per day. Missing trust values are left out of the sum; a region whose trusts are all missing for a metric gets a missing value."
+england_daily,TRUE,1,beds; illness; ae; staff,"Every metric for England as published in the workbook (not summed by this pipeline): one row per day per aggregate."
 trust_seasons,TRUE,1,,"The trusts in each season's workbook, with the name and region the workbook gives them: one row per trust per season. The trusts table is built from these."
 footnotes,TRUE,0,,"The workbook footnotes: one row per footnote per season. Some seasons have none."
 trusts,FALSE,1,,"The trust dimension, for filters and for showing full trust names: one row per trust code across all seasons, with its latest name and region and, for merged trusts, the trust it merged into."

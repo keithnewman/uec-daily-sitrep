@@ -80,7 +80,9 @@ build_gold_season <- function(silver, footnotes, dictionary = gold_dictionary())
   }
 
   out <- list()
-  for (tbl in c("beds_daily", "illness_daily", "ae_daily")) {
+  # A topic a season doesn't publish (e.g. staff absences before 2026-27) gives a table with
+  # no rows.
+  for (tbl in gold_trust_tables(tables)) {
     out[[tbl]] <- wide(trust, trust_keys, metric_cols(tbl)) |>
       dplyr::arrange(.data$date, .data$trust_code)
   }

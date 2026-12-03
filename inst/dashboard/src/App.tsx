@@ -10,6 +10,7 @@ import { Beds } from "./views/Beds";
 import { Illness } from "./views/Illness";
 import { Overview } from "./views/Overview";
 import { Regions } from "./views/Regions";
+import { Staff } from "./views/Staff";
 import { About } from "./views/Static";
 
 /**
@@ -115,7 +116,7 @@ export function App() {
   } else if (state.view === "about") {
     body = <About manifest={manifest.data} issues={issues.error ? null : (issues.data ?? null)} />;
   } else {
-    const View = { overview: Overview, ae: Ae, beds: Beds, illness: Illness, regions: Regions }[state.view];
+    const View = { overview: Overview, ae: Ae, beds: Beds, illness: Illness, staff: Staff, regions: Regions }[state.view];
     body = (
       <View
         manifest={manifest.data}

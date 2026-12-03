@@ -3,12 +3,21 @@
 // unless REQUIRE_GOLD is set, as in the pipeline workflow, where a missing file
 // is an error. App.fixture.test.tsx covers the same ground with synthetic data.
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { axeViolations, REAL_GOLD, renderApp, stubGoldFetch, stubResizeObserver } from "./test/app";
 
 const haveGold = existsSync(`${REAL_GOLD}manifest.json`);
 if (!haveGold && process.env.REQUIRE_GOLD) throw new Error(`REQUIRE_GOLD is set, but there is no ${REAL_GOLD}manifest.json.`);
+
+// The seasons, newest first: the current one, the one shown beside it by default, and the
+// one before that (hidden by default). Read from the manifest, so the tests don't need
+// changing when a new season starts.
+const [current, previous, older] = haveGold
+  ? (JSON.parse(readFileSync(`${REAL_GOLD}manifest.json`, "utf8")) as { seasons: { season: string }[] }).seasons
+      .map((s) => s.season)
+      .reverse()
+  : [];
 
 beforeAll(() => {
   stubResizeObserver();
@@ -27,8 +36,8 @@ describe.skipIf(!haveGold)("the app with real gold data", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("UEC Daily SitRep Explorer");
     expect(container.querySelector(".tile .big")?.textContent).toMatch(/%$/);
     // Both legends (main chart and small multiples) carry the same toggles.
-    expect(screen.getAllByRole("button", { name: "2024-25" }).map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "true"]);
-    expect(screen.getAllByRole("button", { name: "2023-24" })[0]?.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getAllByRole("button", { name: previous }).map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "true"]);
+    expect(screen.getAllByRole("button", { name: older })[0]?.getAttribute("aria-pressed")).toBe("false");
     expect(await axeViolations(container)).toEqual([]);
   });
 
@@ -41,11 +50,11 @@ describe.skipIf(!haveGold)("the app with real gold data", () => {
 
   it("toggles a season from the legend and records it in the URL", async () => {
     renderApp();
-    const [btn] = await screen.findAllByRole("button", { name: "2023-24" }, { timeout: 10000 });
+    const [btn] = await screen.findAllByRole("button", { name: older }, { timeout: 10000 });
     fireEvent.click(btn as HTMLElement);
-    await waitFor(() => expect(window.location.search).toContain("seasons=2025-26%2C2024-25%2C2023-24"));
+    await waitFor(() => expect(window.location.search).toContain(`seasons=${[current, previous, older].join("%2C")}`));
     await waitFor(() =>
-      expect(screen.getAllByRole("button", { name: "2023-24" })[0]?.getAttribute("aria-pressed")).toBe("true"),
+      expect(screen.getAllByRole("button", { name: older })[0]?.getAttribute("aria-pressed")).toBe("true"),
     );
   });
 
@@ -73,6 +82,12 @@ describe.skipIf(!haveGold)("the app with real gold data", () => {
   it("shows the Illness view and passes axe", async () => {
     const { container } = renderApp("?view=illness");
     await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(8), { timeout: 10000 });
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("shows the Staff view and passes axe", async () => {
+    const { container } = renderApp("?view=staff");
+    await waitFor(() => expect(container.querySelectorAll(".chart, figure, table").length).toBeGreaterThan(0), { timeout: 10000 });
     expect(await axeViolations(container)).toEqual([]);
   });
 

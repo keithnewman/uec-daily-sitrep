@@ -106,10 +106,19 @@ gold_tables <- function() {
   out
 }
 
+# The per-trust metric tables (beds_daily, illness_daily, ...): partitioned tables keyed by
+# trust code that hold metric columns. Found from the dictionary, so a table added there for a
+# new topic is built and checked like the others.
+gold_trust_tables <- function(tables = gold_tables()) {
+  schema <- read_extdata_csv("gold_schema.csv")
+  keyed <- unique(schema$table[schema$column == "trust_code" & as.logical(schema$key)])
+  tables$table[tables$partitioned & nzchar(tables$metrics) & tables$table %in% keyed]
+}
+
 # The version of the gold processing. Bump it by hand whenever the gold output would change
 # for the same input (processing, lookup tables or schema), so that cached seasons rebuild.
 pipeline_version <- function() {
-  "3"
+  "4"
 }
 
 # R prototypes of the dictionary types.

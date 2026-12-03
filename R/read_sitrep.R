@@ -137,7 +137,9 @@ drop_leading_empty_cols <- function(x) {
 # first row after the trust rows, or `NA` if the table runs to the end of the sheet. Below
 # the "Region" header come the England rows, a blank row, then the trusts. The trusts end at
 # the next blank row, or at a "Notes:" row or numbered footnote if no blank row separates
-# them (as in 2021-22 and 2022-23).
+# them (as in 2021-22 and 2022-23). A row counts as blank when the table's columns (those
+# with a header) are empty: from 2026-27 the row after the England rows holds a column
+# counter to the right of the table on some sheets.
 find_table_end <- function(table, sheet = "") {
   first <- table[[1]]
   header <- which(stringr::str_detect(first, "Region"))
@@ -146,7 +148,8 @@ find_table_end <- function(table, sheet = "") {
   }
   header <- header[[1]]
   below <- seq_along(first) > header
-  blank <- which(below & rowSums(!is.na(table)) == 0L)
+  headed <- which(!is.na(unlist(table[header, ], use.names = FALSE)))
+  blank <- which(below & rowSums(!is.na(table[, headed, drop = FALSE])) == 0L)
   notes <- which(below & stringr::str_detect(first, "^\\s*(Notes:?\\s*$|\\d+\\.)"))
   ends <- c(if (length(blank) >= 2L) blank[[2]], notes)
   if (length(ends) == 0L) NA_integer_ else min(ends)

@@ -15,6 +15,7 @@ Adult G&A beds,Adult G&A beds occ'd,Adult G&A beds,ga_adult_beds_occupied,Adult 
 Adult G&A Core Esc beds,Adult Core beds open,Adult G&A Core Esc beds,ga_adult_core_beds_open,Adult G&A core beds open,beds
 Adult G&A Core Esc beds,Adult Escalation beds open,Adult G&A Core Esc beds,ga_adult_escalation_beds_open,Adult G&A escalation beds open,beds
 Paediatric G&A beds,Paeds G&A Beds Open,Paediatric G&A beds,ga_paed_beds_open,Paediatric G&A beds open,beds
+Paediatric G&A beds,Paediatric G&A beds open,Paediatric G&A beds,ga_paed_beds_open,Paediatric G&A beds open,beds
 Paediatric G&A beds,"Paeds G&A beds unavailable to non-covid admissions ""void""",Paediatric G&A beds,ga_paed_beds_void,Paediatric G&A beds unavailable to non-COVID admissions (void),beds
 Paediatric G&A beds,Paeds G&A beds occ'd,Paediatric G&A beds,ga_paed_beds_occupied,Paediatric G&A beds occupied,beds
 Adult critical care,CC Adult Open,Adult critical care,cc_adult_beds_open,Adult critical care beds open,beds
@@ -34,3 +35,5 @@ Flu,CC flu beds,Flu,flu_cc_beds_occupied,Critical care beds occupied by patients
 "Paediatric D&V, Norovirus",Paeds D&V beds closed unocc,"Paediatric D&V, Norovirus",noro_paed_beds_closed_unoccupied,"Of the paediatric beds closed due to diarrhoea and vomiting or norovirus, the number unoccupied",illness
 RSV,Paeds RSV beds closed,RSV,rsv_paed_beds_closed,Paediatric beds closed due to RSV,illness
 RSV,Paeds RSV beds closed unocc,RSV,rsv_paed_beds_closed_unoccupied,"Of the paediatric beds closed due to RSV, the number unoccupied",illness
+Covid Total Patients,,Covid Total Patients,covid_beds_occupied,"Beds occupied by patients with confirmed COVID-19, as at 08:00; published from 2026-27",illness
+Total Absences,,Total Absences,staff_absences,"Staff absent from work through sickness or self-isolation (acute trusts only); published from 2026-27",staff

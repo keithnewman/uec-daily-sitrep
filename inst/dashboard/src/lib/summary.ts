@@ -1,5 +1,5 @@
 // Text summaries and notes for charts, generated from the data.
-import { DERIVED_TOTAL_SEASONS, MEASURE, type Measure } from "../data/measures";
+import { DERIVED_TOTAL_SEASONS, MEASURE, NEW_IN_2026_27, type Measure } from "../data/measures";
 import type { DayRow } from "../data/places";
 import { dLong, dMed, delta, fmt, nf } from "./format";
 import { fromFrame, latest, valueOn } from "./seasons";
@@ -69,7 +69,10 @@ export function chartNotes({ m, currentRows, visibleSeasons, byWeekday, isTrust,
     if (derived.length) notes.push(`${derived.join(", ")} has no total G&A figures, so its line adds up adult and paediatric beds.`);
   }
   if (m.key === "flu") notes.push("Counts general and acute beds and critical care beds occupied by laboratory-confirmed cases of influenza.");
-  if (m.metrics.some((c) => c.endsWith("_void")) && hasPrevious) notes.push("Void beds were not published in 2021-22.");
+  if (m.metrics.some((c) => c.endsWith("_void"))) notes.push("Void beds were published from 2022-23 to 2025-26 only.");
+  if (m.metrics.some((c) => NEW_IN_2026_27.includes(c)) && hasPrevious) {
+    notes.push("Published only since 2026-27, so earlier seasons have no line.");
+  }
   if (m.metrics.some((c) => /_(core|escalation)_beds_open$/.test(c)) && hasPrevious) {
     notes.push(`${m.metrics.some((c) => c.includes("_core_")) ? "Core" : "Escalation"} beds have been published only since 2023-24.`);
   }

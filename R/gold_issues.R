@@ -18,7 +18,8 @@
 #' derived total includes them.
 #'
 #' @param gold A named list of gold tables, as returned by [read_gold()]. It
-#'   needs `beds_daily`, `illness_daily`, `ae_daily` and `england_daily`.
+#'   needs every per-trust table (`beds_daily`, `illness_daily`, `ae_daily`,
+#'   `staff_daily`) and `england_daily`.
 #' @inheritParams validate_silver
 #' @return A tibble with columns `check`, `season`, `date`, `trust_code`,
 #'   `region`, `metrics` (the metric columns involved, separated by `"; "`),
@@ -35,7 +36,8 @@
 #'   find_gold_issues(gold$tables)
 #' }
 find_gold_issues <- function(gold, tolerance = 0.02) {
-  needed <- c("beds_daily", "illness_daily", "ae_daily", "england_daily")
+  trust_tables <- gold_trust_tables()
+  needed <- c(trust_tables, "england_daily")
   if (!is.list(gold) || !all(needed %in% names(gold))) {
     cli::cli_abort("{.var gold} must hold the tables {.val {needed}}.")
   }
@@ -45,7 +47,7 @@ find_gold_issues <- function(gold, tolerance = 0.02) {
     )
   }
   trust_keys <- c("season", "year_end", "date", "trust_code", "region")
-  trust <- purrr::map(needed[1:3], \(tbl) long(gold[[tbl]], trust_keys)) |>
+  trust <- purrr::map(trust_tables, \(tbl) long(gold[[tbl]], trust_keys)) |>
     purrr::list_rbind()
   england <- long(gold$england_daily, c("season", "year_end", "date", "aggregate"))
   seasons <- dplyr::distinct(trust[c("season", "year_end")])

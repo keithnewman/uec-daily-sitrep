@@ -1,7 +1,10 @@
+# Labels are compared in this form: curly quotes made straight, spacing squished and case
+# folded, because NHS England changes the case of labels between seasons (2026-27's
+# "Adult G&A beds open" was "Adult G&A Beds Open").
 normalise_label <- function(x) {
   x <- stringr::str_replace_all(x, "[\u201c\u201d]", "\"")
   x <- stringr::str_replace_all(x, "[\u2018\u2019]", "'")
-  stringr::str_squish(x)
+  stringr::str_to_lower(stringr::str_squish(x))
 }
 
 excel_date <- function(x) {

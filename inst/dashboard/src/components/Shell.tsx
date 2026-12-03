@@ -9,6 +9,7 @@ export const VIEW_TITLES: Record<View, string> = {
   ae: "A&E closures and diverts",
   beds: "Beds",
   illness: "Illness",
+  staff: "Staff absences",
   regions: "Regions and trusts",
   about: "About the data",
 };
@@ -17,6 +18,7 @@ const NAV: [View, string][] = [
   ["ae", "A&E"],
   ["beds", "Beds"],
   ["illness", "Illness"],
+  ["staff", "Staff"],
   ["regions", "Regions & trusts"],
   ["about", "About"],
 ];

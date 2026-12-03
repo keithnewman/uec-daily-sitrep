@@ -1,8 +1,23 @@
 # uec.daily.sitrep 0.4.0
 
+* The 2026-27 workbooks are read alongside the earlier ones. Their layout
+  changed: two new sheets, no void-bed columns on the G&A sheets, renamed
+  labels, and a column counter beside the table on some sheets. Silver now
+  matches metric labels ignoring case, `metric_lookup.csv` can list several
+  wordings of a metric, and cells outside both the table's columns and its
+  rows are dropped (a stray value inside either is still an error).
+* New metrics: `covid_beds_occupied` (beds occupied by confirmed COVID-19
+  patients, in `illness_daily`) and `staff_absences` (staff absent through
+  sickness or self-isolation, in a new `staff_daily` table, topic `staff`),
+  both published from 2026-27. Both are summed in `region_daily` and published
+  in `england_daily`.
+* The dashboard's Illness view shows beds occupied by COVID-19, and a new Staff
+  view shows staff absences. Void-bed charts note that NHS England published
+  them from 2022-23 to 2025-26 only.
 * The dashboard's data-quality warning box is now collapsed by default, showing
   one summary line (with the number of figures that failed a check); open it to
   see the full list.
+* `pipeline_version()` is now `"4"`, so every cached season rebuilds.
 * Web requests (pages, the WordPress API, workbooks and the gold cache) are
   retried by httr2: network failures and transient statuses (408, 429, 500,
   502, 503, 504) up to three tries, waiting 5s then 10s. Other statuses, such
