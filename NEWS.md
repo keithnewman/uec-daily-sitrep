@@ -1,3 +1,9 @@
+# uec.daily.sitrep 0.4.0
+
+* The dashboard's data-quality warning box is now collapsed by default, showing
+  one summary line (with the number of figures that failed a check); open it to
+  see the full list.
+
 # uec.daily.sitrep 0.3.1
 
 * NHS England's statistics pages answer requests from GitHub Actions with a
