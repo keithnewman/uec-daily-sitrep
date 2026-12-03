@@ -129,7 +129,7 @@ build_gold_season <- function(silver, footnotes, dictionary = gold_dictionary())
   }
   tables_out <- purrr::imap(out[partitioned], \(x, tbl) conform_gold(x, tbl, dictionary))
   for (tbl in names(tables_out)) {
-    log_debug("Gold {season}: {tbl} has {format_n(nrow(tables_out[[tbl]]))} row{?s}.")
+    log_debug("Gold {season}: {tbl} has {format_n(nrow(tables_out[[tbl]]))} rows.")
   }
   list(season = season, year_end = as.integer(year_end), tables = tables_out)
 }

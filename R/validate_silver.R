@@ -87,7 +87,7 @@ interrogate_silver <- function(silver, trusts, periods, tolerance = 0.02) {
   }
   check_columns(trusts, c("trust_code", "successor_code"), "trusts")
   check_columns(periods, c("year_end", "period_start", "period_end"), "periods")
-  log_info("Validating silver ({format_n(nrow(silver$trust))} trust row{?s}).")
+  log_info("Validating silver ({format_n(nrow(silver$trust))} trust rows).")
 
   bounds <- periods[c("year_end", "period_start", "period_end")]
   trust <- dplyr::left_join(silver$trust, bounds, by = "year_end")

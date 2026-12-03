@@ -113,14 +113,17 @@ pipeline_settings <- function() {
 #' Small steps used by the pipeline script:
 #'
 #' * `available_seasons()` keeps the seasons whose workbook NHS England has
-#'   published (others are warned about by [get_download_url()]). It stops if
-#'   none is, because then there is nothing to build.
+#'   published, i.e. whose `url` isn't `NA` (others are warned about by
+#'   [get_download_url()]). It stops if none is, because then there is nothing
+#'   to build.
 #' * `gold_manifest_seasons()` combines the season details for
 #'   [write_gold_manifest()]: reused seasons keep their cached details
 #'   (including when they were built), and built seasons take theirs from the
 #'   workbook.
 #'
 #' @param year_end Integer vector of season end years.
+#' @param url The workbook URL for each `year_end`, from [get_download_url()]
+#'   (the default).
 #' @param plan The plan from [plan_gold_seasons()].
 #' @param periods Built seasons' periods, from [sitrep_periods()].
 #' @param source_url The workbook URL of each season in `year_end`.
@@ -129,13 +132,15 @@ pipeline_settings <- function() {
 #' * `gold_manifest_seasons()`: a tibble with one row per season, as
 #'   [write_gold_manifest()] wants.
 #' @export
-available_seasons <- function(year_end) {
+available_seasons <- function(year_end, url = get_download_url(year_end)) {
   if (length(year_end) == 0L) {
     log_info("No seasons to build: every season is restored from the cache.")
     return(year_end)
   }
-  log_info("Checking which of {length(year_end)} season{?s} to build {?is/are} published.")
-  published <- year_end[!is.na(get_download_url(year_end))]
+  if (length(url) != length(year_end)) {
+    cli::cli_abort("{.var url} must have one element per {.var year_end}.")
+  }
+  published <- year_end[!is.na(url)]
   if (length(published) == 0L) {
     cli::cli_abort(c(
       "None of the seasons to build has a published workbook: {.val {season_label(year_end)}}.",

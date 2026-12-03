@@ -22,20 +22,32 @@ edit_manifest <- function(dir, f) {
   jsonlite::write_json(m, path, auto_unbox = TRUE, pretty = TRUE, null = "null")
 }
 
-test_that("a season freezes after the grace date in the year after it ends", {
-  frozen <- function(today) {
-    stats::setNames(season_frozen(2023:2027, as.Date(today)), 2023:2027)
-  }
-  # Summer: the current season (2025-26) is live; 2024-25 froze on 30 April.
-  expect_identical(unname(frozen("2026-06-01")), c(TRUE, TRUE, TRUE, FALSE, FALSE))
-  expect_identical(unname(frozen("2026-04-30")), c(TRUE, TRUE, FALSE, FALSE, FALSE))
-  expect_identical(unname(frozen("2026-05-01")), c(TRUE, TRUE, TRUE, FALSE, FALSE))
-  # December: a new season starts, and the previous one stays live until the next 30 April.
-  expect_identical(unname(frozen("2026-12-15")), c(TRUE, TRUE, TRUE, FALSE, FALSE))
-  expect_identical(unname(frozen("2027-05-01")), c(TRUE, TRUE, TRUE, TRUE, FALSE))
-  expect_identical(
-    season_frozen(2025L, as.Date("2026-04-01"), grace = "03-31"), TRUE
-  )
+test_that("a past season freezes three weeks after the end of its data", {
+  end_2425 <- as.Date("2025-03-30")
+  # The current season (2025-26 in summer 2026) is never frozen.
+  expect_true(season_frozen(2025L, end_2425, as.Date("2026-06-01")))
+  expect_false(season_frozen(2026L, as.Date("2026-03-29"), as.Date("2026-06-01")))
+  # In December, the season just ended is frozen 21 days after its last data.
+  expect_true(season_frozen(2026L, as.Date("2026-03-29"), as.Date("2026-12-03")))
+  expect_false(season_frozen(2026L, as.Date("2026-11-20"), as.Date("2026-12-11")))
+  expect_true(season_frozen(2026L, as.Date("2026-11-20"), as.Date("2026-12-12")))
+  # An unknown end is never frozen.
+  expect_false(season_frozen(2025L, as.Date(NA), as.Date("2026-06-01")))
+})
+
+test_that("a past season whose data could still be revised is rebuilt", {
+  cache <- cache_fixture()
+  plan <- plan_quietly(2025, cache = cache, dir = withr::local_tempdir(),
+                       today = as.Date("2025-04-15"))
+  # 2025-26 hasn't started on this date, so 2024-25 is current, not past.
+  expect_identical(plan$reason, "not frozen")
+  edit_manifest(cache, \(m) {
+    m$seasons[[1]]$period_end <- "2026-11-20"
+    m
+  })
+  plan <- plan_quietly(2025, cache = cache, dir = withr::local_tempdir(),
+                       today = as.Date("2026-12-01"))
+  expect_identical(plan$reason, "revisions still possible")
 })
 
 test_that("without a cache every season is built", {
@@ -182,6 +194,8 @@ test_that("available_seasons() keeps published seasons and stops if there are no
   expect_identical(available_seasons(c(2026L, 2027L)), 2026L)
   expect_identical(available_seasons(integer()), integer())
   expect_error(available_seasons(2027L), "None of the seasons")
+  expect_identical(available_seasons(c(2025L, 2026L), url = c(NA, "https://x")), 2026L)
+  expect_error(available_seasons(2026L, url = character()), "one element")
 })
 
 test_that("run_pipeline() logs an error when the pipeline fails, and rethrows it", {

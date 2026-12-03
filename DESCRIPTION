@@ -1,6 +1,6 @@
 Package: uec.daily.sitrep
 Title: UEC Daily SitRep Processing
-Version: 0.3.0
+Version: 0.3.1
 Authors@R:
     person("Keith", "Newman", , "knewma@hotmail.com", role = c("aut", "cre"))
 Description: Perform data pre-processing view a HTML dashboard for data in
@@ -10,9 +10,9 @@ Depends:
     R (>= 4.1.0)
 Imports:
     cli,
-    curl,
     dplyr,
     gt,
+    httr2,
     jsonlite,
     lubridate,
     nanoparquet,

@@ -75,7 +75,8 @@ write_gold_shared <- function(trusts, dir, issues, dictionary = gold_dictionary(
   purrr::walk2(tables, paths, write_gold_parquet)
   log_success(
     "Gold: wrote the shared tables ({format_n(nrow(tables$trusts))} trusts, ",
-    "{format_n(nrow(tables$validation_issues))} data-quality issue{?s})."
+    "{format_n(nrow(tables$validation_issues))} data-quality ",
+    "{cli::qty(nrow(tables$validation_issues))}issue{?s})."
   )
   paths
 }

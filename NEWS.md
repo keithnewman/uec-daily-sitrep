@@ -1,3 +1,23 @@
+# uec.daily.sitrep 0.3.1
+
+* NHS England's statistics pages answer requests from GitHub Actions with a
+  bot-protection challenge (HTTP 202), so the pipeline couldn't find any
+  workbook there. `get_download_url()` now looks for each season's link in
+  this order: the stored link in `inst/extdata/workbook_urls.csv` (see
+  `stored_workbook_urls()`), the statistics site's WordPress API (newest
+  uploads in the season's window, which the runners can reach), then the
+  season's page. If all fail, it is an error that names what each step
+  found, so the pipeline stops rather than leaving a season out. Only the
+  current season is skipped, with a warning, before its first workbook is
+  published. It has a new `current` argument.
+* Web requests use httr2 (now a dependency). A failed request is retried
+  twice; a bot-protection challenge isn't retried.
+* `available_seasons()` takes the workbook URLs in a new `url` argument, so the
+  pipeline looks each season up once per run.
+* A past season is now reused from the cache three weeks after the end of its
+  data (NHS England only revises figures for 14 days), instead of from the
+  following 30 April.
+
 # uec.daily.sitrep 0.3.0
 
 * The pipeline logs its progress (seasons planned, pages fetched, workbooks

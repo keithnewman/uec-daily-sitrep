@@ -5,12 +5,15 @@
 \alias{gold_manifest_seasons}
 \title{Pipeline helpers for seasons}
 \usage{
-available_seasons(year_end)
+available_seasons(year_end, url = get_download_url(year_end))
 
 gold_manifest_seasons(plan, periods, year_end, source_url)
 }
 \arguments{
 \item{year_end}{Integer vector of season end years.}
+
+\item{url}{The workbook URL for each \code{year_end}, from \code{\link[=get_download_url]{get_download_url()}}
+(the default).}
 
 \item{plan}{The plan from \code{\link[=plan_gold_seasons]{plan_gold_seasons()}}.}
 
@@ -29,8 +32,9 @@ gold_manifest_seasons(plan, periods, year_end, source_url)
 Small steps used by the pipeline script:
 \itemize{
 \item \code{available_seasons()} keeps the seasons whose workbook NHS England has
-published (others are warned about by \code{\link[=get_download_url]{get_download_url()}}). It stops if
-none is, because then there is nothing to build.
+published, i.e. whose \code{url} isn't \code{NA} (others are warned about by
+\code{\link[=get_download_url]{get_download_url()}}). It stops if none is, because then there is nothing
+to build.
 \item \code{gold_manifest_seasons()} combines the season details for
 \code{\link[=write_gold_manifest]{write_gold_manifest()}}: reused seasons keep their cached details
 (including when they were built), and built seasons take theirs from the

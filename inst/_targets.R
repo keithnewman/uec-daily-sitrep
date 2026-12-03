@@ -24,17 +24,20 @@ list(
     cue = tar_cue("always")
   ),
   tar_target(restored_files, as.character(unlist(season_plan$files)), format = "file"),
+  # Workbook links for the seasons to build, looked up once per run: the stored link, then the
+  # WordPress API, then the season page (see get_download_url()). Fails the run if a season's
+  # link can't be found. Always runs, so a newly published workbook is picked up. Reused
+  # seasons are never looked up or downloaded, so a broken old link can't fail a run.
+  tar_target(build_years, season_plan$year_end[season_plan$action == "build"]),
+  tar_target(build_urls, get_download_url(build_years), cue = tar_cue("always")),
   # Seasons to build whose workbook is published; unpublished ones are warned about and
-  # skipped. Reused seasons are never downloaded, so a broken old link can't fail a run.
-  tar_target(
-    available_years,
-    available_seasons(season_plan$year_end[season_plan$action == "build"])
-  ),
+  # skipped.
+  tar_target(available_years, available_seasons(build_years, url = build_urls)),
   # format = "url" tracks the remote ETag / Last-Modified, so a season is only
   # downloaded again when NHS England republishes it.
   tar_target(
     sitrep_url,
-    get_download_url(available_years),
+    build_urls[match(available_years, build_years)],
     pattern = map(available_years),
     format = "url"
   ),

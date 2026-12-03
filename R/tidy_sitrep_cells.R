@@ -60,7 +60,7 @@ tidy_sitrep_cells <- function(cells, lookup = metric_lookup()) {
     part <- tidy_sheet(x, lookup)
     log_debug(
       "Silver {season_label(x$year_end[[1]])}: sheet {.val {x$sheet[[1]]}} gave ",
-      "{format_n(nrow(part$trust))} trust and {format_n(nrow(part$england))} England row{?s}."
+      "{format_n(nrow(part$trust))} trust and {format_n(nrow(part$england))} England rows."
     )
     part
   })
@@ -68,7 +68,7 @@ tidy_sitrep_cells <- function(cells, lookup = metric_lookup()) {
   england <- purrr::map(parts, "england") |> purrr::list_rbind()
   log_success(
     "Silver {seasons}: {format_n(nrow(trust))} trust and {format_n(nrow(england))} England ",
-    "row{?s} in {format_elapsed(start)}."
+    "rows in {format_elapsed(start)}."
   )
   list(
     trust = dplyr::arrange(trust, .data$year_end, .data$date, .data$trust_code, .data$metric),

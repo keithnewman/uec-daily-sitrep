@@ -4,36 +4,54 @@
 \alias{get_download_url}
 \title{Find URL for the Excel data file}
 \usage{
-get_download_url(year_end)
+get_download_url(year_end, current = get_year_end(Sys.Date()))
 }
 \arguments{
 \item{year_end}{The end year for a data reporting period. For example,
 the 2022-23 period has a \code{year_end} value of 2023. A vector of year end
 values can be provided, and each of those pages will be searched to find
 the Excel data file for that year.}
+
+\item{current}{The current season's end year. Only this season can be
+skipped as not yet published.}
 }
 \value{
 A character vector of URLs for the Excel data sheets containing UEC
-Daily SitRep data, with one element per \code{year_end}. If the webpage or the
-Excel file does not (yet) exist for a year, that element is \code{NA} and a
-warning is raised for that year.
+Daily SitRep data, with one element per \code{year_end}. An element is \code{NA}
+only for the current season, when its workbook isn't published yet.
 }
 \description{
-Searches the webpage to find the location of the Excel spreadsheet
-containing the UEC Daily SitRep data.
+Finds the link to each season's UEC Daily SitRep Excel workbook on the NHS
+England statistics website.
 }
 \details{
-For each reporting period, there is an Excel spreadsheet containing daily
-figures. The filename of the Excel spreadsheet is not always the same, and
-from a particular year the filename has a different format, however the
-file name always contains the string "UEC-Daily-SitRep" and is in .xlsx
-format, so we search the page for a hyperlink matching this format. There
-is no guarantee that this will continue to remain consistent going into the
-future.
+Each season's link is looked for in this order, stopping at the first that
+gives one:
+\enumerate{
+\item \strong{The stored link} in \code{inst/extdata/workbook_urls.csv} (see
+\code{\link[=stored_workbook_urls]{stored_workbook_urls()}}). It needs no request. Finished seasons are kept
+there; the current season normally isn't, so that each week's new
+workbook is found, but a row can be added to pin it to a given file.
+\item \strong{The WordPress REST API} of the statistics site, which lists uploaded
+files. A season's workbooks are uploaded between 1 November of its first
+year and 1 November of its second, so the files uploaded in that window
+are listed newest first, 20 at a time and up to 200 in all, and the first
+whose name matches \verb{UEC-Daily-SitRep.*\\.xlsx$} is used. (The API's search
+doesn't find recent files, and they aren't always attached to the
+season's page, so neither is used.)
+\item \strong{The season's page}, which is searched for a link matching the same
+pattern. NHS England's CDN answers requests for its pages from
+GitHub-hosted runners with a bot-protection challenge, so this only works
+from other machines.
+}
 
-A failed request is tried twice more, after 5 and then 10 seconds. A
-season counts as unpublished only when its page doesn't exist (HTTP 404 or
-410), or loads but has no link to the workbook. Any other failure, such as
-a network error, a server error or an empty response, is an error, so that
-a temporary fault can't make the pipeline skip a season.
+A failed request is tried twice more, after 5 and then 10 seconds, except a
+bot-protection challenge, which isn't retried.
+
+If none of these gives a link, the current season (\code{current}) is skipped
+with a warning when the API or the page shows that no workbook has been
+published for it yet (no matching upload in its window, or a page that
+doesn't exist or has no workbook link). Otherwise, and always for a past
+season, it is an error, so that the pipeline fails rather than leaving a
+season out.
 }
