@@ -368,6 +368,35 @@ describe("the Illness view", () => {
     expect(summaries[1]).toContain("2 critical care beds were occupied");
     expect(await axeViolations(container)).toEqual([]);
   });
+
+  it("shows COVID-19 beds, which earlier seasons don't have", async () => {
+    const { container } = renderApp("?view=illness");
+    await screen.findByRole("heading", { level: 3, name: /^Beds occupied by COVID-19, England/ }, T);
+    // 10 + d % 6 at each of RAL and RH5, on day 20.
+    expect(container.textContent).toContain("On 14 Dec 2025, 24 beds were occupied by patients with confirmed COVID-19 in England");
+    expect(container.textContent).toContain("Published only since 2026-27, so earlier seasons have no line.");
+  });
+});
+
+describe("the Staff view", () => {
+  it("shows staff absences for England, and passes axe", async () => {
+    const { container } = renderApp("?view=staff");
+    await screen.findByRole("heading", { level: 2, name: "Staff: England" }, T);
+    expect(document.title).toBe("Staff absences - UEC Daily SitRep Explorer");
+    expect(screen.getByRole("link", { name: "Staff" }).getAttribute("aria-current")).toBe("page");
+    await screen.findByRole("heading", { level: 3, name: /^Staff absent, England/ }, T);
+    // 50 + 2d at each of RAL and RH5, on day 20.
+    expect(container.textContent).toContain(
+      "On 14 Dec 2025, 180 staff were absent from work through sickness or self-isolation in England",
+    );
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("shows a trust's staff absences from staff_daily", async () => {
+    const { container } = renderApp("?view=staff&place=RH5");
+    await screen.findByRole("heading", { level: 3, name: /^Staff absent, Somerset NHS Foundation Trust/ }, T);
+    expect(container.textContent).toContain("On 14 Dec 2025, 90 staff were absent");
+  });
 });
 
 describe("the Regions and trusts view", () => {

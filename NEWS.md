@@ -1,3 +1,71 @@
+# uec.daily.sitrep 0.4.0
+
+* The 2026-27 workbooks are read alongside the earlier ones. Their layout
+  changed: two new sheets, no void-bed columns on the G&A sheets, renamed
+  labels, and a column counter beside the table on some sheets. Silver now
+  matches metric labels ignoring case, `metric_lookup.csv` can list several
+  wordings of a metric, and cells outside both the table's columns and its
+  rows are dropped (a stray value inside either is still an error).
+* New metrics: `covid_beds_occupied` (beds occupied by confirmed COVID-19
+  patients, in `illness_daily`) and `staff_absences` (staff absent through
+  sickness or self-isolation, in a new `staff_daily` table, topic `staff`),
+  both published from 2026-27. Both are summed in `region_daily` and published
+  in `england_daily`.
+* The dashboard's Illness view shows beds occupied by COVID-19, and a new Staff
+  view shows staff absences. Void-bed charts note that NHS England published
+  them from 2022-23 to 2025-26 only.
+* On screens narrower than 52em (832px at the default text size), the
+  dashboard's view links collapse behind a Menu button, so the sticky nav stays
+  one row high.
+* The dashboard's data-quality warning box is now collapsed by default, showing
+  one summary line (with the number of figures that failed a check); open it to
+  see the full list.
+* `pipeline_version()` is now `"4"`, so every cached season rebuilds.
+* Web requests (pages, the WordPress API, workbooks and the gold cache) are
+  retried by httr2: network failures and transient statuses (408, 429, 500,
+  502, 503, 504) up to three tries, waiting 5s then 10s. Other statuses, such
+  as 403, are no longer retried. A response that arrives but can't be used (an
+  empty page, or a download that isn't a workbook) is still retried as before.
+  Downloads now use httr2 rather than `download.file()`, with a 10-minute
+  timeout.
+
+# uec.daily.sitrep 0.3.1
+
+* NHS England's statistics pages answer requests from GitHub Actions with a
+  bot-protection challenge (HTTP 202), so the pipeline couldn't find any
+  workbook there. `get_download_url()` now looks for each season's link in
+  this order: the stored link in `inst/extdata/workbook_urls.csv` (see
+  `stored_workbook_urls()`), the statistics site's WordPress API (newest
+  uploads in the season's window, which the runners can reach), then the
+  season's page. If all fail, it is an error that names what each step
+  found, so the pipeline stops rather than leaving a season out. Only the
+  current season is skipped, with a warning, before its first workbook is
+  published. It has a new `current` argument.
+* Web requests use httr2 (now a dependency). A failed request is retried
+  twice; a bot-protection challenge isn't retried.
+* `available_seasons()` takes the workbook URLs in a new `url` argument, so the
+  pipeline looks each season up once per run.
+* A past season is now reused from the cache three weeks after the end of its
+  data (NHS England only revises figures for 14 days), instead of from the
+  following 30 April.
+
+# uec.daily.sitrep 0.3.0
+
+* The pipeline logs its progress (seasons planned, pages fetched, workbooks
+  downloaded, rows in each layer, validation results and files written). Choose
+  the level with the new `log_level` argument of `run_pipeline()`, the option
+  `uec.daily.sitrep.log_level` or the environment variable `UEC_LOG_LEVEL`; see
+  `pipeline_log_level()`. The manual pipeline workflow has a `log_level` input.
+* `get_download_url()` retries failed requests, and treats a season as
+  unpublished only when its page is missing (404 or 410) or has no workbook
+  link. Any other failure, such as an empty response, is now an error, rather
+  than a confusing one from rvest or a season silently left out.
+* `download_sitrep_files()` retries failed downloads, rejects files that aren't
+  Excel workbooks, and takes the workbook URLs in a new `url` argument, so the
+  pipeline requests each NHS England page once less.
+* The pipeline notices a new season on 1 December even with a persistent
+  `targets` store.
+
 # uec.daily.sitrep 0.2.1
 
 * The dashboard and its data are now deployed to GitHub Pages, weekly and on

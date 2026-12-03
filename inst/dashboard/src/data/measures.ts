@@ -11,7 +11,8 @@ export type MeasureKey =
   | "ls7" | "ls14" | "rsvfree" | "closures" | "diverts"
   | "spare" | "core" | "adult_core" | "adult_esc"
   | `${Exclude<BedType, "ga">}_${BedStat}`
-  | "fluga" | "flucc" | "noro_adult" | "noro_adult_free" | "noro_paed" | "noro_paed_free";
+  | "fluga" | "flucc" | "noro_adult" | "noro_adult_free" | "noro_paed" | "noro_paed_free"
+  | "covid" | "absences";
 
 export interface Measure {
   key: MeasureKey;
@@ -227,6 +228,15 @@ export const MEASURES: Measure[] = [
     get: col("noro_paed_beds_closed_unoccupied"),
   },
   {
+    key: "covid", label: "Beds occupied by COVID-19", tile: "beds occupied by COVID-19", unit: "count",
+    metrics: ["covid_beds_occupied"], noun: "beds were occupied by patients with confirmed COVID-19",
+    get: col("covid_beds_occupied"),
+  },
+  {
+    key: "absences", label: "Staff absent", tile: "staff absent", unit: "count", metrics: ["staff_absences"],
+    noun: "staff were absent from work through sickness or self-isolation", get: col("staff_absences"),
+  },
+  {
     key: "closures", label: "A&E closures", tile: "A&E closures", unit: "count", metrics: ["ae_closures"],
     noun: "A&E closures were reported", get: (r) => r.ae_closures ?? null,
   },
@@ -283,7 +293,7 @@ function bedTypeDefinitions(b: BedTypeInfo): Partial<Record<MeasureKey, Definiti
   if (b.hasVoid) {
     defs[bedKey(b.id, "void")] = {
       source: "guidance", url: GUIDANCE_WEB_FORM,
-      text: `${Words} that are unoccupied and unavailable to new admissions. The workbooks label them as unavailable to non-COVID admissions. Not published in 2021-22.`,
+      text: `${Words} that are unoccupied and unavailable to new admissions. The workbooks label them as unavailable to non-COVID admissions. Published from 2022-23 to 2025-26.`,
     };
   }
   return defs;
@@ -309,10 +319,12 @@ export const DEFINITIONS: Record<MeasureKey, Definition> = {
   rsv: { source: "footnotes", text: "Paediatric beds closed due to RSV. The number of those closed beds that are unoccupied is published separately." },
   ls21: { source: "footnotes", text: "Beds occupied by patients with a length of stay of 21 days or more. The Beds page also shows 7 and 14 days or more." },
   esc: { source: "guidance", url: GUIDANCE_2021, text: "G&A escalation beds available on the day of reporting: beds opened in response to immediate or growing operational pressure, on a strictly temporary basis. Published from 2023-24 onwards, alongside core beds." },
-  void: { source: "guidance", url: GUIDANCE_WEB_FORM, text: "General and acute beds that are unoccupied and unavailable to new admissions. The workbooks label them as unavailable to non-COVID admissions. Not published in 2021-22." },
+  void: { source: "guidance", url: GUIDANCE_WEB_FORM, text: "General and acute beds that are unoccupied and unavailable to new admissions. The workbooks label them as unavailable to non-COVID admissions. Published from 2022-23 to 2025-26." },
   ls7: { source: "footnotes", text: "Beds occupied by patients with a length of stay of 7 days or more. This includes those staying 14 and 21 days or more." },
   ls14: { source: "footnotes", text: "Beds occupied by patients with a length of stay of 14 days or more. This includes those staying 21 days or more." },
   rsvfree: { source: "footnotes", text: "Of the paediatric beds closed due to RSV, the number that are unoccupied." },
+  covid: { source: "footnotes", text: "Beds occupied by patients with confirmed COVID-19, as a snapshot at 08:00 on the day. Published from 2026-27 onwards." },
+  absences: { source: "footnotes", text: "Staff absent from work through sickness or self-isolation, at acute trusts. Published from 2026-27 onwards." },
   closures: { source: "guidance", url: GUIDANCE_WEB_FORM, text: "Unplanned, unilateral closures of an A&E department to admissions, made without agreement from neighbouring trusts or the ambulance trust. Counts cover the 24 hours from midnight to 23:59:59 on the day before reporting." },
   diverts: { source: "guidance", url: GUIDANCE_WEB_FORM, text: "The number of occasions when an A&E department agreed a temporary move of patients to other A&E departments, for respite and not to meet a clinical need. Counts cover the 24 hours from midnight to 23:59:59 on the day before reporting." },
 };
@@ -333,3 +345,6 @@ export const ABBREVIATIONS: Record<string, string> = {
 
 /** Seasons whose total G&A figures the gold layer derives (see derive_ga_totals()). */
 export const DERIVED_TOTAL_SEASONS = ["2021-22"];
+
+/** Gold columns first published in 2026-27, from the workbook's new sheets. */
+export const NEW_IN_2026_27: readonly MetricName[] = ["covid_beds_occupied", "staff_absences"];

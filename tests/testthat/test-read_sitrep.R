@@ -86,6 +86,18 @@ test_that("bad inputs give clear errors", {
   expect_error(read_sitrep_sheet(sample_2425(), "Nope", 2025), "Nope")
 })
 
+test_that("the trust table ends at the first blank row, ignoring cells right of the table", {
+  table <- data.frame(
+    a = c("NHS England Region", "-", NA, "London", NA, "Source: NHS England", NA, "1. A note"),
+    b = c("Code", "-", NA, "RAL", NA, NA, NA, NA),
+    c = c("Name", "ENGLAND (All Acute Trusts)", NA, "Royal Free", NA, NA, NA, NA),
+    d = c("46349", "5", NA, "1", NA, NA, NA, NA),
+    # From 2026-27, a column counter right of the table in the row after the England rows.
+    e = c(NA, NA, "11", NA, NA, NA, NA, NA)
+  )
+  expect_identical(find_table_end(table), 5L)
+})
+
 test_that("every season's workbook parses (local pipeline-data/raw files only)", {
   raw <- testthat::test_path("..", "..", "pipeline-data", "raw")
   files <- list.files(raw, pattern = "^uec_sitrep_.*\\.xlsx$", full.names = TRUE)

@@ -1,7 +1,7 @@
 {
   "name": "uec-daily-sitrep-explorer",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.4.0",
   "description": "UEC Daily SitRep Explorer: a static, client-side dashboard of NHS England UEC Daily SitRep data. Unofficial; not affiliated with NHS England.",
   "type": "module",
   "engines": {

@@ -44,6 +44,7 @@ interrogate_gold <- function(gold, dictionary = gold_dictionary()) {
   if (!is.list(gold) || is.data.frame(gold) || is.null(names(gold))) {
     cli::cli_abort("{.var gold} must be the named list of tables returned by {.fn read_gold}.")
   }
+  log_info("Validating gold ({length(gold)} table{?s}).")
   tables <- gold_tables()
   # The validation table is written after these checks, so it isn't expected here.
   tables <- tables[tables$table != "validation", ]

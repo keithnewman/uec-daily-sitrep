@@ -7,6 +7,7 @@ write_validation_report <- function(validation, path) {
   }
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   writeLines(validation_report_html(validation), path, useBytes = TRUE)
+  log_info("Wrote the {validation$title} to {.file {path}}.")
   path
 }
 

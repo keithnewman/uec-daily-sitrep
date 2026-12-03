@@ -10,7 +10,9 @@ settings <- uec.daily.sitrep::pipeline_settings()
 gold_dir <- settings$gold_dir
 
 list(
-  tar_target(years, 2022:get_year_end(Sys.Date())),
+  # Always runs: targets doesn't see the date change, so a persistent store would otherwise
+  # miss a new season starting on 1 December.
+  tar_target(years, 2022:get_year_end(Sys.Date()), cue = tar_cue("always")),
   # Which seasons to build from source, and which to reuse from the cache (the previously
   # published gold files). Reused seasons' files are copied into gold_dir. It always runs,
   # because the date, the cache and the rebuild request can all change between runs.
@@ -22,25 +24,28 @@ list(
     cue = tar_cue("always")
   ),
   tar_target(restored_files, as.character(unlist(season_plan$files)), format = "file"),
+  # Workbook links for the seasons to build, looked up once per run: the stored link, then the
+  # WordPress API, then the season page (see get_download_url()). Fails the run if a season's
+  # link can't be found. Always runs, so a newly published workbook is picked up. Reused
+  # seasons are never looked up or downloaded, so a broken old link can't fail a run.
+  tar_target(build_years, season_plan$year_end[season_plan$action == "build"]),
+  tar_target(build_urls, get_download_url(build_years), cue = tar_cue("always")),
   # Seasons to build whose workbook is published; unpublished ones are warned about and
-  # skipped. Reused seasons are never downloaded, so a broken old link can't fail a run.
-  tar_target(
-    available_years,
-    available_seasons(season_plan$year_end[season_plan$action == "build"])
-  ),
+  # skipped.
+  tar_target(available_years, available_seasons(build_years, url = build_urls)),
   # format = "url" tracks the remote ETag / Last-Modified, so a season is only
   # downloaded again when NHS England republishes it.
   tar_target(
     sitrep_url,
-    get_download_url(available_years),
+    build_urls[match(available_years, build_years)],
     pattern = map(available_years),
     format = "url"
   ),
   tar_target(
     sitrep_file,
     {
-      sitrep_url # dependency: re-download when the remote file changes
-      download_sitrep_files(available_years, dest = settings$raw_dir)
+      # Depends on sitrep_url, so a season is re-downloaded when the remote file changes.
+      download_sitrep_files(available_years, dest = settings$raw_dir, url = sitrep_url)
     },
     pattern = map(available_years, sitrep_url),
     format = "file"

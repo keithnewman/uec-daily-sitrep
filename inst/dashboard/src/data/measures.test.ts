@@ -23,11 +23,13 @@ describe("the measure tables", () => {
     expect(m.metrics.length).toBeGreaterThan(0);
     for (const c of m.metrics) {
       expect(METRICS).toContain(c);
-      // A&E figures come from ae_daily; everything else from the trust tables, and
+      // A&E figures come from ae_daily and staff figures from staff_daily (the views that
+      // show them read those tables); everything else from the default trust tables, and
       // the region and England tables for those places.
-      const tables = c.startsWith("ae_") ? ["ae_daily"] : [...TRUST_TABLES, "region_daily", "england_daily"];
+      const own = c.startsWith("ae_") ? "ae_daily" : c.startsWith("staff_") ? "staff_daily" : null;
+      const tables = own === "ae_daily" ? [own] : [...(own ? [own] : TRUST_TABLES), "region_daily", "england_daily"];
       const holding = tables.filter((t) => TABLE_COLUMNS[t]?.includes(c));
-      expect(holding.length, `${c} in ${tables.join(", ")}`).toBe(c.startsWith("ae_") ? 1 : 3);
+      expect(holding.length, `${c} in ${tables.join(", ")}`).toBe(own === "ae_daily" ? 1 : 3);
     }
   });
 

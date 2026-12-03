@@ -22,20 +22,32 @@ edit_manifest <- function(dir, f) {
   jsonlite::write_json(m, path, auto_unbox = TRUE, pretty = TRUE, null = "null")
 }
 
-test_that("a season freezes after the grace date in the year after it ends", {
-  frozen <- function(today) {
-    stats::setNames(season_frozen(2023:2027, as.Date(today)), 2023:2027)
-  }
-  # Summer: the current season (2025-26) is live; 2024-25 froze on 30 April.
-  expect_identical(unname(frozen("2026-06-01")), c(TRUE, TRUE, TRUE, FALSE, FALSE))
-  expect_identical(unname(frozen("2026-04-30")), c(TRUE, TRUE, FALSE, FALSE, FALSE))
-  expect_identical(unname(frozen("2026-05-01")), c(TRUE, TRUE, TRUE, FALSE, FALSE))
-  # December: a new season starts, and the previous one stays live until the next 30 April.
-  expect_identical(unname(frozen("2026-12-15")), c(TRUE, TRUE, TRUE, FALSE, FALSE))
-  expect_identical(unname(frozen("2027-05-01")), c(TRUE, TRUE, TRUE, TRUE, FALSE))
-  expect_identical(
-    season_frozen(2025L, as.Date("2026-04-01"), grace = "03-31"), TRUE
-  )
+test_that("a past season freezes three weeks after the end of its data", {
+  end_2425 <- as.Date("2025-03-30")
+  # The current season (2025-26 in summer 2026) is never frozen.
+  expect_true(season_frozen(2025L, end_2425, as.Date("2026-06-01")))
+  expect_false(season_frozen(2026L, as.Date("2026-03-29"), as.Date("2026-06-01")))
+  # In December, the season just ended is frozen 21 days after its last data.
+  expect_true(season_frozen(2026L, as.Date("2026-03-29"), as.Date("2026-12-03")))
+  expect_false(season_frozen(2026L, as.Date("2026-11-20"), as.Date("2026-12-11")))
+  expect_true(season_frozen(2026L, as.Date("2026-11-20"), as.Date("2026-12-12")))
+  # An unknown end is never frozen.
+  expect_false(season_frozen(2025L, as.Date(NA), as.Date("2026-06-01")))
+})
+
+test_that("a past season whose data could still be revised is rebuilt", {
+  cache <- cache_fixture()
+  plan <- plan_quietly(2025, cache = cache, dir = withr::local_tempdir(),
+                       today = as.Date("2025-04-15"))
+  # 2025-26 hasn't started on this date, so 2024-25 is current, not past.
+  expect_identical(plan$reason, "not frozen")
+  edit_manifest(cache, \(m) {
+    m$seasons[[1]]$period_end <- "2026-11-20"
+    m
+  })
+  plan <- plan_quietly(2025, cache = cache, dir = withr::local_tempdir(),
+                       today = as.Date("2026-12-01"))
+  expect_identical(plan$reason, "revisions still possible")
 })
 
 test_that("without a cache every season is built", {
@@ -51,10 +63,11 @@ test_that("without a cache every season is built", {
 test_that("frozen seasons in the cache are restored, with their checksums and details", {
   cache <- cache_fixture()
   out <- withr::local_tempdir()
-  expect_message(
-    plan <- plan_gold_seasons(2024:2026, cache = cache, dir = out, today = summer),
-    "2024-25: reuse"
+  withr::local_options(uec.daily.sitrep.log_level = "info")
+  msgs <- testthat::capture_messages(
+    plan <- plan_gold_seasons(2024:2026, cache = cache, dir = out, today = summer)
   )
+  expect_true(any(grepl("Season 2024-25: reuse \\(restored from cache\\)", msgs)))
   expect_identical(plan$action, c("build", "reuse", "build"))
   expect_identical(plan$reason, c("not in cache", "restored from cache", "not frozen"))
   files <- plan$files[[2]]
@@ -72,7 +85,7 @@ test_that("frozen seasons in the cache are restored, with their checksums and de
 test_that("a cache URL is fetched relative to the published directory", {
   cache <- cache_fixture()
   fetched <- character()
-  local_mocked_bindings(download_file = function(url, path) {
+  local_mocked_bindings(download_file = function(url, path, ...) {
     fetched <<- c(fetched, url)
     rel <- sub("^https://example.org/site/data/", "", url)
     if (!file.copy(file.path(cache, rel), path, overwrite = TRUE)) stop("404")
@@ -181,6 +194,19 @@ test_that("available_seasons() keeps published seasons and stops if there are no
   expect_identical(available_seasons(c(2026L, 2027L)), 2026L)
   expect_identical(available_seasons(integer()), integer())
   expect_error(available_seasons(2027L), "None of the seasons")
+  expect_identical(available_seasons(c(2025L, 2026L), url = c(NA, "https://x")), 2026L)
+  expect_error(available_seasons(2026L, url = character()), "one element")
+})
+
+test_that("run_pipeline() logs an error when the pipeline fails, and rethrows it", {
+  local_mocked_bindings(tar_make = function(...) stop("boom"), .package = "targets")
+  withr::local_options(uec.daily.sitrep.log_level = "error")
+  out <- file.path(withr::local_tempdir(), "data")
+  expect_error(
+    expect_message(run_pipeline(output_dir = out, log_level = "error"),
+                   "The pipeline failed", class = "uec_log_error"),
+    "boom"
+  )
 })
 
 test_that("pipeline settings come from the environment, with local defaults", {
@@ -198,17 +224,20 @@ test_that("pipeline settings come from the environment, with local defaults", {
 })
 
 test_that("run_pipeline() passes its settings to the pipeline and restores the environment", {
-  withr::local_envvar(UEC_CACHE = "before", UEC_REBUILD_ALL = NA)
+  withr::local_envvar(UEC_CACHE = "before", UEC_REBUILD_ALL = NA, UEC_LOG_LEVEL = NA)
   seen <- NULL
   local_mocked_bindings(
     tar_make = function(script, store, ...) {
-      seen <<- list(script = script, store = store, settings = pipeline_settings())
+      seen <<- list(script = script, store = store, settings = pipeline_settings(),
+                    log_level = Sys.getenv("UEC_LOG_LEVEL"))
     },
     .package = "targets"
   )
   out <- file.path(withr::local_tempdir(), "data")
-  manifest <- run_pipeline(store = "s", output_dir = out, cache = "https://x",
-                           rebuild_all = TRUE)
+  manifest <- suppressMessages(
+    run_pipeline(store = "s", output_dir = out, cache = "https://x", rebuild_all = TRUE,
+                 log_level = "DEBUG")
+  )
   expect_identical(manifest, file.path(out, "gold", "manifest.json"))
   expect_identical(seen$store, "s")
   expect_true(endsWith(seen$script, "_targets.R"))
@@ -216,5 +245,10 @@ test_that("run_pipeline() passes its settings to the pipeline and restores the e
   expect_true(seen$settings$rebuild_all)
   expect_identical(Sys.getenv("UEC_CACHE"), "before")
   expect_identical(Sys.getenv("UEC_REBUILD_ALL", unset = NA), NA_character_)
+  # The pipeline process gets the log level through the environment.
+  expect_identical(seen$log_level, "debug")
+  expect_identical(Sys.getenv("UEC_LOG_LEVEL", unset = NA), NA_character_)
+  expect_identical(getOption("uec.daily.sitrep.log_level"), "off")
   expect_error(run_pipeline(output_dir = out, rebuild_all = "yes"), "rebuild_all")
+  expect_error(run_pipeline(output_dir = out, log_level = "loud"), "log_level")
 })

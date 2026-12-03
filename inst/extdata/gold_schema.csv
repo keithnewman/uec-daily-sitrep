@@ -14,6 +14,11 @@ ae_daily,year_end,integer,FALSE,"Year the season ends, e.g. 2026 for 2025-26"
 ae_daily,date,date,TRUE,Date of the observation
 ae_daily,trust_code,string,TRUE,"Trust code; join to trusts for the full name"
 ae_daily,region,string,FALSE,NHS England region of the trust in this season
+staff_daily,season,string,TRUE,"Winter season, e.g. 2025-26"
+staff_daily,year_end,integer,FALSE,"Year the season ends, e.g. 2026 for 2025-26"
+staff_daily,date,date,TRUE,Date of the observation
+staff_daily,trust_code,string,TRUE,"Trust code; join to trusts for the full name"
+staff_daily,region,string,FALSE,NHS England region of the trust in this season
 region_daily,season,string,TRUE,"Winter season, e.g. 2025-26"
 region_daily,year_end,integer,FALSE,"Year the season ends, e.g. 2026 for 2025-26"
 region_daily,date,date,TRUE,Date of the observation

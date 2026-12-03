@@ -46,9 +46,16 @@ holds the dates and the metric comes from the sheet name.
 
 Metric names come from the sheet name and the header label, looked up in
 \code{inst/extdata/metric_lookup.csv} (the variable codes in the workbook are
-wrong on several sheets, so they are not used). A sheet and label that are
-not in the lookup are an error, so a change in the workbook layout can't
-pass unnoticed.
+wrong on several sheets, so they are not used). Labels are matched ignoring
+case and spacing, and a metric whose label changed between seasons has a
+row for each label. A sheet and label that are not in the lookup are an
+error, so a change in the workbook layout can't pass unnoticed.
+
+The table is the cells in a header column (to the right of Name) and a
+named row (below the header). A value in a header column of an unnamed row,
+or in a named row outside the header columns, is an error. Cells outside
+both are dropped: from 2026-27 some sheets have a column counter to the
+right of the table, in the row between the England rows and the trusts.
 
 Values of \code{"-"} become \code{NA}. Empty cells have no row at all. Any other value
 that is not a number is an error. Trust codes lose any footnote marker

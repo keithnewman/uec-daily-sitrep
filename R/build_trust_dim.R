@@ -29,6 +29,7 @@
 #' }
 build_trust_dim <- function(trust, mergers = trust_mergers()) {
   check_columns(trust, c("season", "year_end", "trust_code", "trust_name", "region"), "trust")
+  log_debug("Building the trust dimension from {format_n(nrow(trust))} rows.")
   dplyr::distinct(trust[c("season", "year_end", "trust_code", "trust_name", "region")]) |>
     dplyr::arrange(.data$trust_code, dplyr::desc(.data$year_end), .data$trust_name, .data$region) |>
     dplyr::summarise(

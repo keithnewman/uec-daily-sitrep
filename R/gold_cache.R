@@ -22,11 +22,10 @@
 #'
 #' @details
 #' A season's workbook is republished weekly from late November to about the
-#' end of March, so the 1 December boundary of [get_year_end()] can't tell
-#' whether it is still changing. The current season is always rebuilt. The
-#' previous season is also rebuilt until the grace date (30 April) after the
-#' current season's year end starts, i.e. until 30 April of `year_end + 1`.
-#' Older seasons are frozen.
+#' end of March, and NHS England only revises figures for 14 days. So the
+#' current season is always rebuilt, and a past season is frozen once three
+#' weeks have passed since the last day its data covers (`period_end` in the
+#' cache's manifest).
 #'
 #' @param year_end Integer vector of season end years to plan.
 #' @param cache Where the previous gold files are: the URL of the published
@@ -70,20 +69,22 @@ plan_gold_seasons <- function(year_end, cache = NULL, dir, rebuild_all = FALSE,
     source_url = NA_character_,
     built_at = NA_character_
   )
-  frozen <- season_frozen(year_end, today)
+  # Only past seasons can be frozen; whether one is depends on its period_end, from the cache.
+  past <- year_end < get_year_end(today)
+  log_info("Planning {length(year_end)} season{?s}; {sum(past)} {?is/are} past.")
   if (rebuild_all) {
-    plan$reason[frozen] <- "rebuild requested"
-  } else if (!any(frozen)) {
+    plan$reason[past] <- "rebuild requested"
+  } else if (!any(past)) {
     # Nothing could be reused, so there is no need to read the cache.
   } else if (is.null(cache) || !nzchar(cache)) {
-    plan$reason[frozen] <- "no cache"
+    plan$reason[past] <- "no cache"
   } else {
     manifest <- read_cache_manifest(cache)
     if (is.null(manifest)) {
-      plan$reason[frozen] <- "cache unavailable"
+      plan$reason[past] <- "cache unavailable"
     } else {
-      for (i in which(frozen)) {
-        restored <- restore_cached_season(manifest, plan$season[[i]], cache, dir)
+      for (i in which(past)) {
+        restored <- restore_cached_season(manifest, plan$season[[i]], cache, dir, today)
         plan$reason[[i]] <- restored$reason
         if (!is.null(restored$entry)) {
           e <- restored$entry
@@ -98,31 +99,31 @@ plan_gold_seasons <- function(year_end, cache = NULL, dir, rebuild_all = FALSE,
       }
     }
   }
-  cli::cli_inform(c(
-    "Gold seasons:",
-    stats::setNames(paste0(plan$season, ": ", plan$action, " (", plan$reason, ")"),
-                    rep("*", nrow(plan)))
-  ))
+  for (i in seq_len(nrow(plan))) {
+    log_info("Season {plan$season[[i]]}: {plan$action[[i]]} ({plan$reason[[i]]}).")
+  }
   plan
 }
 
-# Month and day of the grace date after which the previous season is frozen.
-freeze_grace <- function() {
-  "04-30"
+# NHS England only revises figures for 14 days; a week's margin on top.
+revision_days <- function() {
+  21L
 }
 
-# TRUE for seasons whose workbook has stopped changing: older than the current season, and
-# past the grace date in the year after the season ended.
-season_frozen <- function(year_end, today = Sys.Date(), grace = freeze_grace()) {
-  current <- get_year_end(today)
-  grace_date <- as.Date(paste0(as.integer(year_end) + 1L, "-", grace))
-  year_end < current & today > grace_date
+# TRUE for seasons whose figures can't change any more: older than the current season, and
+# more than revision_days() past the last day their data covers. An unknown period_end is
+# never frozen.
+season_frozen <- function(year_end, period_end, today = Sys.Date(), days = revision_days()) {
+  past <- year_end < get_year_end(today)
+  out <- past & !is.na(period_end) & today > as.Date(period_end) + days
+  out %in% TRUE
 }
 
 # Reads the cache's manifest.json, or warns and returns NULL if it can't.
 read_cache_manifest <- function(cache) {
   tmp <- tempfile(fileext = ".json")
   on.exit(unlink(tmp), add = TRUE)
+  log_debug("Reading the gold cache manifest from {.path {cache}}.")
   tryCatch(
     {
       fetch_cache_file(cache, "manifest.json", tmp)
@@ -145,13 +146,18 @@ read_cache_manifest <- function(cache) {
 
 # Restores one season from the cache into `dir`. Returns the reason, plus the manifest
 # entry and restored paths when the season is reused (entry is NULL otherwise).
-restore_cached_season <- function(manifest, season, cache, dir) {
+restore_cached_season <- function(manifest, season, cache, dir, today = Sys.Date()) {
   no <- function(reason) list(reason = reason, entry = NULL, files = character())
   entries <- purrr::keep(manifest$seasons, \(s) identical(s$season, season))
   if (length(entries) != 1L) {
     return(no("not in cache"))
   }
   entry <- entries[[1]]
+  period_end <- as_cached_date(entry$period_end)
+  year_end <- as.integer(substr(season, 1L, 4L)) + 1L
+  if (!season_frozen(year_end, period_end, today)) {
+    return(no(if (is.na(period_end)) "no period end in cache" else "revisions still possible"))
+  }
   if (!identical(as.character(entry$pipeline_version), pipeline_version())) {
     return(no("pipeline version changed"))
   }
@@ -195,20 +201,22 @@ restore_cached_season <- function(manifest, season, cache, dir) {
     ))
     return(no("checksum mismatch"))
   }
+  log_debug("Fetched and checked {length(paths)} cached file{?s} for season {season}.")
   dest <- file.path(dir, paths)
   purrr::walk(unique(dirname(dest)), dir.create, recursive = TRUE, showWarnings = FALSE)
   if (!all(file.copy(file.path(staging, paths), dest, overwrite = TRUE))) {
     cli::cli_abort("Can't copy the cached files for season {.val {season}} into {.path {dir}}.")
   }
+  log_success("Restored season {season} from the cache.")
   list(reason = "restored from cache", entry = entry, files = unname(dest))
 }
 
 # Copies `path` (relative to the cache) from a cache URL or directory to `dest`.
 fetch_cache_file <- function(cache, path, dest) {
   dir.create(dirname(dest), recursive = TRUE, showWarnings = FALSE)
+  log_debug("Fetching {.file {path}} from the cache.")
   if (grepl("^https?://", cache)) {
-    # download.file() warns as well as erroring on a 404; the error says enough.
-    suppressWarnings(download_file(paste0(sub("/+$", "", cache), "/", path), dest))
+    download_file(paste0(sub("/+$", "", cache), "/", path), dest)
   } else {
     src <- file.path(cache, path)
     if (!file.exists(src)) {

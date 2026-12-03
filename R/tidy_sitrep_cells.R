@@ -17,9 +17,16 @@
 #'
 #' Metric names come from the sheet name and the header label, looked up in
 #' `inst/extdata/metric_lookup.csv` (the variable codes in the workbook are
-#' wrong on several sheets, so they are not used). A sheet and label that are
-#' not in the lookup are an error, so a change in the workbook layout can't
-#' pass unnoticed.
+#' wrong on several sheets, so they are not used). Labels are matched ignoring
+#' case and spacing, and a metric whose label changed between seasons has a
+#' row for each label. A sheet and label that are not in the lookup are an
+#' error, so a change in the workbook layout can't pass unnoticed.
+#'
+#' The table is the cells in a header column (to the right of Name) and a
+#' named row (below the header). A value in a header column of an unnamed row,
+#' or in a named row outside the header columns, is an error. Cells outside
+#' both are dropped: from 2026-27 some sheets have a column counter to the
+#' right of the table, in the row between the England rows and the trusts.
 #'
 #' Values of `"-"` become `NA`. Empty cells have no row at all. Any other value
 #' that is not a number is an error. Trust codes lose any footnote marker
@@ -52,10 +59,24 @@
 #' }
 tidy_sitrep_cells <- function(cells, lookup = metric_lookup()) {
   check_columns(cells, c("year_end", "sheet", "row", "col", "value"), "cells")
+  start <- Sys.time()
+  seasons <- season_label(sort(unique(cells$year_end)))
   groups <- split(cells, list(cells$year_end, cells$sheet), drop = TRUE)
-  parts <- purrr::map(groups, \(x) tidy_sheet(x, lookup))
+  log_info("Silver {seasons}: tidying {length(groups)} sheet{?s}.")
+  parts <- purrr::map(groups, \(x) {
+    part <- tidy_sheet(x, lookup)
+    log_debug(
+      "Silver {season_label(x$year_end[[1]])}: sheet {.val {x$sheet[[1]]}} gave ",
+      "{format_n(nrow(part$trust))} trust and {format_n(nrow(part$england))} England rows."
+    )
+    part
+  })
   trust <- purrr::map(parts, "trust") |> purrr::list_rbind()
   england <- purrr::map(parts, "england") |> purrr::list_rbind()
+  log_success(
+    "Silver {seasons}: {format_n(nrow(trust))} trust and {format_n(nrow(england))} England ",
+    "rows in {format_elapsed(start)}."
+  )
   list(
     trust = dplyr::arrange(trust, .data$year_end, .data$date, .data$trust_code, .data$metric),
     england = dplyr::arrange(england, .data$year_end, .data$date, .data$aggregate, .data$metric)
@@ -104,11 +125,23 @@ tidy_sheet <- function(x, lookup) {
   )
 
   vals <- body[body$col > name_col, c("row", "col", "value")]
-  stray <- setdiff(unique(vals$col), columns$col)
+  in_cols <- vals$col %in% columns$col
+  in_rows <- vals$row %in% ids$row[!is.na(ids$trust_name)]
+  outside <- !in_cols & !in_rows
+  if (any(outside)) {
+    log_debug(
+      "Silver: dropping {sum(outside)} cell{?s} outside the table in ", cli_escape(where), ", ",
+      "row{?s} {unique(vals$row[outside])}."
+    )
+    vals <- vals[!outside, ]
+    in_cols <- in_cols[!outside]
+    in_rows <- in_rows[!outside]
+  }
+  stray <- unique(vals$col[!in_cols])
   if (length(stray) > 0L) {
     cli::cli_abort(paste("{length(stray)} data column{?s} {stray} of", where, "has no header."))
   }
-  unnamed <- setdiff(unique(vals$row), ids$row[!is.na(ids$trust_name)])
+  unnamed <- unique(vals$row[!in_rows])
   if (length(unnamed) > 0L) {
     cli::cli_abort(
       paste("{length(unnamed)} data row{?s} {unnamed} of", where, "has no trust name.")
@@ -141,10 +174,12 @@ sheet_columns <- function(x, header, header_row, name_col, sheet, lookup, where)
   labels <- labels[order(labels$col), ]
   single <- all(stringr::str_detect(labels$value, "^\\d+(\\.0+)?$"))
   if (single) {
-    columns <- dplyr::tibble(col = labels$col, date = labels$value, label = "")
+    columns <- dplyr::tibble(col = labels$col, date = labels$value, label = "", label_raw = "")
   } else {
     dates <- x[x$row == header_row - 1L & x$col > name_col, c("col", "value")]
-    columns <- dplyr::tibble(col = labels$col, label = normalise_label(labels$value)) |>
+    columns <- dplyr::tibble(
+      col = labels$col, label = normalise_label(labels$value), label_raw = labels$value
+    ) |>
       dplyr::left_join(dplyr::rename(dates, date = "value"), by = "col") |>
       tidyr::fill("date", .direction = "down")
   }
@@ -153,14 +188,15 @@ sheet_columns <- function(x, header, header_row, name_col, sheet, lookup, where)
     cli::cli_abort(paste("Can't find a date for every data column in", where, "."))
   }
 
-  lookup <- dplyr::mutate(lookup, label = normalise_label(.data$label))
+  lookup <- dplyr::mutate(lookup, label = normalise_label(.data$label)) |>
+    dplyr::distinct(.data$sheet, .data$label, .data$sheet_std, .data$metric)
   columns$sheet_raw <- sheet
   columns <- dplyr::left_join(
     columns,
     dplyr::select(lookup, sheet_raw = "sheet", "label", sheet = "sheet_std", "metric"),
     by = c("sheet_raw", "label")
   )
-  unknown <- unique(columns$label[is.na(columns$metric)])
+  unknown <- unique(columns$label_raw[is.na(columns$metric)])
   if (length(unknown) > 0L) {
     unknown[unknown == ""] <- "(no label: single-metric sheet)"
     cli::cli_abort(c(

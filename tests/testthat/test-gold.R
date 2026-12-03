@@ -6,7 +6,8 @@ test_that("the dictionary covers every table and puts each metric in one trust t
   expect_false(anyDuplicated(dict[c("table", "column")]) > 0)
 
   metrics <- unique(metric_lookup()$metric)
-  trust_tables <- c("beds_daily", "illness_daily", "ae_daily")
+  trust_tables <- gold_trust_tables()
+  expect_identical(trust_tables, c("beds_daily", "illness_daily", "ae_daily", "staff_daily"))
   in_trust <- dict$column[dict$table %in% trust_tables & dict$metric]
   expect_setequal(in_trust, metrics)
   expect_false(anyDuplicated(in_trust) > 0)

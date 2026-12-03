@@ -39,6 +39,12 @@ sitrep_periods <- function(cells) {
   if (any(bad)) {
     cli::cli_abort("Can't parse the period {.val {info$period[bad]}}.")
   }
+  for (i in seq_len(nrow(out))) {
+    log_debug(
+      "Season {out$season[[i]]} runs from {out$period_start[[i]]} to {out$period_end[[i]]}, ",
+      "published {out$published[[i]]}."
+    )
+  }
   dplyr::arrange(out, .data$year_end)
 }
 

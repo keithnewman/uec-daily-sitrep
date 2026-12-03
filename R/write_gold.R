@@ -58,6 +58,7 @@ write_gold_season <- function(gold, dir) {
   check_dir(dir)
   paths <- file.path(dir, names(gold$tables), paste0("season=", gold$season, ".parquet"))
   purrr::walk2(gold$tables, paths, write_gold_parquet)
+  log_success("Gold {gold$season}: wrote {length(paths)} Parquet file{?s} to {.path {dir}}.")
   paths
 }
 
@@ -72,6 +73,11 @@ write_gold_shared <- function(trusts, dir, issues, dictionary = gold_dictionary(
   )
   paths <- file.path(dir, paste0(names(tables), ".parquet"))
   purrr::walk2(tables, paths, write_gold_parquet)
+  log_success(
+    "Gold: wrote the shared tables ({format_n(nrow(tables$trusts))} trusts, ",
+    "{format_n(nrow(tables$validation_issues))} data-quality ",
+    "{cli::qty(nrow(tables$validation_issues))}issue{?s})."
+  )
   paths
 }
 
@@ -95,6 +101,7 @@ write_gold_validation <- function(validations, dir, dictionary = gold_dictionary
     purrr::list_rbind()
   path <- file.path(dir, "validation.parquet")
   write_gold_parquet(conform_gold(report, "validation", dictionary), path)
+  log_debug("Gold: wrote {nrow(report)} validation result{?s} to {.file {path}}.")
   path
 }
 
@@ -143,6 +150,10 @@ write_gold_manifest <- function(dir, files, seasons, built_at = Sys.time()) {
   )
   path <- file.path(dir, "manifest.json")
   jsonlite::write_json(manifest, path, auto_unbox = TRUE, pretty = TRUE, null = "null", na = "null")
+  log_success(
+    "Gold: wrote the manifest for {nrow(seasons)} season{?s} and {nrow(info)} file{?s} ",
+    "to {.file {path}}."
+  )
   path
 }
 
@@ -154,6 +165,7 @@ read_gold <- function(files) {
     cli::cli_abort("Can't find gold file{?s} {.file {missing}}.")
   }
   tables <- gold_table_name(files)
+  log_debug("Reading {length(files)} gold file{?s} ({length(unique(tables))} table{?s}).")
   purrr::map(split(files, factor(tables, unique(tables))), \(f) {
     purrr::map(sort(f), \(x) dplyr::as_tibble(nanoparquet::read_parquet(x))) |>
       purrr::list_rbind()

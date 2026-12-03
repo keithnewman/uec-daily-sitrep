@@ -8,7 +8,8 @@ find_gold_issues(gold, tolerance = 0.02)
 }
 \arguments{
 \item{gold}{A named list of gold tables, as returned by \code{\link[=read_gold]{read_gold()}}. It
-needs \code{beds_daily}, \code{illness_daily}, \code{ae_daily} and \code{england_daily}.}
+needs every per-trust table (\code{beds_daily}, \code{illness_daily}, \code{ae_daily},
+\code{staff_daily}) and \code{england_daily}.}
 
 \item{tolerance}{Relative tolerance for the trust-sum check. Differences of
 up to 1 are always allowed.}

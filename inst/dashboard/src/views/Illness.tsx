@@ -10,8 +10,9 @@ const NORO_PAED: MeasureKey[] = ["noro_paed", "noro_paed_free"];
 const RSV: MeasureKey[] = ["rsv", "rsvfree"];
 
 /**
- * The Illness view: beds occupied by flu, and beds closed for diarrhoea and
- * vomiting or norovirus and for RSV, each as a season comparison.
+ * The Illness view: beds occupied by flu, beds closed for diarrhoea and
+ * vomiting or norovirus and for RSV, and (from 2026-27) beds occupied by
+ * COVID-19, each as a season comparison.
  */
 export function Illness(view: ViewProps) {
   const { trusts, issues } = view;
@@ -20,10 +21,10 @@ export function Illness(view: ViewProps) {
 
   const top = (
     <>
-      <FilterBar view={view} showing="flu, D&V and RSV" />
+      <FilterBar view={view} showing="flu, D&V, RSV and COVID-19" />
       <PlaceHeading view={view} title="Illness">
-        Beds occupied by patients with flu, and beds closed because of diarrhoea and vomiting, norovirus or respiratory
-        syncytial virus.
+        Beds occupied by patients with flu, beds closed because of diarrhoea and vomiting, norovirus or respiratory
+        syncytial virus, and beds occupied by patients with COVID-19.
       </PlaceHeading>
     </>
   );
@@ -42,7 +43,7 @@ export function Illness(view: ViewProps) {
     warningsFor(
       issues,
       place,
-      (["flu", ...FLU, "noro", ...NORO_ADULT, ...NORO_PAED, ...RSV] as MeasureKey[]).map((k) => ({ measure: MEASURE[k], seasons: visibleSeasons })),
+      (["flu", ...FLU, "noro", ...NORO_ADULT, ...NORO_PAED, ...RSV, "covid"] as MeasureKey[]).map((k) => ({ measure: MEASURE[k], seasons: visibleSeasons })),
       trusts,
     );
 
@@ -83,6 +84,7 @@ export function Illness(view: ViewProps) {
         {legend}
         {group(RSV, true)}
       </section>
+      {main("covid", `${MEASURE.covid.label}, ${name}`)}
     </>
   );
 }

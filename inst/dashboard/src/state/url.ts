@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { isBedType, isOverviewMeasure, type BedType, type MeasureKey } from "../data/measures";
 import { ENGLAND, type Place } from "../data/places";
 
-export const VIEWS = ["overview", "ae", "beds", "illness", "regions", "about"] as const;
+export const VIEWS = ["overview", "ae", "beds", "illness", "staff", "regions", "about"] as const;
 export type View = (typeof VIEWS)[number];
 
 export interface UrlState {

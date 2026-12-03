@@ -61,14 +61,29 @@ read_sitrep_footnotes <- function(path, sheet, year_end = NULL) {
 read_sitrep_workbook <- function(path, year_end = NULL) {
   year_end <- resolve_year_end(path, year_end)
   check_sheet(path, 1L)
+  start <- Sys.time()
+  season <- season_label(year_end)
   sheets <- readxl::excel_sheets(path)
-  parts <- purrr::map(sheets, \(s) read_sheet_parts(path, s))
-  list(
+  log_info("Bronze {season}: reading {length(sheets)} sheets from {.file {basename(path)}}.")
+  parts <- purrr::map(sheets, \(s) {
+    p <- read_sheet_parts(path, s)
+    log_debug(
+      "Bronze {season}: sheet {.val {s}} has {format_n(length(p$cells$value))} cells and ",
+      "{length(p$footnotes$text)} footnote row{?s}."
+    )
+    p
+  })
+  out <- list(
     cells = purrr::map2(parts, sheets, \(p, s) cells_table(p, path, s, year_end)) |>
       purrr::list_rbind(),
     footnotes = purrr::map2(parts, sheets, \(p, s) footnotes_table(p, path, s, year_end)) |>
       purrr::list_rbind()
   )
+  log_success(
+    "Bronze {season}: {format_n(nrow(out$cells))} cells and {nrow(out$footnotes)} ",
+    "footnote{?s} in {format_elapsed(start)}."
+  )
+  out
 }
 
 # Internal helpers ------------------------------------------------------------
@@ -122,7 +137,9 @@ drop_leading_empty_cols <- function(x) {
 # first row after the trust rows, or `NA` if the table runs to the end of the sheet. Below
 # the "Region" header come the England rows, a blank row, then the trusts. The trusts end at
 # the next blank row, or at a "Notes:" row or numbered footnote if no blank row separates
-# them (as in 2021-22 and 2022-23).
+# them (as in 2021-22 and 2022-23). A row counts as blank when the table's columns (those
+# with a header) are empty: from 2026-27 the row after the England rows holds a column
+# counter to the right of the table on some sheets.
 find_table_end <- function(table, sheet = "") {
   first <- table[[1]]
   header <- which(stringr::str_detect(first, "Region"))
@@ -131,7 +148,8 @@ find_table_end <- function(table, sheet = "") {
   }
   header <- header[[1]]
   below <- seq_along(first) > header
-  blank <- which(below & rowSums(!is.na(table)) == 0L)
+  headed <- which(!is.na(unlist(table[header, ], use.names = FALSE)))
+  blank <- which(below & rowSums(!is.na(table[, headed, drop = FALSE])) == 0L)
   notes <- which(below & stringr::str_detect(first, "^\\s*(Notes:?\\s*$|\\d+\\.)"))
   ends <- c(if (length(blank) >= 2L) blank[[2]], notes)
   if (length(ends) == 0L) NA_integer_ else min(ends)

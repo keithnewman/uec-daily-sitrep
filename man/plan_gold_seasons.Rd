@@ -60,11 +60,10 @@ it.
 }
 \details{
 A season's workbook is republished weekly from late November to about the
-end of March, so the 1 December boundary of \code{\link[=get_year_end]{get_year_end()}} can't tell
-whether it is still changing. The current season is always rebuilt. The
-previous season is also rebuilt until the grace date (30 April) after the
-current season's year end starts, i.e. until 30 April of \code{year_end + 1}.
-Older seasons are frozen.
+end of March, and NHS England only revises figures for 14 days. So the
+current season is always rebuilt, and a past season is frozen once three
+weeks have passed since the last day its data covers (\code{period_end} in the
+cache's manifest).
 }
 \examples{
 # With no cache, every season is built.

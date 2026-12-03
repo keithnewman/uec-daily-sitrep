@@ -64,6 +64,7 @@ build_gold_season <- function(silver, footnotes, dictionary = gold_dictionary())
     )
   }
   season <- season_label(year_end)
+  log_info("Gold {season}: building the per-season tables.")
   trust <- derive_ga_totals(
     trust, c("season", "year_end", "date", "region", "trust_code", "trust_name")
   )
@@ -79,7 +80,9 @@ build_gold_season <- function(silver, footnotes, dictionary = gold_dictionary())
   }
 
   out <- list()
-  for (tbl in c("beds_daily", "illness_daily", "ae_daily")) {
+  # A topic a season doesn't publish (e.g. staff absences before 2026-27) gives a table with
+  # no rows.
+  for (tbl in gold_trust_tables(tables)) {
     out[[tbl]] <- wide(trust, trust_keys, metric_cols(tbl)) |>
       dplyr::arrange(.data$date, .data$trust_code)
   }
@@ -127,6 +130,9 @@ build_gold_season <- function(silver, footnotes, dictionary = gold_dictionary())
     cli::cli_abort("No builder for gold table{?s} {.val {missing}}.")
   }
   tables_out <- purrr::imap(out[partitioned], \(x, tbl) conform_gold(x, tbl, dictionary))
+  for (tbl in names(tables_out)) {
+    log_debug("Gold {season}: {tbl} has {format_n(nrow(tables_out[[tbl]]))} rows.")
+  }
   list(season = season, year_end = as.integer(year_end), tables = tables_out)
 }
 

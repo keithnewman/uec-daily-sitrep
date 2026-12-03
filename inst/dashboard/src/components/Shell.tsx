@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useAnnounce } from "../state/live";
 import { applyTheme, readTheme, type Theme } from "../state/theme";
 import type { View } from "../state/url";
@@ -9,6 +9,7 @@ export const VIEW_TITLES: Record<View, string> = {
   ae: "A&E closures and diverts",
   beds: "Beds",
   illness: "Illness",
+  staff: "Staff absences",
   regions: "Regions and trusts",
   about: "About the data",
 };
@@ -17,6 +18,7 @@ const NAV: [View, string][] = [
   ["ae", "A&E"],
   ["beds", "Beds"],
   ["illness", "Illness"],
+  ["staff", "Staff"],
   ["regions", "Regions & trusts"],
   ["about", "About"],
 ];
@@ -38,6 +40,12 @@ const GEAR = (
   <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="btn-icon">
     <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="2" />
     <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+  </svg>
+);
+
+const MENU_ICON = (
+  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" strokeWidth="2" />
   </svg>
 );
 
@@ -107,6 +115,23 @@ export function Shell({ view, onView, settings, builtAt, children }: ShellProps)
     document.title = `${VIEW_TITLES[view]} - ${SITE_NAME}`;
   }, [view]);
 
+  // On narrow screens (see app.css) the view links collapse behind a Menu button, so the
+  // sticky nav stays one row high. It is a disclosure: the button shows and hides an
+  // ordinary list of links. Choosing a view or pressing Escape closes it.
+  //
+  // React note: `useState` keeps `menuOpen` between renders; calling `setMenuOpen`
+  // re-renders the Shell with the new value. `useRef` gives direct access to the button,
+  // to move focus back to it.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  // Only on the button and the links: the theme and Settings popovers handle their own Escape.
+  const closeOnEscape = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && menuOpen) {
+      setMenuOpen(false);
+      menuButton.current?.focus();
+    }
+  };
+
   // The nav sticks to the top of the window, so anything scrolled to sits below it
   // (WCAG 2.4.11: focus mustn't be hidden). Its height changes as it wraps or the text
   // grows, so a ResizeObserver keeps --nav-h up to date for scroll-padding in app.css.
@@ -137,8 +162,20 @@ export function Shell({ view, onView, settings, builtAt, children }: ShellProps)
         </div>
       </header>
       <nav className="views" aria-label="Views" ref={navRef}>
-        <div className="wrap">
-          <ul>
+        <div className="wrap nav-bar">
+          <button
+            ref={menuButton}
+            type="button"
+            className="nav-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="nav-links"
+            onClick={() => setMenuOpen(!menuOpen)}
+            onKeyDown={closeOnEscape}
+          >
+            {MENU_ICON}
+            <span>Menu</span>
+          </button>
+          <ul id="nav-links" className={menuOpen ? "nav-links open" : "nav-links"} onKeyDown={closeOnEscape}>
             {NAV.map(([v, text]) => (
               <li key={v}>
                 <a
@@ -146,6 +183,7 @@ export function Shell({ view, onView, settings, builtAt, children }: ShellProps)
                   aria-current={view === v ? "page" : undefined}
                   onClick={(e) => {
                     e.preventDefault();
+                    setMenuOpen(false);
                     onView(v);
                     document.getElementById("main")?.focus({ preventScroll: true });
                   }}
@@ -154,7 +192,9 @@ export function Shell({ view, onView, settings, builtAt, children }: ShellProps)
                 </a>
               </li>
             ))}
-            <li className="repo-li">
+          </ul>
+          <ul className="nav-tools">
+            <li>
               <a
                 className="repo-link"
                 href={REPO_URL}
@@ -166,10 +206,10 @@ export function Shell({ view, onView, settings, builtAt, children }: ShellProps)
                 {GITHUB_MARK}
               </a>
             </li>
-            <li className="theme-li">
+            <li>
               <ThemeControl />
             </li>
-            <li className="settings-li">
+            <li>
               <Popover button={GEAR} buttonClassName="iconbtn" label="Settings" tip="Settings">
                 {settings}
               </Popover>

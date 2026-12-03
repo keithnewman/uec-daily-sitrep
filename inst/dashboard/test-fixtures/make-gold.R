@@ -16,6 +16,8 @@
 # * A&E: RH5 closes once on 2 Dec 2025 and RAL once on 5 Dec 2023; RAL diverts every fourth day.
 # * RH5 reports more occupied than open beds on 1 Dec 2023, for the data-quality warning.
 #   2023-24 is off by default, so it only shows once that season is switched on.
+# * COVID-19 beds and staff absences are published in the current season only (as in the
+#   real data, from 2026-27), so earlier seasons have no line and staff_daily no rows.
 # Values follow simple formulas (d is the day number within the season, from 0), so tests
 # can state the figures they expect.
 pkgload::load_all(".", quiet = TRUE)
@@ -82,9 +84,14 @@ trust_metrics <- function(t, s, d) {
     long_stay_21_days = 100 + d,
     rsv_paed_beds_closed_unoccupied = na_if_rh5(d %% 2),
     ae_closures = 0,
-    ae_diverts = if (t$trust_code == "RAL") as.numeric(d %% 4 == 0) else 0
+    ae_diverts = if (t$trust_code == "RAL") as.numeric(d %% 4 == 0) else 0,
+    covid_beds_occupied = 10 + d %% 6,
+    staff_absences = 50 + 2 * d
   )
 }
+
+# Metrics first published in the current season.
+new_metrics <- c("covid_beds_occupied", "staff_absences")
 
 lookup <- metric_lookup()
 sheet_of <- stats::setNames(lookup$sheet_std, lookup$metric)
@@ -103,6 +110,7 @@ silver_season <- function(i) {
       dplyr::mutate(trust_code = t$trust_code, trust_name = t$trust_name, region = t$region)
   }) |>
     purrr::list_rbind()
+  if (i < nrow(seasons)) trust <- trust[!trust$metric %in% new_metrics, ]
   gap <- trust$trust_code == "RAL" & trust$date == as.Date("2025-12-10")
   trust$value[gap] <- NA
   closed <- trust$metric == "ae_closures" & (

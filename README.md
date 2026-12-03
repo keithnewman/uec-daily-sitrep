@@ -84,7 +84,24 @@ run_pipeline(cache = "https://keithnewman.github.io/uec-daily-sitrep/data")
 
 # Rebuild every season from source, e.g. after NHS England republishes one
 run_pipeline(rebuild_all = TRUE)
+
+# Log every step, including each web request
+run_pipeline(log_level = "debug")
 ```
+
+The pipeline logs its progress at five levels: `debug`, `info` (the default), `success`, `warn` and `error`. `off` turns logging off. Set the level with `run_pipeline(log_level = )`, the option `uec.daily.sitrep.log_level` or the environment variable `UEC_LOG_LEVEL`. In GitHub Actions, choose it when starting the pipeline workflow by hand; a re-run with debug logging turned on also logs at `debug`.
+
+### How the pipeline finds each workbook
+
+Past seasons whose data can no longer change (three weeks after the end of their data, since NHS England only revises figures for 14 days) are reused from the published gold files. Every other season's workbook link is looked for in this order:
+
+1. The stored link in [`inst/extdata/workbook_urls.csv`](inst/extdata/workbook_urls.csv). No request is made.
+2. NHS England's WordPress API, which lists the files uploaded to the statistics site.
+3. The season's page. NHS England's site answers requests for its pages from GitHub Actions with a bot-protection challenge, so this step only works from other machines.
+
+If none of them finds the workbook, the pipeline fails with a message saying what each step found, and nothing is deployed. The exception is the current season before its first workbook is published, which is skipped with a warning.
+
+Keep `workbook_urls.csv` up to date by adding a row (`season`, `year_end`, `url`, `checked`) for each season once it has finished. Leave the current season out, so that each week's new workbook is found; add a row for it only to pin it to a particular file. Reinstall the package after editing the file.
 
 `run_pipeline()` runs the installed package's pipeline, so reinstall the package (`devtools::install()`) after changing its code.
 
