@@ -16,7 +16,7 @@ Current state: modules 0–5 are done (acquisition, bronze, silver and gold laye
 
 ## Commands
 
-The project uses renv. `.Rprofile` sources `renv/activate.R`, so on first use run `renv::restore()`. `renv/settings.json` has `snapshot.type: explicit`, so a new dependency must go in `DESCRIPTION` before `renv::snapshot()` will record it. CI restores from `renv.lock`, so anything missing there fails in Actions.
+The project uses renv. `.Rprofile` sources `renv/activate.R`, so on first use run `renv::restore()`. `renv/settings.json` has `snapshot.type: explicit`, so a new dependency must go in `DESCRIPTION` before `renv::snapshot()` will record it. `snapshot.dev: true` records Suggests too (the test packages R CMD check needs), so there is one lockfile for pipeline and checks. CI restores from `renv.lock`, so anything missing there fails in Actions.
 
 ```r
 devtools::load_all()                      # load the package for interactive work
