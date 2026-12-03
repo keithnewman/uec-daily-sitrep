@@ -75,6 +75,33 @@ describe("Shell", () => {
     expect(document.activeElement).toBe(screen.getByRole("main"));
   });
 
+  it("collapses the views behind a Menu disclosure button on narrow screens", () => {
+    const { onView } = shell();
+    const button = screen.getByRole("button", { name: "Menu" });
+    const list = document.getElementById("nav-links") as HTMLElement;
+    expect(button.getAttribute("aria-controls")).toBe("nav-links");
+    // The CSS hides the list on narrow screens unless it has the "open" class.
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(list.classList.contains("open")).toBe(false);
+
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(list.classList.contains("open")).toBe(true);
+
+    // Choosing a view closes it.
+    fireEvent.click(screen.getByRole("link", { name: "Staff" }));
+    expect(onView).toHaveBeenCalledWith("staff");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+
+    // Escape from a link closes it and returns focus to the button.
+    fireEvent.click(button);
+    const link = screen.getByRole("link", { name: "Beds" });
+    link.focus();
+    fireEvent.keyDown(link, { key: "Escape" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(button);
+  });
+
   it("says when the source link opens a new tab, and doesn't give that tab access to this one", () => {
     shell();
     const link = screen.getByRole("link", { name: /Urgent and Emergency Care Daily Situation Reports/ });

@@ -44,12 +44,35 @@ nav.views .repo-link:hover { color: var(--link); }
 /* Sticks to the top of the viewport once the page scrolls past it. The background stops
    content showing through, and z-index keeps it above the blocks that scroll under it. */
 nav.views { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); border-bottom: 1px solid var(--rule); }
+nav.views .nav-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
 nav.views ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
 nav.views a { display: block; padding: 12px 14px 10px; text-decoration: none; color: var(--text); border-bottom: 4px solid transparent; }
 nav.views a:hover { color: var(--link); text-decoration: underline; }
 nav.views a[aria-current="page"] { font-weight: 700; color: var(--link); border-bottom-color: var(--accent); }
 /* The GitHub, theme and Settings controls sit together at the right end of the nav. */
-.repo-li { margin-left: auto; }
+nav.views .nav-tools { margin-left: auto; flex-wrap: nowrap; }
+/* The Menu button only shows on narrow screens (below). */
+.nav-toggle {
+  display: none; align-items: center; gap: 8px; min-height: 44px; padding: 10px 12px 10px 0;
+  font: inherit; color: var(--text); background: none; border: 0; cursor: pointer;
+}
+.nav-toggle:hover { color: var(--link); text-decoration: underline; }
+.nav-toggle[aria-expanded="true"] { font-weight: 700; color: var(--link); }
+/* Narrower than the views and controls fit on one line, the views collapse behind the Menu
+   button, so the sticky nav stays one row high. The open list is full width under the
+   button and scrolls if it is taller than the window allows. In em, so it follows the
+   browser's text size. */
+@media (max-width: 52em) {
+  .nav-toggle { display: inline-flex; }
+  nav.views .nav-links { order: 1; flex-basis: 100%; flex-direction: column; align-items: stretch; gap: 0; }
+  nav.views .nav-links:not(.open) { display: none; }
+  nav.views .nav-links.open {
+    border-top: 1px solid var(--rule); padding-bottom: 8px; overflow-y: auto;
+    max-height: calc(100vh - 8rem); max-height: calc(100dvh - 8rem);
+  }
+  nav.views .nav-links a { padding: 12px; border-bottom: 0; border-left: 4px solid transparent; }
+  nav.views .nav-links a[aria-current="page"] { border-left-color: var(--accent); }
+}
 
 /* Buttons and fields */
 .btn {
@@ -329,8 +352,6 @@ footer.site p { margin: 0; max-width: 80ch; }
   .tiles { grid-template-columns: minmax(0, 1fr); }
   select { min-width: 0; width: 100%; }
   .field, .combo { width: 100%; }
-  /* Keeps the six views to two rows, as the nav stays on screen while scrolling. */
-  nav.views a { padding-inline: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }

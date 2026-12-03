@@ -14,6 +14,9 @@
 * The dashboard's Illness view shows beds occupied by COVID-19, and a new Staff
   view shows staff absences. Void-bed charts note that NHS England published
   them from 2022-23 to 2025-26 only.
+* On screens narrower than 52em (832px at the default text size), the
+  dashboard's view links collapse behind a Menu button, so the sticky nav stays
+  one row high.
 * The dashboard's data-quality warning box is now collapsed by default, showing
   one summary line (with the number of figures that failed a check); open it to
   see the full list.
