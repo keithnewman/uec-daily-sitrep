@@ -25,6 +25,9 @@
   rules) and checks every view in a real browser with axe-core, in both
   themes and including colour contrast, plus reflow at 320 px. Any violation
   fails the build.
+* A new `lint.yaml` workflow runs lintr on the R code for every pull request
+  and push to `main`, and fails on any lint. `object_usage_linter` is turned
+  off in `.lintr`, because it can't see variables used in cli messages.
 * Dashboard fixes found by the new lint rules: a chart now redraws if its
   zero baseline setting changes, and loading state is no longer reset inside
   effects.

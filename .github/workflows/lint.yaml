@@ -1,0 +1,41 @@
+# Lints the R code (R/, tests/ and inst/) with lintr, using the settings in .lintr.
+# Fails when there is any lint; lintr shows each one as an annotation on the changed line.
+#
+# Runs on its own, not as a stage of pipeline.yaml, so a style problem never holds up the
+# weekly data refresh.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+name: lint.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      # .lintr turns off object_usage_linter, the only linter that needs the package's
+      # dependencies, so this installs lintr alone rather than restoring renv.lock. lintr
+      # is pinned so a new release (with new default linters) can't fail CI by itself;
+      # raise it on purpose, after running lintr::lint_package() locally.
+      - name: Install lintr
+        shell: Rscript {0}
+        run: renv::install("lintr@3.4.0", prompt = FALSE)
+
+      - name: Lint
+        shell: Rscript {0}
+        env:
+          LINTR_ERROR_ON_LINT: true
+        run: lintr::lint_package()

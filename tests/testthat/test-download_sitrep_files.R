@@ -125,8 +125,8 @@ test_that("download_sitrep_files() rejects bad input", {
   expect_error(download_sitrep_files(NA_real_), "whole numbers")
 })
 
-# Opt-in only, to keep load on the NHS website down. Run with:
-#   Sys.setenv(UEC_NETWORK_TESTS = "true"); devtools::test(filter = "download_sitrep")
+# Opt-in only, to keep load on the NHS website down. To run it, set the environment variable
+# UEC_NETWORK_TESTS to "true", then run this file's tests (filter "download_sitrep").
 test_that("download_sitrep_files() downloads a real workbook", {
   skip_if(!identical(Sys.getenv("UEC_NETWORK_TESTS"), "true"), "Set UEC_NETWORK_TESTS=true to run")
   skip_if_offline()
