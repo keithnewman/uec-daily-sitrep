@@ -1,4 +1,8 @@
 linters: linters_with_defaults(
-        line_length_linter = line_length_linter(100)
-    ) # see vignette("lintr")
+    line_length_linter = line_length_linter(100),
+    # Off because it can't see variables used inside cli strings ("{season}"), which the
+    # logging and error messages rely on, and it flags testthat helpers as undefined.
+    # R CMD check still reports undefined functions and globals in R/.
+    object_usage_linter = NULL
+  ) # see vignette("lintr")
 encoding: "UTF-8"
