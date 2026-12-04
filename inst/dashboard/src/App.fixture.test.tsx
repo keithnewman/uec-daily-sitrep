@@ -76,7 +76,7 @@ describe("the England overview", () => {
   });
 
   it("restores the seasons shown from the URL", async () => {
-    await ready("?view=overview&seasons=2025-26");
+    await ready("?seasons=2025-26");
     expect(screen.getAllByRole("button", { name: "2024-25" })[0]?.getAttribute("aria-pressed")).toBe("false");
     // Last season is still loaded for the year-earlier comparison.
     expect(tile(document.body, 0).textContent).toContain("on a year earlier");
@@ -141,7 +141,7 @@ describe("settings", () => {
 
 describe("areas", () => {
   it("shows a trust, with its merger, its gaps and axe passing", async () => {
-    const { container } = await ready("?view=overview&place=RAL");
+    const { container } = await ready("?place=RAL");
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Royal Free London NHS Foundation Trust RAL");
     expect(tile(container, 0).querySelector(".big")?.textContent).toBe("95.7%");
     expect(container.textContent).toContain(
@@ -152,7 +152,7 @@ describe("areas", () => {
   });
 
   it("shows a missing day in a trust's table as a gap, not a zero", async () => {
-    await ready("?view=overview&place=RAL");
+    await ready("?place=RAL");
     const main = screen.getAllByRole("button", { name: "Show as table" })[0] as HTMLElement;
     fireEvent.click(main);
     const table = screen.getByRole("table", { name: /^G&A bed occupancy, Royal Free/ });
@@ -161,12 +161,12 @@ describe("areas", () => {
   });
 
   it("says when a trust reports nothing for a measure", async () => {
-    const { container } = await ready("?view=overview&place=RH5");
+    const { container } = await ready("?place=RH5");
     expect(container.textContent).toContain("No figures were reported for this measure at Somerset NHS Foundation Trust in 2025-26.");
   });
 
   it("shows a region as the sum of its trusts", async () => {
-    const { container } = await ready("?view=overview&place=R%3ALondon");
+    const { container } = await ready("?place=R%3ALondon");
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("London overview");
     // Only RAL in 2025-26; RAL and RAP a year earlier (1,236 of 1,320, 93.6%).
     expect(tile(container, 0).querySelector(".big")?.textContent).toBe("95.7%");
@@ -189,7 +189,7 @@ describe("areas", () => {
   });
 
   it("falls back to England for an unknown area in the URL", async () => {
-    await ready("?view=overview&place=ZZZ");
+    await ready("?place=ZZZ");
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("England overview");
   });
 });
@@ -209,7 +209,7 @@ describe("navigation", () => {
     await ready();
     fireEvent.click(screen.getByRole("link", { name: "About" }));
     await screen.findByRole("heading", { level: 2, name: "About the data" });
-    expect(window.location.search).toBe("?view=about");
+    expect(window.location.pathname + window.location.search).toBe("/about/");
     expect(document.title).toBe("About the data - UEC Daily SitRep Explorer");
     expect(screen.getByRole("link", { name: "About" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBeNull();
@@ -217,8 +217,14 @@ describe("navigation", () => {
     await screen.findByRole("heading", { level: 2, name: "England overview" }, T);
   });
 
+  it("opens an old-style ?view= link, and moves it to the view's path", async () => {
+    renderApp("?view=staff&place=RH5");
+    await screen.findByRole("heading", { level: 2, name: /staff/i }, T);
+    expect(window.location.pathname + window.location.search).toBe("/staff/?place=RH5");
+  });
+
   it("offers only the Overview's measures in its menu", async () => {
-    await ready("?view=overview&measure=closures");
+    await ready("?measure=closures");
     const menu = screen.getByLabelText("Measure") as HTMLSelectElement;
     expect(menu.value).toBe("occupancy");
     expect([...menu.options].map((o) => o.value)).not.toContain("closures");
@@ -227,7 +233,7 @@ describe("navigation", () => {
 
 describe("the A&E view", () => {
   async function ae(search = "") {
-    const r = renderApp(`?view=ae${search}`);
+    const r = renderApp(`ae/${search}`);
     await screen.findByRole("heading", { level: 3, name: /A&E closures, / }, T);
     return r;
   }
@@ -251,7 +257,7 @@ describe("the A&E view", () => {
   });
 
   it("says when an area has had no closure this season, and when the last one was", async () => {
-    const { container } = await ae("&place=R%3ALondon");
+    const { container } = await ae("?place=R%3ALondon");
     expect(container.querySelector(".closures-now")?.textContent).toBe(
       "No A&E closures reported in the London region in 2025-26, up to 14 Dec 2025.",
     );
@@ -260,7 +266,7 @@ describe("the A&E view", () => {
   });
 
   it("lists the diverts behind a button", async () => {
-    await ae("&place=RAL");
+    await ae("?place=RAL");
     fireEvent.click(screen.getByRole("button", { name: "List the diverts" }));
     // Every fourth day, in this season and last, less the day RAL didn't report.
     const rows = rowsOf("Diverts by trust and day");
@@ -271,7 +277,7 @@ describe("the A&E view", () => {
 
 describe("a chart of nothing but zeros", () => {
   it("has a whole-number scale starting at zero", async () => {
-    const { container } = renderApp("?view=ae&place=RH5");
+    const { container } = renderApp("ae/?place=RH5");
     await screen.findByRole("heading", { level: 3, name: /A&E diverts a day/ }, T);
     await waitFor(() => expect(container.querySelector('[aria-label="y-axis tick label"]')).not.toBeNull(), T);
     const ticks = [...container.querySelectorAll('[aria-label="y-axis tick label"] text')].map((t) => t.textContent);
@@ -288,7 +294,7 @@ describe("the Beds view", () => {
     );
 
   it("breaks down the open beds, charts open and occupied together, and passes axe", async () => {
-    const { container } = renderApp("?view=beds");
+    const { container } = renderApp("beds/");
     await screen.findByRole("heading", { level: 2, name: "Beds: England" }, T);
     await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(4), T);
     expect(screen.getByRole("heading", { level: 3, name: /^G&A bed occupancy, England/ })).toBeTruthy();
@@ -307,7 +313,7 @@ describe("the Beds view", () => {
   });
 
   it("names every line in the open and occupied table", async () => {
-    const { container } = renderApp("?view=beds");
+    const { container } = renderApp("beds/");
     await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(4), T);
     const block = screen.getByRole("heading", { level: 3, name: /^Beds open and occupied/ }).closest("section") as HTMLElement;
     fireEvent.click(within(block).getByRole("button", { name: "Show as table" }));
@@ -320,7 +326,7 @@ describe("the Beds view", () => {
   });
 
   it("switches bed type, records it in the URL and announces it", async () => {
-    const { container } = renderApp("?view=beds");
+    const { container } = renderApp("beds/");
     await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(4), T);
     fireEvent.change(screen.getByLabelText("Bed type"), { target: { value: "cc" } });
     await waitFor(() => expect(window.location.search).toContain("beds=cc"));
@@ -336,7 +342,7 @@ describe("the Beds view", () => {
   });
 
   it("says when a trust reports nothing for a bed type", async () => {
-    const { container } = renderApp("?view=beds&place=RH5&beds=picu");
+    const { container } = renderApp("beds/?place=RH5&beds=picu");
     await screen.findByRole("heading", { level: 3, name: /^Paediatric intensive care bed occupancy, Somerset/ }, T);
     expect(container.querySelector(".summary")?.textContent).toBe(
       "No figures were reported for this measure at Somerset NHS Foundation Trust in 2025-26.",
@@ -347,7 +353,7 @@ describe("the Beds view", () => {
 
 describe("the Illness view", () => {
   it("shows flu, D&V and RSV, and passes axe", async () => {
-    const { container } = renderApp("?view=illness");
+    const { container } = renderApp("illness/");
     await screen.findByRole("heading", { level: 2, name: "Illness: England" }, T);
     expect(document.title).toBe("Illness - UEC Daily SitRep Explorer");
     await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(8), T);
@@ -370,7 +376,7 @@ describe("the Illness view", () => {
   });
 
   it("shows COVID-19 beds, which earlier seasons don't have", async () => {
-    const { container } = renderApp("?view=illness");
+    const { container } = renderApp("illness/");
     await screen.findByRole("heading", { level: 3, name: /^Beds occupied by COVID-19, England/ }, T);
     // 10 + d % 6 at each of RAL and RH5, on day 20.
     expect(container.textContent).toContain("On 14 Dec 2025, 24 beds were occupied by patients with confirmed COVID-19 in England");
@@ -380,7 +386,7 @@ describe("the Illness view", () => {
 
 describe("the Staff view", () => {
   it("shows staff absences for England, and passes axe", async () => {
-    const { container } = renderApp("?view=staff");
+    const { container } = renderApp("staff/");
     await screen.findByRole("heading", { level: 2, name: "Staff: England" }, T);
     expect(document.title).toBe("Staff absences - UEC Daily SitRep Explorer");
     expect(screen.getByRole("link", { name: "Staff" }).getAttribute("aria-current")).toBe("page");
@@ -393,7 +399,7 @@ describe("the Staff view", () => {
   });
 
   it("shows a trust's staff absences from staff_daily", async () => {
-    const { container } = renderApp("?view=staff&place=RH5");
+    const { container } = renderApp("staff/?place=RH5");
     await screen.findByRole("heading", { level: 3, name: /^Staff absent, Somerset NHS Foundation Trust/ }, T);
     expect(container.textContent).toContain("On 14 Dec 2025, 90 staff were absent");
   });
@@ -401,7 +407,7 @@ describe("the Staff view", () => {
 
 describe("the Regions and trusts view", () => {
   async function regions(search = "") {
-    const r = renderApp(`?view=regions${search}`);
+    const r = renderApp(`regions/${search}`);
     await waitFor(() => expect(r.container.querySelectorAll(".sm").length).toBeGreaterThan(0), T);
     return r;
   }
@@ -440,7 +446,7 @@ describe("the Regions and trusts view", () => {
   });
 
   it("gives each small multiple its own scale when asked", async () => {
-    const { container } = await regions("&measure=open");
+    const { container } = await regions("?measure=open");
     const ticks = () =>
       [...container.querySelectorAll(".sm")].map((sm) =>
         [...sm.querySelectorAll('[aria-label="y-axis tick label"] text')].map((t) => t.textContent).join(" "),
@@ -467,10 +473,10 @@ describe("the Regions and trusts view", () => {
   it("links each region to its overview", async () => {
     await regions();
     const link = screen.getByRole("link", { name: "London" });
-    expect(link.getAttribute("href")).toBe("?view=overview&place=R%3ALondon");
+    expect(link.getAttribute("href")).toBe("/?place=R%3ALondon");
     fireEvent.click(link);
     await screen.findByRole("heading", { level: 2, name: "London overview" }, T);
-    expect(window.location.search).toBe("?view=overview&place=R%3ALondon");
+    expect(window.location.pathname + window.location.search).toBe("/?place=R%3ALondon");
   });
 
   it("charts only the areas ticked, and records them in the URL", async () => {
@@ -575,7 +581,7 @@ describe("the same week in each season", () => {
 
 describe("the About view", () => {
   it("has a contents list that links to every section heading", async () => {
-    renderApp("?view=about");
+    renderApp("about/");
     await screen.findByRole("heading", { level: 2, name: "About the data" }, T);
     const contents = screen.getByRole("navigation", { name: "On this page" });
     const links = within(contents).getAllByRole("link");
@@ -591,7 +597,7 @@ describe("the About view", () => {
       scrolled.push({ id: this.id, options });
     };
     try {
-      renderApp("?view=about#validation");
+      renderApp("about/#validation");
       await screen.findByRole("heading", { level: 2, name: "About the data" }, T);
       expect(document.getElementById("validation")?.tagName).toBe("H3");
       expect(scrolled).toEqual([{ id: "validation", options: { behavior: "instant" } }]);
@@ -601,7 +607,7 @@ describe("the About view", () => {
   });
 
   it("lists footnotes and the validation results, and passes axe", async () => {
-    const { container } = renderApp("?view=about");
+    const { container } = renderApp("about/");
     await screen.findByRole("heading", { level: 2, name: "About the data" }, T);
     await waitFor(() => expect(container.textContent).toContain("every check passed"), T);
     expect(container.textContent).toContain("1 figure in the published data fails a soft check.");
@@ -636,12 +642,12 @@ describe("data-quality warnings", () => {
     ["another trust", "&place=RAL", false],
     ["another region", "&place=R%3ALondon", false],
   ])("follows the area: %s", async (_, place, shown) => {
-    const { container } = await ready(`?view=overview&seasons=2025-26,2023-24${place}`);
+    const { container } = await ready(`?seasons=2025-26,2023-24${place}`);
     expect(box(container) !== null).toBe(shown);
   });
 
   it("is left off a page that doesn't use the figure", async () => {
-    const { container } = renderApp("?view=illness&seasons=2025-26,2023-24");
+    const { container } = renderApp("illness/?seasons=2025-26,2023-24");
     await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(8), T);
     expect(box(container)).toBeNull();
   });

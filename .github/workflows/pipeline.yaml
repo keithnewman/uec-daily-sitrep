@@ -256,6 +256,7 @@ jobs:
         run: |
           npm run build
           test -f dist/data/manifest.json
+          test -f dist/about/index.html
 
       - uses: actions/upload-pages-artifact@v4
         with:

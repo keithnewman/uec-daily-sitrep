@@ -1,3 +1,12 @@
+# uec.daily.sitrep 0.4.1
+
+* Each dashboard view now has its own path, with the other settings in the
+  query string after it: `beds/?place=RH8&beds=cc` instead of
+  `?view=beds&place=RH8&beds=cc`. The Overview stays at the site root. The
+  build writes a copy of `index.html` for each view, so GitHub Pages serves
+  these paths directly. Old `?view=` links still work, and are rewritten in the
+  new form when they open.
+
 # uec.daily.sitrep 0.4.0
 
 * The 2026-27 workbooks are read alongside the earlier ones. Their layout

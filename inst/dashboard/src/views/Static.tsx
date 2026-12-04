@@ -118,7 +118,7 @@ function Contents() {
 }
 
 export function About({ manifest, issues }: { manifest: Manifest; issues: ValidationIssuesRow[] | null }) {
-  // A link such as ?view=about#validation: the browser looks for the heading before
+  // A link such as about/#validation: the browser looks for the heading before
   // React has drawn it, so scroll to it once the page is there. (An effect with an
   // empty list of dependencies runs once, after the first render.)
   useEffect(() => {
