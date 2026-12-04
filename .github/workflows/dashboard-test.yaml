@@ -1,11 +1,14 @@
-# Type-checks and tests the dashboard. CI has no pipeline output, so the tests that need
-# the real gold files skip themselves; the app tests run against the synthetic gold
-# fixture in inst/dashboard/test-fixtures/ instead. The pipeline workflow runs the
-# real-data tests on each refresh.
+# The dashboard's front-end CI: generated types up to date, type-check, lint, unit,
+# component and app tests (with axe-core in jsdom), then axe-core and a reflow check in a
+# real browser, where colour contrast can be measured. Any WCAG 2.0-2.2 A or AA violation
+# axe finds fails the run.
+#
+# CI has no pipeline output, so the tests that need the real gold files skip themselves;
+# the app and browser tests use the synthetic gold fixture in inst/dashboard/test-fixtures/
+# instead. The pipeline workflow runs the real-data tests on each refresh.
 #
 # Runs on pull requests that touch the dashboard. Pushes to main run it from pipeline.yaml
 # (workflow_call) when the same paths changed; keep the two path lists in step.
-# Module 9 extends this into the full front-end CI (lint, axe-core gate).
 on:
   pull_request:
     paths: ["inst/dashboard/**", "inst/extdata/*.csv", ".github/workflows/dashboard-test.yaml"]
@@ -20,7 +23,7 @@ permissions:
 jobs:
   dashboard-test:
     runs-on: ubuntu-latest
-    name: typecheck and test
+    name: typecheck, lint and test
     defaults:
       run:
         working-directory: inst/dashboard
@@ -43,4 +46,18 @@ jobs:
           git diff --exit-code -- src/data/schema.gen.ts
 
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm test
+
+      # Builds the site with the fixture data and checks it in Chromium (e2e/).
+      - name: Install Chromium for the browser checks
+        run: npx playwright install --with-deps chromium
+      - name: Check accessibility in a browser
+        run: npm run test:e2e
+      - name: Upload the browser check results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: inst/dashboard/test-results/
+          if-no-files-found: ignore

@@ -11,6 +11,7 @@ export const VIEW_TITLES: Record<View, string> = {
   illness: "Illness",
   staff: "Staff absences",
   regions: "Regions and trusts",
+  dictionary: "Data files and dictionary",
   about: "About the data",
 };
 const NAV: [View, string][] = [
@@ -20,6 +21,7 @@ const NAV: [View, string][] = [
   ["illness", "Illness"],
   ["staff", "Staff"],
   ["regions", "Regions & trusts"],
+  ["dictionary", "Data"],
   ["about", "About"],
 ];
 export const SITE_NAME = "UEC Daily SitRep Explorer";
@@ -175,6 +177,8 @@ export function Shell({ view, onView, settings, builtAt, children }: ShellProps)
             {MENU_ICON}
             <span>Menu</span>
           </button>
+          {/* Catches Escape from the links inside, to close the narrow-screen menu. */}
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
           <ul id="nav-links" className={menuOpen ? "nav-links open" : "nav-links"} onKeyDown={closeOnEscape}>
             {NAV.map(([v, text]) => (
               <li key={v}>

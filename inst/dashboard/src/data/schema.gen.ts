@@ -472,6 +472,16 @@ export interface DictionaryRow {
   description: string | null;
 }
 
+/** The gold tables, for reading alongside the data dictionary: one row per table. */
+export interface TablesRow {
+  /** Table name */
+  table: string;
+  /** Whether the table is written as one file per season (<table>/season=<season>.parquet) rather than one file (<table>.parquet) */
+  partitioned: boolean | null;
+  /** What the table holds */
+  description: string | null;
+}
+
 /** The result of every validation check run on the silver and gold tables in the latest pipeline run: one row per check. */
 export interface ValidationRow {
   /** Pipeline layer checked: silver or gold */
@@ -505,5 +515,6 @@ export const TABLE_COLUMNS: Record<string, readonly string[]> = {
   trusts: ["trust_code","trust_name","region","first_season","last_season","seasons","successor_code","merged_on"],
   validation_issues: ["check","season","date","trust_code","region","metrics","value","limit"],
   dictionary: ["table","column","type","key","metric","description"],
+  tables: ["table","partitioned","description"],
   validation: ["stage","table","check","column","severity","n","n_failed","passed"],
 };

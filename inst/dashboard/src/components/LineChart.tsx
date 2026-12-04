@@ -193,7 +193,7 @@ export function LineChart({ series, measure, label, small = false, hintId, byWee
     svg.setAttribute("aria-hidden", "true");
     el.replaceChildren(svg);
     return () => svg.remove();
-  }, [geo, series, measure, small, multi, shadeCurrent]);
+  }, [geo, series, measure, small, multi, shadeCurrent, zero]);
 
   if (!geo) {
     return (
@@ -230,6 +230,9 @@ export function LineChart({ series, measure, label, small = false, hintId, byWee
 
   return (
     <>
+      {/* The chart is an image that can be focused and explored with the arrow keys,
+          which read out each day's values; the hint below says so. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         ref={wrap}
         className="chart"
@@ -237,6 +240,7 @@ export function LineChart({ series, measure, label, small = false, hintId, byWee
         aria-roledescription="interactive chart"
         aria-label={label}
         aria-describedby={hintId}
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
         onPointerMove={(e) => {
           const r = e.currentTarget.getBoundingClientRect();

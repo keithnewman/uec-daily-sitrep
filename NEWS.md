@@ -1,3 +1,34 @@
+# uec.daily.sitrep 0.5.0
+
+* New soft data-quality checks for one-day glitches: a trust's figure that
+  drops to zero, or jumps up or down, for a single day while the days either
+  side agree (for example 0 patients staying 7 days or more between about 500
+  either side). They warn in silver validation and are listed in the
+  validation report and the published validation summary. Figures are never
+  changed, and the dashboard doesn't show warnings for them for now. The rule
+  is described under "One-day glitches" in `?validate_silver`.
+  `pipeline_version()` is now 5, so every season is rebuilt once.
+* The gold layer also writes `tables.parquet`, the name, layout and
+  description of each table, so the published data dictionary
+  (`dictionary.parquet` and `tables.parquet`) covers tables as well as
+  columns.
+* The dashboard has a new "Data files and dictionary" page (`dictionary/`),
+  built from the published dictionary. For each table it gives the
+  description, a download link for every Parquet file, and the type, key and
+  description of every column. The dictionary can be downloaded as CSV.
+* New `pipeline_failure_report()` explains a failed run from its `targets`
+  store: which stage failed and what that most likely means, such as a change
+  to the workbook layout. When a run on `main` fails, the pipeline workflow
+  opens a GitHub issue (label `pipeline-failure`) with this summary, and closes
+  it when a later run deploys.
+* The dashboard's CI now also runs ESLint (with the jsx-a11y accessibility
+  rules) and checks every view in a real browser with axe-core, in both
+  themes and including colour contrast, plus reflow at 320 px. Any violation
+  fails the build.
+* Dashboard fixes found by the new lint rules: a chart now redraws if its
+  zero baseline setting changes, and loading state is no longer reset inside
+  effects.
+
 # uec.daily.sitrep 0.4.1
 
 * Each dashboard view now has its own path, with the other settings in the

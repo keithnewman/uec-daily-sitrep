@@ -31,11 +31,15 @@ describe("the live region", () => {
   it("clears before each message, so a repeated message is read out again", () => {
     const region = setup();
     act(() => announce("Dark theme on."));
-    act(() => vi.advanceTimersByTime(50));
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
     expect(region.textContent).toBe("Dark theme on.");
     act(() => announce("Dark theme on."));
     expect(region.textContent).toBe("");
-    act(() => vi.advanceTimersByTime(50));
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
     expect(region.textContent).toBe("Dark theme on.");
   });
 
@@ -45,7 +49,9 @@ describe("the live region", () => {
       announce("First.");
       announce("Second.");
     });
-    act(() => vi.advanceTimersByTime(50));
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
     expect(region.textContent).toBe("Second.");
   });
 });

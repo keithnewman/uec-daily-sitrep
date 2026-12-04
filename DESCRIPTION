@@ -1,6 +1,6 @@
 Package: uec.daily.sitrep
 Title: UEC Daily SitRep Processing
-Version: 0.4.1
+Version: 0.5.0
 Authors@R:
     person("Keith", "Newman", , "knewma@hotmail.com", role = c("aut", "cre"))
 Description: Perform data pre-processing view a HTML dashboard for data in

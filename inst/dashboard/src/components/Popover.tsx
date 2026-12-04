@@ -33,6 +33,9 @@ export function Popover({ button, buttonClassName = "btn", label, tip, panelClas
   }, [open]);
 
   return (
+    // Catches Escape from the controls inside, to close the panel and tooltip
+    // (WCAG 1.4.13); the button and the panel's own controls are the controls.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
       className="pop"
       ref={root}

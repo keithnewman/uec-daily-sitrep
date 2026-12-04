@@ -8,7 +8,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const parquet = () => {
   const b = readFileSync(`${FIXTURE_GOLD}trusts.parquet`);
-  return new Response(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer);
+  return new Response(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
 };
 
 describe("loadManifest()", () => {

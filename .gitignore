@@ -5,3 +5,6 @@ inst/dashboard/dist/
 inst/dashboard/public/data/
 pipeline-data/
 _targets/
+inst/dashboard/dist-e2e/
+inst/dashboard/test-results/
+inst/dashboard/playwright-report/

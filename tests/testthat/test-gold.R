@@ -153,7 +153,7 @@ test_that("the manifest lists seasons and files with checksums and row counts", 
   expect_equal(beds$path, "beds_daily/season=2024-25.parquet")
   expect_equal(beds$rows, 6L)
   expect_equal(beds$md5, unname(tools::md5sum(file.path(fx$dir, beds$path))))
-  expect_setequal(names(m$tables), c("trusts", "validation_issues", "dictionary"))
+  expect_setequal(names(m$tables), c("trusts", "validation_issues", "dictionary", "tables"))
 
   expect_error(write_gold_manifest(fx$dir, fx$files, seasons[1, ]), "no row for season")
   outside <- withr::local_tempfile(fileext = ".parquet")

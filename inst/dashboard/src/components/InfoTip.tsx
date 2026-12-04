@@ -18,10 +18,7 @@ export function InfoTip({ measure, name }: { measure: MeasureKey; name: string }
   const def = DEFINITIONS[measure];
 
   useEffect(() => {
-    if (!open) {
-      setText(false);
-      return;
-    }
+    if (!open) return;
     // Fill the live region just after it exists, so the change is announced.
     const t = window.setTimeout(() => setText(true), 50);
     const onClick = (e: MouseEvent) => {
@@ -35,6 +32,9 @@ export function InfoTip({ measure, name }: { measure: MeasureKey; name: string }
   }, [open]);
 
   return (
+    // Catches Escape from the button inside, to close the tip (WCAG 1.4.13); the
+    // button is the control.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <span
       className="tt"
       ref={root}
@@ -53,6 +53,8 @@ export function InfoTip({ measure, name }: { measure: MeasureKey; name: string }
         aria-expanded={open}
         onClick={() => {
           setFlip((btn.current?.getBoundingClientRect().left ?? 0) > window.innerWidth / 2);
+          // Opening starts with an empty live region; the effect fills it.
+          if (!open) setText(false);
           setOpen(!open);
         }}
       >

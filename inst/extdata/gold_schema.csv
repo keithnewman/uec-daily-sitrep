@@ -62,6 +62,9 @@ dictionary,type,string,FALSE,"Column type: string, integer, date or boolean"
 dictionary,key,boolean,FALSE,Whether the column is part of the table's unique key
 dictionary,metric,boolean,FALSE,"Whether the column is a metric from the workbook (see metric_lookup.csv in the R package)"
 dictionary,description,string,FALSE,What the column holds
+tables,table,string,TRUE,Table name
+tables,partitioned,boolean,FALSE,"Whether the table is written as one file per season (<table>/season=<season>.parquet) rather than one file (<table>.parquet)"
+tables,description,string,FALSE,What the table holds
 validation,stage,string,FALSE,Pipeline layer checked: silver or gold
 validation,table,string,FALSE,Table checked
 validation,check,string,FALSE,What the check tests

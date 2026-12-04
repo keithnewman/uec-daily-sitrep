@@ -9,7 +9,9 @@
 #'   rebuilt on its own.
 #' * `write_gold_shared()` writes the cross-season tables: `trusts.parquet`
 #'   (from [build_trust_dim()]), `validation_issues.parquet` (from
-#'   [find_gold_issues()]) and `dictionary.parquet` (from [gold_dictionary()]).
+#'   [find_gold_issues()]), `dictionary.parquet` (from [gold_dictionary()]) and
+#'   `tables.parquet` (the table names, layout and descriptions from
+#'   [gold_tables()]). The last two are the published data dictionary.
 #' * `write_gold_validation()` writes `validation.parquet`, the summary of
 #'   every check from one or more validation runs.
 #' * `write_gold_manifest()` writes `manifest.json`, which lists each season
@@ -69,7 +71,10 @@ write_gold_shared <- function(trusts, dir, issues, dictionary = gold_dictionary(
   tables <- list(
     trusts = conform_gold(dplyr::arrange(trusts, .data$trust_code), "trusts", dictionary),
     validation_issues = conform_gold(issues, "validation_issues", dictionary),
-    dictionary = conform_gold(dictionary, "dictionary", dictionary)
+    dictionary = conform_gold(dictionary, "dictionary", dictionary),
+    tables = conform_gold(
+      gold_tables()[c("table", "partitioned", "description")], "tables", dictionary
+    )
   )
   paths <- file.path(dir, paste0(names(tables), ".parquet"))
   purrr::walk2(tables, paths, write_gold_parquet)

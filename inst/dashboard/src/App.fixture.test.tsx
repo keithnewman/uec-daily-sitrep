@@ -109,7 +109,7 @@ describe("settings", () => {
   it("part-ticks 'Show all previous seasons' when only some are shown, and shows all", async () => {
     await ready();
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    const all = screen.getByRole("checkbox", { name: "Show all previous seasons" }) as HTMLInputElement;
+    const all = screen.getByRole<HTMLInputElement>("checkbox", { name: "Show all previous seasons" });
     expect(all.indeterminate).toBe(true);
     expect(all.checked).toBe(false);
     fireEvent.click(all);
@@ -175,7 +175,7 @@ describe("areas", () => {
 
   it("offers only the current season's trusts, and picks one by typing", async () => {
     await ready();
-    const input = screen.getByRole("combobox", { name: "Area" }) as HTMLInputElement;
+    const input = screen.getByRole<HTMLInputElement>("combobox", { name: "Area" });
     act(() => input.focus());
     fireEvent.change(input, { target: { value: "Middlesex" } });
     expect(areaOptions()).toEqual([]);
@@ -225,7 +225,7 @@ describe("navigation", () => {
 
   it("offers only the Overview's measures in its menu", async () => {
     await ready("?measure=closures");
-    const menu = screen.getByLabelText("Measure") as HTMLSelectElement;
+    const menu = screen.getByLabelText<HTMLSelectElement>("Measure");
     expect(menu.value).toBe("occupancy");
     expect([...menu.options].map((o) => o.value)).not.toContain("closures");
   });
@@ -617,6 +617,61 @@ describe("the About view", () => {
     await waitFor(() => expect(container.querySelectorAll("details.footnotes")).toHaveLength(3));
     expect(container.textContent).toContain("Synthetic test data: not real figures.");
     expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe("the Data files and dictionary view", () => {
+  it("lists every table with its files and columns, and passes axe", async () => {
+    const { container } = renderApp("dictionary/");
+    await screen.findByRole("heading", { level: 2, name: "Data files and dictionary" }, T);
+    await screen.findByRole("heading", { level: 3, name: "beds_daily" }, T);
+    expect(document.title).toBe("Data files and dictionary - UEC Daily SitRep Explorer");
+    expect(screen.getByRole("link", { name: "Data" }).getAttribute("aria-current")).toBe("page");
+    // Every table, in the order of tables.parquet, in the contents list and as a heading.
+    const headings = [...container.querySelectorAll(".prose h3 code")].map((h) => h.textContent);
+    expect(headings).toEqual([
+      "beds_daily", "illness_daily", "ae_daily", "staff_daily", "region_daily", "england_daily", "trust_seasons",
+      "footnotes", "trusts", "validation_issues", "dictionary", "tables", "validation",
+    ]);
+    const toc = [...container.querySelectorAll(".toc a")].map((a) => a.getAttribute("href"));
+    expect(toc).toEqual(["#using", ...headings.map((h) => `#table-${h}`)]);
+
+    const beds = screen.getByRole("heading", { level: 3, name: "beds_daily" }).closest("section") as HTMLElement;
+    expect(beds.textContent).toContain("Bed capacity and occupancy: one row per trust per day.");
+    // One file per season, newest first, with row counts.
+    const files = within(beds).getAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(files).toEqual([
+      "/data/beds_daily/season=2025-26.parquet",
+      "/data/beds_daily/season=2024-25.parquet",
+      "/data/beds_daily/season=2023-24.parquet",
+    ]);
+    expect(beds.textContent).toMatch(/season=2025-26\.parquet \([\d,]+ rows\)/);
+    const table = within(beds).getByRole("table", { name: "Columns of beds_daily" });
+    const rows = within(table).getAllByRole("row");
+    expect(rows[1]?.textContent).toBe("seasonkeystringWinter season, e.g. 2025-26");
+    expect(within(table).getByRole("rowheader", { name: "long_stay_7_days" })).toBeTruthy();
+
+    const trusts = screen.getByRole("heading", { level: 3, name: "trusts" }).closest("section") as HTMLElement;
+    expect(within(trusts).getByRole("link").getAttribute("href")).toBe("/data/trusts.parquet");
+    expect(trusts.textContent).toMatch(/File: trusts\.parquet \(\d+ rows?\)\./);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("downloads the dictionary as CSV", async () => {
+    const blobs: Blob[] = [];
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn((b: Blob) => (blobs.push(b), "blob:test")), revokeObjectURL: vi.fn() }));
+    let name = "";
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      name = this.download;
+    });
+    renderApp("dictionary/");
+    fireEvent.click(await screen.findByRole("button", { name: "Download the dictionary as CSV" }, T));
+    expect(name).toBe("dictionary.csv");
+    const lines = (await blobs[0]!.text()).trim().split("\n");
+    expect(lines[0]).toBe("table,column,type,key,metric,description");
+    expect(lines[1]).toBe('beds_daily,season,string,true,false,"Winter season, e.g. 2025-26"');
+    expect(lines).toContain("tables,table,string,true,false,Table name");
+    await waitFor(() => expect(liveText()).toBe("Downloaded dictionary.csv."));
   });
 });
 

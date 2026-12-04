@@ -18,14 +18,14 @@ const files = [
 
 describe("the gold test fixture", () => {
   it("has every table, for every season", () => {
-    const perSeason = Object.keys(TABLE_COLUMNS).filter((t) => !["trusts", "dictionary", "validation", "validation_issues"].includes(t));
+    const perSeason = Object.keys(TABLE_COLUMNS).filter((t) => !["trusts", "dictionary", "tables", "validation", "validation_issues"].includes(t));
     for (const s of manifest.seasons) expect(Object.keys(s.files).sort()).toEqual([...perSeason].sort());
-    expect(Object.keys(manifest.tables).sort()).toEqual(["dictionary", "trusts", "validation", "validation_issues"]);
+    expect(Object.keys(manifest.tables).sort()).toEqual(["dictionary", "tables", "trusts", "validation", "validation_issues"]);
   });
 
   it.each(files)("$path has the gold schema's columns", ({ table, path }) => {
     const b = readFileSync(`${FIXTURE_GOLD}${path}`);
-    const meta = parquetMetadata(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer);
+    const meta = parquetMetadata(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
     expect(meta.schema.slice(1).map((e) => e.name)).toEqual(TABLE_COLUMNS[table]);
   });
 

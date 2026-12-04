@@ -122,7 +122,7 @@ describe("Shell", () => {
     localStorage.setItem(THEME_KEY, "light");
     shell();
     fireEvent.click(screen.getByRole("button", { name: "Theme: Light" }));
-    expect((screen.getByRole("radio", { name: "Light" }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "Light" }).checked).toBe(true);
     expect(screen.getByRole("group", { name: "Theme" })).toBeTruthy();
   });
 });

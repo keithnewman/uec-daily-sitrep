@@ -27,7 +27,7 @@ export interface Composition {
  * for a type without core and escalation beds, or a day without them.
  */
 export function openBedParts(type: BedTypeInfo, row: DayRow): { use: Composition | null; kind: Composition | null } {
-  const col = (c: string) => (row[c as MetricName] ?? null) as number | null;
+  const col = (c: string) => (row[c as MetricName] ?? null);
   const open = col(`${type.prefix}open`);
   const occupied = col(`${type.prefix}occupied`);
   if (open == null || occupied == null) return { use: null, kind: null };

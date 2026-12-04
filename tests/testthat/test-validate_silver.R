@@ -166,3 +166,21 @@ test_that("validate_silver() writes the report before stopping", {
   )
   expect_true(file.exists(path))
 })
+
+test_that("silver validation warns about one-day glitches", {
+  date <- as.Date("2024-11-25") + 0:6
+  trust <- dplyr::tibble(
+    season = "2024-25", year_end = 2025L, date = date, region = "London",
+    trust_code = "RAL", trust_name = "Trust RAL", sheet = "Adult G&A beds",
+    metric = "ga_adult_beds_open", value = c(500, 502, 501, 0, 503, 500, 502)
+  )
+  silver <- with_england(trust)
+  expect_warning(
+    report <- validate_silver(silver, build_trust_dim(trust), periods_fixture()),
+    "isolated zero"
+  )
+  glitches <- report[report$table == "one_day_glitches", ]
+  expect_equal(glitches$passed, c(FALSE, TRUE))
+  expect_equal(glitches$n_failed, c(1, 0))
+  expect_true(all(report$passed[report$table != "one_day_glitches"]))
+})

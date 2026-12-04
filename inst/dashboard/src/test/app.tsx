@@ -41,7 +41,7 @@ export function stubGoldFetch(dir: string, editManifest?: (m: Manifest) => void)
       editManifest(m);
       return new Response(JSON.stringify(m));
     }
-    return new Response(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer);
+    return new Response(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
   });
   vi.stubGlobal("fetch", fetch);
   return fetch;
