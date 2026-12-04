@@ -1,7 +1,7 @@
 # uec.daily.sitrep
 
 <!-- badges: start -->
-[![R-CMD-check](https://github.com/keithnewman/uec-daily-sitrep/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/keithnewman/uec-daily-sitrep/actions/workflows/R-CMD-check.yaml)
+[![Pipeline](https://github.com/keithnewman/uec-daily-sitrep/actions/workflows/pipeline.yaml/badge.svg)](https://github.com/keithnewman/uec-daily-sitrep/actions/workflows/pipeline.yaml)
 <!-- badges: end -->
 
 An open-source pipeline and public dashboard for NHS England's **Urgent and Emergency Care (UEC) Daily Situation Reports**: winter hospital bed availability and occupancy, including beds occupied by patients with flu, norovirus/diarrhoea and vomiting, and RSV, for every acute trust in England.

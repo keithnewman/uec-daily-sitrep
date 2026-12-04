@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readUrl, toSearch, useUrlState } from "./url";
+import { readUrl, toHref, useUrlState, viewHref } from "./url";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -22,20 +22,33 @@ describe("URL state", () => {
   });
 
   it("round-trips, leaving defaults out of the URL", () => {
-    const search = "?view=overview&place=RH8&measure=flu&seasons=2025-26%2C2023-24&align=1";
+    const search = "?place=RH8&measure=flu&seasons=2025-26%2C2023-24&align=1";
     const s = readUrl(search);
     expect(s).toMatchObject({ view: "overview", place: "RH8", measure: "flu", seasons: ["2025-26", "2023-24"], align: true });
-    expect(toSearch(s)).toBe(search);
-    expect(toSearch(readUrl(""))).toBe("?view=overview");
+    expect(toHref(s)).toBe(`/${search}`);
+    expect(toHref(readUrl(""))).toBe("/");
   });
 
   it("round-trips the Beds and Regions views' own settings", () => {
-    const search = "?view=regions&measure=spare&compare=R%3ALondon&areas=RAL%2CRF4&scale=own";
-    const s = readUrl(search);
-    expect(s).toMatchObject({ compare: "R:London", areas: ["RAL", "RF4"], scale: "own" });
-    expect(toSearch(s)).toBe(search);
-    expect(readUrl("?view=beds&beds=cc").beds).toBe("cc");
-    expect(toSearch(readUrl("?view=beds&beds=cc"))).toBe("?view=beds&beds=cc");
+    const url = "regions/?measure=spare&compare=R%3ALondon&areas=RAL%2CRF4&scale=own";
+    const s = readUrl(url);
+    expect(s).toMatchObject({ view: "regions", compare: "R:London", areas: ["RAL", "RF4"], scale: "own" });
+    expect(toHref(s)).toBe(`/${url}`);
+    expect(readUrl("beds/?beds=cc")).toMatchObject({ view: "beds", beds: "cc" });
+    expect(toHref(readUrl("beds/?beds=cc"))).toBe("/beds/?beds=cc");
+    expect(toHref(readUrl("beds/"))).toBe("/beds/");
+  });
+
+  it("takes the view from the path, then from an old-style ?view=", () => {
+    expect(readUrl("staff").view).toBe("staff");
+    expect(readUrl("staff/?view=beds").view).toBe("staff");
+    expect(readUrl("?view=beds&beds=cc")).toMatchObject({ view: "beds", beds: "cc" });
+    expect(toHref(readUrl("?view=beds&beds=cc"))).toBe("/beds/?beds=cc");
+    expect(toHref(readUrl("overview/?place=RAL"))).toBe("/?place=RAL");
+    expect(readUrl("nope/?view=nope").view).toBe("overview");
+    expect(readUrl({ pathname: "/about/", search: "" }).view).toBe("about");
+    expect(viewHref("overview")).toBe("/");
+    expect(viewHref("ae")).toBe("/ae/");
   });
 
   it("reads an empty areas list as none charted, and ignores unknown settings", () => {
@@ -56,9 +69,19 @@ describe("URL state", () => {
 
 describe("useUrlState()", () => {
   it("starts from the current URL", () => {
-    window.history.replaceState(null, "", "/?view=about&place=RAL");
+    window.history.replaceState(null, "", "/about/?place=RAL");
     const { result } = renderHook(() => useUrlState());
     expect(result.current[0]).toMatchObject({ view: "about", place: "RAL" });
+    expect(window.location.pathname + window.location.search).toBe("/about/?place=RAL");
+  });
+
+  it("rewrites an old-style URL in the current form, keeping the fragment", () => {
+    window.history.replaceState(null, "", "/?view=about&place=RAL#validation");
+    const push = vi.spyOn(window.history, "pushState");
+    const { result } = renderHook(() => useUrlState());
+    expect(result.current[0]).toMatchObject({ view: "about", place: "RAL" });
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe("/about/?place=RAL#validation");
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("adds a history entry only when asked (view and place changes)", () => {
@@ -66,10 +89,10 @@ describe("useUrlState()", () => {
     const replace = vi.spyOn(window.history, "replaceState");
     const { result } = renderHook(() => useUrlState());
     act(() => result.current[1]({ measure: "flu" }));
-    expect(replace).toHaveBeenLastCalledWith(null, "", "?view=overview&measure=flu");
+    expect(replace).toHaveBeenLastCalledWith(null, "", "/?measure=flu");
     expect(push).not.toHaveBeenCalled();
     act(() => result.current[1]({ place: "RAL" }, true));
-    expect(push).toHaveBeenLastCalledWith(null, "", "?view=overview&place=RAL&measure=flu");
+    expect(push).toHaveBeenLastCalledWith(null, "", "/?place=RAL&measure=flu");
     expect(result.current[0]).toMatchObject({ place: "RAL", measure: "flu" });
   });
 
@@ -79,20 +102,20 @@ describe("useUrlState()", () => {
       result.current[1]({ measure: "flu" });
       result.current[1]({ align: true });
     });
-    expect(window.location.search).toBe("?view=overview&measure=flu&align=1");
+    expect(window.location.search).toBe("?measure=flu&align=1");
     expect(result.current[0]).toMatchObject({ measure: "flu", align: true });
   });
 
   it("follows Back and Forward", () => {
     const { result } = renderHook(() => useUrlState());
     act(() => {
-      window.history.replaceState(null, "", "/?view=beds");
+      window.history.replaceState(null, "", "/beds/");
       window.dispatchEvent(new PopStateEvent("popstate"));
     });
     expect(result.current[0].view).toBe("beds");
     // A later update starts from the restored state, not the old one.
     act(() => result.current[1]({ align: true }));
-    expect(window.location.search).toBe("?view=beds&align=1");
+    expect(window.location.pathname + window.location.search).toBe("/beds/?align=1");
   });
 
   it("still updates when the page may not change its history", () => {

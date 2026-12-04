@@ -42,7 +42,7 @@ describe.skipIf(!haveGold)("the app with real gold data", () => {
   });
 
   it("shows a trust, with its merger noted", async () => {
-    const { container } = renderApp("?view=overview&place=RH8");
+    const { container } = renderApp("?place=RH8");
     await screen.findByRole("heading", { level: 2, name: /Royal Devon/ }, { timeout: 10000 });
     await waitFor(() => expect(container.textContent).toContain("merged into this trust on 1 Apr 2022"), { timeout: 10000 });
     expect(container.textContent).toContain("Days this trust didn't report show as gaps");
@@ -59,40 +59,40 @@ describe.skipIf(!haveGold)("the app with real gold data", () => {
   });
 
   it("renders the About view and passes axe", async () => {
-    const { container } = renderApp("?view=about");
+    const { container } = renderApp("about/");
     await screen.findByRole("heading", { level: 2, name: "About the data" }, { timeout: 10000 });
     expect(document.title).toBe("About the data - UEC Daily SitRep Explorer");
     expect(await axeViolations(container)).toEqual([]);
   });
 
   it("shows the A&E view, with the closures it has had, and passes axe", async () => {
-    const { container } = renderApp("?view=ae");
+    const { container } = renderApp("ae/");
     await screen.findByRole("heading", { level: 3, name: /A&E closures, England/ }, { timeout: 10000 });
     expect(container.querySelector(".closures-now")?.textContent).toMatch(/A&E closure/);
     expect(await axeViolations(container)).toEqual([]);
   });
 
   it("shows the Beds view and passes axe", async () => {
-    const { container } = renderApp("?view=beds");
+    const { container } = renderApp("beds/");
     await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(4), { timeout: 10000 });
     expect(container.querySelectorAll(".comp")).toHaveLength(2);
     expect(await axeViolations(container)).toEqual([]);
   });
 
   it("shows the Illness view and passes axe", async () => {
-    const { container } = renderApp("?view=illness");
+    const { container } = renderApp("illness/");
     await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(8), { timeout: 10000 });
     expect(await axeViolations(container)).toEqual([]);
   });
 
   it("shows the Staff view and passes axe", async () => {
-    const { container } = renderApp("?view=staff");
+    const { container } = renderApp("staff/");
     await waitFor(() => expect(container.querySelectorAll(".chart, figure, table").length).toBeGreaterThan(0), { timeout: 10000 });
     expect(await axeViolations(container)).toEqual([]);
   });
 
   it("compares the seven regions, and passes axe", async () => {
-    const { container } = renderApp("?view=regions");
+    const { container } = renderApp("regions/");
     await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(7), { timeout: 10000 });
     expect(screen.getAllByRole("row")).toHaveLength(8);
     expect(await axeViolations(container)).toEqual([]);

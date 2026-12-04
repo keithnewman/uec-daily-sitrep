@@ -14,7 +14,7 @@ import { buildSeries, fromFrame, latest, valueOn, type Series } from "../lib/sea
 import { summarise } from "../lib/summary";
 import { loadParquet, useAsync } from "../data/load";
 import { Swatch } from "../components/LineChart";
-import { toSearch } from "../state/url";
+import { toHref } from "../state/url";
 import { fileStemOf, mergersInto, Pending, useAreaSeasons, usePlace, type PlaceSeasons, type ViewProps } from "./common";
 
 const DAY = 864e5;
@@ -170,7 +170,7 @@ export function Regions(view: ViewProps) {
     const target = { ...state, view: "overview" as const, place: id };
     return (
       <a
-        href={toSearch(target)}
+        href={toHref(target)}
         onClick={(e: MouseEvent) => {
           e.preventDefault();
           update({ view: "overview", place: id }, true);

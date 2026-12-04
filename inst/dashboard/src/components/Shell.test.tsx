@@ -69,7 +69,7 @@ describe("Shell", () => {
   it("navigates without reloading, and moves focus to main", () => {
     const { onView } = shell();
     const link = screen.getByRole("link", { name: "Beds" });
-    expect(link.getAttribute("href")).toBe("?view=beds");
+    expect(link.getAttribute("href")).toBe("/beds/");
     fireEvent.click(link);
     expect(onView).toHaveBeenCalledWith("beds");
     expect(document.activeElement).toBe(screen.getByRole("main"));

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useAnnounce } from "../state/live";
 import { applyTheme, readTheme, type Theme } from "../state/theme";
-import type { View } from "../state/url";
+import { viewHref, type View } from "../state/url";
 import { Popover } from "./Popover";
 
 export const VIEW_TITLES: Record<View, string> = {
@@ -179,7 +179,7 @@ export function Shell({ view, onView, settings, builtAt, children }: ShellProps)
             {NAV.map(([v, text]) => (
               <li key={v}>
                 <a
-                  href={`?view=${v}`}
+                  href={viewHref(v)}
                   aria-current={view === v ? "page" : undefined}
                   onClick={(e) => {
                     e.preventDefault();
@@ -232,7 +232,7 @@ export function Shell({ view, onView, settings, builtAt, children }: ShellProps)
           <p>
             This site is independent and is not endorsed by NHS England.{" "}
             <a
-              href="?view=about"
+              href={viewHref("about")}
               onClick={(e) => {
                 e.preventDefault();
                 onView("about");
