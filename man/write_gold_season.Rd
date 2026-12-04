@@ -59,7 +59,9 @@ The gold layer is written to one directory as Parquet files:
 rebuilt on its own.
 \item \code{write_gold_shared()} writes the cross-season tables: \code{trusts.parquet}
 (from \code{\link[=build_trust_dim]{build_trust_dim()}}), \code{validation_issues.parquet} (from
-\code{\link[=find_gold_issues]{find_gold_issues()}}) and \code{dictionary.parquet} (from \code{\link[=gold_dictionary]{gold_dictionary()}}).
+\code{\link[=find_gold_issues]{find_gold_issues()}}), \code{dictionary.parquet} (from \code{\link[=gold_dictionary]{gold_dictionary()}}) and
+\code{tables.parquet} (the table names, layout and descriptions from
+\code{\link[=gold_tables]{gold_tables()}}). The last two are the published data dictionary.
 \item \code{write_gold_validation()} writes \code{validation.parquet}, the summary of
 every check from one or more validation runs.
 \item \code{write_gold_manifest()} writes \code{manifest.json}, which lists each season

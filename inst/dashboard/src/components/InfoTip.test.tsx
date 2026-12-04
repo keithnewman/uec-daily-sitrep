@@ -29,7 +29,9 @@ describe("InfoTip", () => {
     expect(button.getAttribute("aria-expanded")).toBe("true");
     // Empty at first, so screen readers notice the text arriving.
     expect(status.textContent).toBe("");
-    act(() => vi.advanceTimersByTime(50));
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
     expect(status.textContent).toContain("G&A escalation beds available on the day of reporting");
     expect(status.textContent).toContain(SOURCE_TEXT.guidance);
     expect(status.querySelector("a")?.getAttribute("href")).toMatch(/^https:\/\/www\.england\.nhs\.uk\//);
@@ -38,14 +40,18 @@ describe("InfoTip", () => {
   it("marks up abbreviations in the definition", () => {
     const { button, status } = setup();
     fireEvent.click(button);
-    act(() => vi.advanceTimersByTime(50));
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
     expect(status.querySelector("abbr")?.getAttribute("title")).toBe("General and acute");
   });
 
   it("closes on Escape, returning focus to the button", () => {
     const { button, status } = setup();
     fireEvent.click(button);
-    act(() => vi.advanceTimersByTime(50));
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
     fireEvent.keyDown(button, { key: "Escape" });
     expect(button.getAttribute("aria-expanded")).toBe("false");
     expect(status.textContent).toBe("");

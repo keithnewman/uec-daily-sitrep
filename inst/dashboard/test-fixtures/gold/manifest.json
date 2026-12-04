@@ -1,5 +1,5 @@
 {
-  "pipeline_version": "4",
+  "pipeline_version": "5",
   "built_at": "2025-12-18T12:00:00Z",
   "seasons": [
     {
@@ -9,7 +9,7 @@
       "period_end": "2023-12-17",
       "published": "2024-04-11",
       "source_url": "https://example.org/synthetic-test-fixture.xlsx",
-      "pipeline_version": "4",
+      "pipeline_version": "5",
       "built_at": "2025-12-18T12:00:00Z",
       "files": {
         "beds_daily": {
@@ -61,7 +61,7 @@
       "period_end": "2024-12-22",
       "published": "2025-04-10",
       "source_url": "https://example.org/synthetic-test-fixture.xlsx",
-      "pipeline_version": "4",
+      "pipeline_version": "5",
       "built_at": "2025-12-18T12:00:00Z",
       "files": {
         "beds_daily": {
@@ -113,7 +113,7 @@
       "period_end": "2025-12-14",
       "published": "2025-12-18",
       "source_url": "https://example.org/synthetic-test-fixture.xlsx",
-      "pipeline_version": "4",
+      "pipeline_version": "5",
       "built_at": "2025-12-18T12:00:00Z",
       "files": {
         "beds_daily": {
@@ -172,13 +172,18 @@
     },
     "dictionary": {
       "path": "dictionary.parquet",
-      "md5": "ac43e919584960eebe9e67418c5c74c8",
-      "rows": 182
+      "md5": "2b790540668d1d83fd91679c90e0c881",
+      "rows": 185
+    },
+    "tables": {
+      "path": "tables.parquet",
+      "md5": "5b3e0002bfd95083f2651c7ee5dac183",
+      "rows": 13
     },
     "validation": {
       "path": "validation.parquet",
-      "md5": "324c7ad629d77677db65fbdad7b87523",
-      "rows": 51
+      "md5": "4caa96d7f23ae6280d15887239ba5dde",
+      "rows": 53
     }
   }
 }

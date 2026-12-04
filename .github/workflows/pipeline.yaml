@@ -7,6 +7,8 @@
 #                dashboard tests on the real gold files; uploads the gold-data artifact.
 #   3. deploy:   builds the dashboard with that artifact in public/data/ and deploys it
 #                to Pages (main only).
+#   4. alert:    on main, opens a GitHub issue when the data refresh fails, and closes it
+#                when a later run deploys.
 #
 # A failure at any stage leaves the previous deployment live. That deployment is also
 # the pipeline's cache for past seasons, so it must only ever hold validated files.
@@ -167,6 +169,15 @@ jobs:
             rebuild_all = identical(Sys.getenv("UEC_REBUILD_ALL"), "true")
           )
 
+      # For the alert job's issue: which stage failed and what it most likely means
+      # (for example a changed workbook layout). It may fail itself if the package never
+      # installed, which the alert job allows for.
+      - name: Explain the failure
+        if: failure()
+        continue-on-error: true
+        shell: Rscript {0}
+        run: uec.daily.sitrep::pipeline_failure_report(file = "pipeline-data/reports/failure.md")
+
       # The reports explain a validation failure, so upload them whatever happened.
       - name: Upload validation reports
         if: always()
@@ -265,3 +276,83 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  # --- 4. Alert ---------------------------------------------------------------------
+
+  # Opens an issue (label: pipeline-failure) when a run on main fails at the pipeline or
+  # deploy stage, or a scheduled run fails at any stage, so a broken refresh is noticed:
+  # most often NHS England changing the workbook layout, a hard validation failure, or a
+  # workbook that can't be found. While that issue is open, later failures add a comment
+  # rather than a new issue. A run that deploys closes it. Failed checks on a push are left
+  # to the person who pushed, who sees them on the commit.
+  alert:
+    needs: [r-cmd-check, dashboard-test, pipeline, deploy]
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+      # failure.md, from the pipeline job, if it got that far.
+      - name: Download the validation reports
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: validation-reports
+          path: reports
+
+      - name: Open, update or close the alert issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CHECK: ${{ needs.r-cmd-check.result }}
+          DASHBOARD: ${{ needs.dashboard-test.result }}
+          PIPELINE: ${{ needs.pipeline.result }}
+          DEPLOY: ${{ needs.deploy.result }}
+          ANY_FAILED: ${{ contains(needs.*.result, 'failure') }}
+        run: |
+          label=pipeline-failure
+          open=$(gh issue list --label "$label" --state open --json number --jq '.[0].number // empty')
+
+          failed=false
+          if [ "$PIPELINE" = failure ] || [ "$DEPLOY" = failure ]; then failed=true; fi
+          if [ "$EVENT" = schedule ] && [ "$ANY_FAILED" = true ]; then failed=true; fi
+
+          if [ "$failed" = true ]; then
+            {
+              echo "The [pipeline run]($RUN_URL) on \`main\` (triggered by \`$EVENT\`) failed."
+              echo
+              echo "| Stage | Result |"
+              echo "| --- | --- |"
+              echo "| R CMD check | $CHECK |"
+              echo "| Dashboard CI | $DASHBOARD |"
+              echo "| Pipeline | $PIPELINE |"
+              echo "| Deploy | $DEPLOY |"
+              echo
+              if [ -s reports/failure.md ]; then
+                cat reports/failure.md
+              else
+                echo "There is no summary of the failure; see the run's log."
+              fi
+              echo
+              echo "The site still shows the last deployment that passed every check."
+              echo "This issue closes itself when a later run deploys."
+            } > body.md
+            if [ -n "$open" ]; then
+              gh issue comment "$open" --body-file body.md
+              echo "Commented on issue #$open."
+            else
+              gh label create "$label" --color B60205 \
+                --description "Opened automatically when the data pipeline fails" 2>/dev/null || true
+              gh issue create --title "Data pipeline run failed" --label "$label" --body-file body.md
+            fi
+          elif [ "$PIPELINE" = success ] && [ "$DEPLOY" = success ] && [ -n "$open" ]; then
+            gh issue close "$open" --comment "Fixed: [this run]($RUN_URL) passed and deployed."
+            echo "Closed issue #$open."
+          else
+            echo "Nothing to report."
+          fi

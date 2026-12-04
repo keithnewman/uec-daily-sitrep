@@ -40,7 +40,7 @@ NHS England website ──► GitHub Actions (weekly, during winter)
                       deployed to GitHub Pages with the Parquet files
 ```
 
-The dashboard has views for beds, illness, A&E, and NHS regions and trusts, and compares winter seasons. In the spirit of meeting the requirements that a public body like NHS England has to meet, it is being built to meet [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA where possible, although this won't be formally audited.
+The dashboard has views for beds, illness, A&E, and NHS regions and trusts, and compares winter seasons. Its Data page lists every Parquet file it uses, with a data dictionary describing each column, so the data can be downloaded and reused. In the spirit of meeting the requirements that a public body like NHS England has to meet, it is being built to meet [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA where possible, although this won't be formally audited.
 
 ## Installation
 
@@ -100,6 +100,10 @@ Past seasons whose data can no longer change (three weeks after the end of their
 3. The season's page. NHS England's site answers requests for its pages from GitHub Actions with a bot-protection challenge, so this step only works from other machines.
 
 If none of them finds the workbook, the pipeline fails with a message saying what each step found, and nothing is deployed. The exception is the current season before its first workbook is published, which is skipped with a warning.
+
+### When a run fails
+
+A failed run leaves the last good deployment in place. When a run on `main` fails at the pipeline or deploy stage, or a scheduled run fails at any stage, the workflow opens a GitHub issue labelled `pipeline-failure`. It says which stage failed and what that most likely means, for example that NHS England has changed the workbook layout, with the error messages (from `pipeline_failure_report()`). Later failures add a comment to the open issue, and the next run that deploys closes it. The `validation-reports` artifact of each run has the full validation reports.
 
 Keep `workbook_urls.csv` up to date by adding a row (`season`, `year_end`, `url`, `checked`) for each season once it has finished. Leave the current season out, so that each week's new workbook is found; add a row for it only to pin it to a particular file. Reinstall the package after editing the file.
 
@@ -167,7 +171,9 @@ Other useful commands:
 |---|---|
 | `npm run gen:types` | Regenerate `src/data/schema.gen.ts` from `inst/extdata/*.csv` |
 | `npm run typecheck` | Run `tsc` without emitting files |
+| `npm run lint` | Run ESLint, with the TypeScript, React Hooks and jsx-a11y (accessibility) rules |
 | `npm test` | Run vitest: unit tests, component tests such as the area picker's keyboard and focus behaviour, and app and axe-core accessibility tests |
+| `npm run test:e2e` | Build the site with the synthetic test data and check every view in Chromium with Playwright: axe-core in both themes (including colour contrast) and reflow at 320 px. Run `npx playwright install chromium` once first |
 | `npm run fixture` | Regenerate the synthetic test data in `test-fixtures/gold/` (needs R). Do this, after `npm run gen:types`, when the data dictionary CSVs change |
 
 To run a single test file, or re-run on every save while you work:
@@ -177,7 +183,7 @@ npx vitest run src/components/AreaPicker.test.tsx   # one file
 npx vitest                                          # watch mode
 ```
 
-GitHub Actions runs the type check and these tests on every push or pull request that touches the dashboard code (`.github/workflows/dashboard-test.yaml`, called by `pipeline.yaml` on `main`).
+GitHub Actions runs the type check, lint, these tests and the browser checks on every push or pull request that touches the dashboard code (`.github/workflows/dashboard-test.yaml`, called by `pipeline.yaml` on `main`). Any accessibility violation axe-core finds fails the run.
 
 The tests run in jsdom, which has no layout. The app and axe-core tests run on the synthetic data in `test-fixtures/gold/`. Some are repeated on the real files, and skip when `pipeline-data/gold/` is empty. The area picker tests guard the causes of three browser bugs: a React dev-mode crash that froze the input, the list closing when the page scrolled on focus, and the arrow keys not scrolling the list. They can't prove the list scrolls in a real browser, so after changing `AreaPicker.tsx`, `src/dev-fixes.ts` or the `.combo-*` CSS, try the picker by hand with `npm run dev`. Tab into it on a short window, then press the down arrow past the end of the visible list.
 

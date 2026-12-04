@@ -7,6 +7,7 @@ import { useUrlState, type View } from "./state/url";
 import { dMed } from "./lib/format";
 import { Ae } from "./views/Ae";
 import { Beds } from "./views/Beds";
+import { Dictionary } from "./views/Dictionary";
 import { Illness } from "./views/Illness";
 import { Overview } from "./views/Overview";
 import { Regions } from "./views/Regions";
@@ -113,6 +114,8 @@ export function App() {
     );
   } else if (!manifest.data || !trusts.data) {
     body = <p aria-busy="true">Loading…</p>;
+  } else if (state.view === "dictionary") {
+    body = <Dictionary manifest={manifest.data} />;
   } else if (state.view === "about") {
     body = <About manifest={manifest.data} issues={issues.error ? null : (issues.data ?? null)} />;
   } else {

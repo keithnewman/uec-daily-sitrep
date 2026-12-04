@@ -55,7 +55,8 @@ trust_metrics <- function(t, s, d) {
     ga_total_beds_void = 5 + d %% 3,
     # RH5's core and escalation beds fall 5 short of its open beds in 2025-26, as many
     # trusts' do in the real data ("other / unexplained" on the Beds view).
-    ga_total_core_beds_open = t$open + 10 * s - 20 - d %% 4 - if (t$trust_code == "RH5" && s == 2) 5 else 0,
+    ga_total_core_beds_open =
+      t$open + 10 * s - 20 - d %% 4 - if (t$trust_code == "RH5" && s == 2) 5 else 0,
     ga_total_escalation_beds_open = 20 + d %% 4,
     # Paediatric: 100 open, 60 + d occupied, 1 void; adult is the rest of the total.
     ga_adult_beds_open = t$open + 10 * s - 100,

@@ -37,6 +37,9 @@ export function DataTable<R>({ caption, columns, rows, initialSort, onSort }: Da
       : rows;
 
   return (
+    // A scrolling box must be focusable so keyboard users can scroll it (axe:
+    // scrollable-region-focusable); the region role and label say what it holds.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     <div className="tablebox" tabIndex={0} role="region" aria-label={`${caption}, table`}>
       <table>
         <caption>{caption}</caption>

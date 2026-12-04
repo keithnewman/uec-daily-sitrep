@@ -5,6 +5,7 @@ import { REPO_URL, SOURCE_URL } from "../components/Shell";
 import { loadParquet, useAsync, type Manifest } from "../data/load";
 import { DEFINITIONS, MEASURES } from "../data/measures";
 import { parseDate } from "../data/places";
+import { viewHref } from "../state/url";
 import type { FootnotesRow, ValidationIssuesRow, ValidationRow } from "../data/schema.gen";
 import { dMed, nf } from "../lib/format";
 
@@ -191,7 +192,13 @@ export function About({ manifest, issues }: { manifest: Manifest; issues: Valida
           </p>
           <p>
             Some checks only warn, such as a trust reporting more occupied beds than open beds. The figures are left as
-            published, and a warning appears on any page that is showing one of them.
+            published, and a warning appears on any page that is showing one of them. Other warnings, such as a trust&apos;s
+            figure that jumps up or down for a single day while the days either side agree, are only listed in the
+            validation results below.
+          </p>
+          <p>
+            The files behind every page, and what each of their columns holds, are listed on the{" "}
+            <a href={viewHref("dictionary")}>Data files and dictionary</a> page.
           </p>
           <SectionHeading id="validation" />
           <Validation manifest={manifest} issues={issues} />
@@ -214,8 +221,9 @@ export function About({ manifest, issues }: { manifest: Manifest; issues: Valida
               are below 3:1 against the page. Every line is labelled with its area, and the figures are in the table.
             </li>
             <li>
-              Chart axis text and symbols were checked for contrast in Firefox only. Colour contrast in other browsers
-              should be the same, as the colours are set by the site, but this hasn&apos;t been tested.
+              Every change to the site is checked automatically with axe-core, including text contrast in Chromium, in
+              both themes. Chart lines and symbols, which axe can&apos;t measure, were checked by hand in Firefox only.
+              Their colours are set by the site, so other browsers should match, but this hasn&apos;t been tested.
             </li>
             <li>
               The site has been tested with the keyboard and with automated tools, but not yet with a screen reader

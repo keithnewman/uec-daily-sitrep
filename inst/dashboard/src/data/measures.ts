@@ -75,14 +75,14 @@ export const bedKey = (b: BedType, stat: BedStat): MeasureKey => (b === "ga" ? s
 /** Occupied as a share of open, and the counts behind it. */
 function occupancy(open: MetricName, occ: MetricName, unit: string): Pick<Measure, "get" | "detail"> {
   return {
-    get: (r) => (r[open] && r[occ] != null ? (r[occ] as number) / (r[open] as number) : null),
-    detail: (r) => (r[open] && r[occ] != null ? `${nf.format(r[occ] as number)} of ${nf.format(r[open] as number)} ${unit}` : null),
+    get: (r) => (r[open] && r[occ] != null ? r[occ] / r[open] : null),
+    detail: (r) => (r[open] && r[occ] != null ? `${nf.format(r[occ])} of ${nf.format(r[open])} ${unit}` : null),
   };
 }
 
 /** Open minus occupied; missing when either is. */
 const spare = (open: MetricName, occ: MetricName) => (r: DayRow) =>
-  r[open] != null && r[occ] != null ? (r[open] as number) - (r[occ] as number) : null;
+  r[open] != null && r[occ] != null ? r[open] - r[occ] : null;
 
 /** Occupancy, occupied, open, void and spare measures for the bed types other than all G&A. */
 function bedTypeMeasures(b: BedTypeInfo): Measure[] {

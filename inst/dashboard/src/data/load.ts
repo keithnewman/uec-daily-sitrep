@@ -71,17 +71,18 @@ export interface AsyncState<T> {
  * component re-renders when it arrives) and starts the work in `useEffect`
  * (which runs after rendering, and again whenever `key` changes). The `live`
  * flag ignores a result that arrives after the inputs have changed again.
+ * The result remembers the key it was loaded for, so `loading` is worked out
+ * while rendering rather than set from the effect: a result for an older key
+ * means the new one is still loading, and its data is shown until then.
  */
 export function useAsync<T>(load: () => Promise<T>, key: string): AsyncState<T> {
-  const [state, setState] = useState<AsyncState<T>>({ loading: true });
+  const [state, setState] = useState<{ key: string; done: boolean; data?: T; error?: Error }>({ key, done: false });
   useEffect(() => {
     let live = true;
-    setState((s) => ({ data: s.data, loading: true }));
     load().then(
-      (data) => live && setState({ data, loading: false }),
+      (data) => live && setState({ key, done: true, data }),
       (error: unknown) =>
-        live &&
-        setState({ error: error instanceof Error ? error : new Error(String(error)), loading: false }),
+        live && setState({ key, done: true, error: error instanceof Error ? error : new Error(String(error)) }),
     );
     return () => {
       live = false;
@@ -89,5 +90,6 @@ export function useAsync<T>(load: () => Promise<T>, key: string): AsyncState<T> 
     // `load` is a new function on every render; `key` says when it really changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return state;
+  const current = state.key === key && state.done;
+  return { data: state.data, error: current ? state.error : undefined, loading: !current };
 }

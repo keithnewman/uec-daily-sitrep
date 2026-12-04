@@ -88,9 +88,36 @@ every merger successor is itself a known trust.
 metrics).
 \item The sum over trusts is within \code{tolerance} of the England "All Acute
 Trusts" aggregate, for each season, date and metric.
+\item One-day glitches: no trust reports 0 for one day between non-zero days,
+and no trust's figure jumps up or down for one day only (see below).
 }
 }
 }
+\section{One-day glitches}{
+
+These catch figures that are very likely typing or upload errors, such as a
+trust reporting 0 patients staying 7 days or more on one day, between 535
+and 504 on the days either side (R0D, 19 February 2022), or 0 open adult
+G&A beds between 995 and 994 (RYJ, 8 March 2022, which drops London's total
+by about 1,000 for the day). Each trust's figures for one metric in one
+season form a series; missing values are skipped. A figure fails when:
+\itemize{
+\item it differs from the figures reported just before and just after it, in
+the same direction, by more than 10 and by more than half of each;
+\item the median of the 3 figures reported on each side of it (at least 4 of
+them) is at least 20, so small, noisy counts are left alone;
+\item it differs from that median by more than 10, by more than half of it, and
+by more than 5 times the figures' median absolute deviation, so figures
+that really do swing from day to day, such as escalation beds or ward
+closures, are left alone.
+}
+
+A failure is reported as an isolated zero when the figure is 0, and as a
+one-day spike otherwise. Like every soft check, these flag figures but never
+change them. They appear only in the validation report and summary, not in
+\code{\link[=find_gold_issues]{find_gold_issues()}}, so the dashboard doesn't show a warning for them.
+}
+
 \examples{
 f <- system.file("extdata", "Web-File-Timeseries-UEC-Daily-SitRep.xlsx",
                  package = "uec.daily.sitrep")

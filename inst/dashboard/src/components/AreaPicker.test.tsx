@@ -22,7 +22,7 @@ afterEach(() => {
 
 const setup = (onChange = vi.fn()) => {
   render(<AreaPicker options={options} value="ENG" onChange={onChange} />);
-  return { input: screen.getByRole("combobox") as HTMLInputElement, onChange };
+  return { input: screen.getByRole<HTMLInputElement>("combobox"), onChange };
 };
 
 describe("AreaPicker", () => {

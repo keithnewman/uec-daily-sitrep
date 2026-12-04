@@ -333,6 +333,15 @@ html:has(.about-layout) { scroll-behavior: smooth; }
 .defs dt { font-weight: 700; }
 .defs dd { margin: 2px 0 0; }
 .defs .src, .footnotes .src { color: var(--text-2); font-size: 0.875rem; }
+/* Data files and dictionary: the column tables run their full length rather than scrolling. */
+.dict .tablebox { max-height: none; margin-block: 0.5rem 1rem; }
+/* Text, not figures: left-aligned, and descriptions wrap. Names and types stay on one line. */
+.dict th, .dict td { text-align: left; }
+.dict td:last-child { white-space: normal; min-width: 16rem; }
+.dict .files { padding-left: 1.25rem; }
+.dict .files a { overflow-wrap: anywhere; }
+.dict h3 code { font-size: 1em; }
+.tag { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 0.75rem; color: var(--text-2); vertical-align: 0.1em; }
 .footnotes { margin: 0.5rem 0; }
 .footnotes summary { min-height: 24px; cursor: pointer; }
 .footnotes ul { margin: 0.5rem 0; padding-left: 1.25rem; }
