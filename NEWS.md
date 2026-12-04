@@ -1,4 +1,4 @@
-# uec.daily.sitrep (development version)
+# uec.daily.sitrep 0.4.1
 
 * Each dashboard view now has its own path, with the other settings in the
   query string after it: `beds/?place=RH8&beds=cc` instead of
