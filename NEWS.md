@@ -5,6 +5,14 @@
   They say "The highest figure so far this season was …", or "That is the
   highest so far this season" when the latest figure is the highest. The
   Regions table's column is now "Highest so far" (#13).
+* Year-earlier figures and text in the dashboard always compare the same day
+  of the week, whatever the chart alignment setting, because daily figures
+  have a weekly pattern. The day used is the one nearest the same date a year
+  earlier (364 days back, so 1 or 2 days later in the calendar). This applies
+  to the chart summaries, the headline figures, the Regions table and the
+  same-week table. Chart summaries now open with the day of the week, for
+  example "On Sunday, 29 Nov 2026, …". The Overview's dates are labelled with
+  their ISO week (Monday to Sunday), for reference only (#12).
 
 # uec.daily.sitrep 0.5.0
 

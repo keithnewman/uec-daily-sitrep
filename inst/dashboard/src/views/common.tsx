@@ -158,7 +158,7 @@ export function chartKit(view: ViewProps, place: Place, r: PlaceSeasons) {
   const where = placeIn(place, trusts);
   const legend = <Legend current={r.current.season} previous={r.previousNames} visible={visiblePrevious} onToggle={onToggleSeason} />;
   const series = (k: MeasureKey) => buildSeries(r.current, r.shown, r.previousNames, MEASURE[k], state.align);
-  const summary = (k: MeasureKey) => summarise({ m: MEASURE[k], current: r.current, previous: r.lastYear, placeIn: where, byWeekday: state.align });
+  const summary = (k: MeasureKey) => summarise({ m: MEASURE[k], current: r.current, previous: r.lastYear, placeIn: where });
 
   const main = (k: MeasureKey, heading: string) => (
     <ChartBlock

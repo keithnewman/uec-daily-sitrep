@@ -38,12 +38,12 @@ describe("summarise()", () => {
       current: { season: "2025-26", rows: rows("2025-11-24", 10, 900) },
       previous: { season: "2024-25", rows: rows("2024-11-24", 12, 950) },
       placeIn: "in England",
-      byWeekday: false,
     });
-    expect(txt).toContain("On 3 Dec 2025, 90.9% of open general and acute beds were occupied in England");
+    expect(txt).toContain("On Wednesday, 3 Dec 2025, 90.9% of open general and acute beds were occupied in England");
     expect(txt).toContain("up 0.7 points on a week earlier");
     expect(txt).toContain("909 occupied beds out of 1,000 open");
-    expect(txt).toContain("On Tue 3 Dec 2024, the same date a year earlier, the figure was 95.9%.");
+    // Wed 3 Dec 2025 is compared with Wed 4 Dec 2024, not Tue 3 Dec.
+    expect(txt).toContain("A year earlier, on Wednesday, 4 Dec 2024 (the same day of the week), the figure was 96.0%.");
   });
 
   it("leaves out comparisons with no figure, as in a season's first week", () => {
@@ -51,7 +51,6 @@ describe("summarise()", () => {
       m: MEASURE.occupancy,
       current: { season: "2025-26", rows: rows("2025-11-24", 3, 900) },
       placeIn: "in England",
-      byWeekday: false,
     });
     expect(txt).not.toContain("week earlier");
     expect(txt).not.toContain("year earlier");
@@ -63,7 +62,6 @@ describe("summarise()", () => {
       m: MEASURE.occupancy,
       current: { season: "2025-26", rows: falling },
       placeIn: "in England",
-      byWeekday: false,
     });
     expect(txt).toContain("The highest figure so far this season was 95.0%, on 24 Nov 2025.");
     expect(txt).not.toContain("peak");
@@ -74,7 +72,6 @@ describe("summarise()", () => {
       m: MEASURE.occupancy,
       current: { season: "2025-26", rows: rows("2025-11-24", 5, 900) },
       placeIn: "in England",
-      byWeekday: false,
     });
     expect(txt).toMatch(/ That is the highest so far this season\.$/);
   });
@@ -84,7 +81,6 @@ describe("summarise()", () => {
       m: MEASURE.rsv,
       current: { season: "2025-26", rows: rows("2025-11-24", 3, 900) },
       placeIn: "at Trust X",
-      byWeekday: false,
     });
     expect(txt).toBe("No figures were reported for this measure at Trust X in 2025-26.");
   });

@@ -27,6 +27,12 @@ export function isoWeek(date: Date): { year: number; week: number } {
   return { year, week: Math.floor((thursday.getTime() - jan1) / (7 * 864e5)) + 1 };
 }
 
+/** "week 50", or "week 1 of 2026" when the ISO week belongs to another calendar year. */
+export function weekLabel(date: Date): string {
+  const { year, week } = isoWeek(date);
+  return year === date.getUTCFullYear() ? `week ${week}` : `week ${week} of ${year}`;
+}
+
 export function fmt(m: Measure, v: number | null | undefined): string {
   if (v == null) return "no data";
   return m.unit === "pct" ? `${(v * 100).toFixed(1)}%` : nf.format(Math.round(v));
