@@ -12,7 +12,7 @@ const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const PAGES: [string, string][] = [
   ["Overview, England", ""],
   ["Overview, a trust with every season", "?place=RH5&seasons=2025-26,2024-25,2023-24"],
-  ["Overview, a region by weekday", "?place=R%3ALondon&align=1"],
+  ["Overview, a region by date", "?place=R%3ALondon&align=0"],
   ["A&E", "ae/"],
   ["Beds", "beds/"],
   ["Beds, with a data-quality warning", "beds/?seasons=2025-26,2023-24"],

@@ -1,7 +1,7 @@
 // What the page shows lives in the URL, so any view can be bookmarked and
 // shared, and Back/Forward work. The view is the first part of the path and the
 // other settings are in the query string. Examples, below the site's base path:
-//   ?place=RH8&measure=flu&seasons=2025-26,2024-25&align=1   (the overview)
+//   ?place=RH8&measure=flu&seasons=2025-26,2024-25&align=0   (the overview, seasons lined up by date)
 //   beds/?place=RH8&beds=cc
 // Links from before views had paths (`?view=beds&...`) still work.
 // Some parameters belong to one view: `beds` (Beds), and `compare`, `areas`,
@@ -19,7 +19,7 @@ export interface UrlState {
   measure: MeasureKey;
   /** Seasons shown, from the URL; null means the default (current and previous). */
   seasons: string[] | null;
-  /** Line previous seasons up by day of the week instead of by date. */
+  /** Line previous seasons up by day of the week (the default) instead of by date: `align=0` turns it off. */
   align: boolean;
   /** The Beds view's bed type. */
   beds: BedType;
@@ -64,7 +64,7 @@ export function readUrl(url: string | Pick<Location, "pathname" | "search"> = wi
     place: q.get("place") || ENGLAND,
     measure: isOverviewMeasure(measure) ? measure : "occupancy",
     seasons: list(q.get("seasons")),
-    align: q.get("align") === "1",
+    align: q.get("align") !== "0",
     beds: isBedType(beds) ? beds : "ga",
     compare: q.get("compare")?.startsWith("R:") ? (q.get("compare") as string) : "regions",
     areas: q.get("areas") == null ? null : (list(q.get("areas")) ?? []),
@@ -82,7 +82,7 @@ export function toHref(s: UrlState): string {
   if (s.place !== ENGLAND) q.set("place", s.place);
   if (s.measure !== "occupancy") q.set("measure", s.measure);
   if (s.seasons) q.set("seasons", s.seasons.join(","));
-  if (s.align) q.set("align", "1");
+  if (!s.align) q.set("align", "0");
   if (s.beds !== "ga") q.set("beds", s.beds);
   if (s.compare !== "regions") q.set("compare", s.compare);
   if (s.areas) q.set("areas", s.areas.join(","));

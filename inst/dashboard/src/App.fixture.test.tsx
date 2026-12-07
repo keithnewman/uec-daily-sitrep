@@ -95,17 +95,21 @@ describe("the England overview", () => {
 });
 
 describe("settings", () => {
-  it("lines previous seasons up by day of the week", async () => {
+  it("lines previous seasons up by day of the week by default, and by date when switched off", async () => {
     const { container } = await ready();
     const yearHint = "A year earlier: Sun 15 Dec 2024 (week 50, the same day of the week).";
     expect(container.querySelector(".figures-hint")?.textContent).toContain(yearHint);
+    expect(container.textContent).toContain("Previous seasons are lined up by day of the week");
+    expect(window.location.search).toBe("");
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Line up previous seasons by day of the week" }));
-    await waitFor(() => expect(window.location.search).toContain("align=1"));
+    const box = screen.getByRole("checkbox", { name: "Line up previous seasons by day of the week" });
+    expect((box as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(box);
+    await waitFor(() => expect(window.location.search).toContain("align=0"));
     // Year-earlier figures always use the same day of the week; only the charts change.
     expect(container.querySelector(".figures-hint")?.textContent).toContain(yearHint);
-    expect(container.textContent).toContain("Previous seasons are lined up by day of the week");
-    await waitFor(() => expect(liveText()).toBe("Previous seasons lined up by day of the week."));
+    expect(container.textContent).not.toContain("Previous seasons are lined up by day of the week");
+    await waitFor(() => expect(liveText()).toBe("Previous seasons lined up by date."));
   });
 
   it("part-ticks 'Show all previous seasons' when only some are shown, and shows all", async () => {
@@ -154,7 +158,8 @@ describe("areas", () => {
   });
 
   it("shows a missing day in a trust's table as a gap, not a zero", async () => {
-    await ready("?place=RAL");
+    // Seasons lined up by date, so the table has one row per day and month.
+    await ready("?place=RAL&align=0");
     const main = screen.getAllByRole("button", { name: "Show as table" })[0] as HTMLElement;
     fireEvent.click(main);
     const table = screen.getByRole("table", { name: /^G&A bed occupancy, Royal Free/ });
@@ -315,7 +320,8 @@ describe("the Beds view", () => {
   });
 
   it("names every line in the open and occupied table", async () => {
-    const { container } = renderApp("beds/");
+    // Seasons lined up by date, so the first column is the day and month.
+    const { container } = renderApp("beds/?align=0");
     await waitFor(() => expect(container.querySelectorAll(".sm")).toHaveLength(4), T);
     const block = screen.getByRole("heading", { level: 3, name: /^Beds open and occupied/ }).closest("section") as HTMLElement;
     fireEvent.click(within(block).getByRole("button", { name: "Show as table" }));
@@ -556,7 +562,7 @@ describe("the same week in each season", () => {
       .slice(1)
       .map((r) => [r.querySelector("th")?.textContent, ...[...r.querySelectorAll("td")].slice(0, 3).map((td) => td.textContent)]);
 
-  it.each(["", "&align=1"])("includes any other season shown, on the same days of the week (%s)", async (align) => {
+  it.each(["", "&align=0"])("includes any other season shown, on the same days of the week (%s)", async (align) => {
     const { container } = await ready(`?seasons=2025-26,2024-25,2023-24${align}`);
     // Whatever the charts' alignment, Sunday 14 Dec 2025 is compared with the
     // Sunday nearest the same date: 15 Dec 2024 (days 14 to 20) and 17 Dec 2023
