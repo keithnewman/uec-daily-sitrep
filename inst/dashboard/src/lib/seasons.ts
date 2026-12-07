@@ -22,6 +22,24 @@ export function fromFrame(x: Date, k: number, byWeekday: boolean): Date {
   return new Date(Date.UTC(x.getUTCFullYear() - k, x.getUTCMonth(), x.getUTCDate()));
 }
 
+/**
+ * The day to compare with `k` seasons earlier, for year-earlier figures and
+ * text: the same day of the week, nearest to the same calendar date `k` years
+ * back (29 February goes to 28 February). Daily figures have a weekly pattern,
+ * so a Tuesday is compared with a Tuesday. One year back this is always 364
+ * days, 1 or 2 days later in the calendar; unlike fromFrame(), which charts
+ * use, it stays within 3 days of the calendar date however far back it goes.
+ */
+export function sameWeekdayYearsEarlier(date: Date, k = 1): Date {
+  const y = date.getUTCFullYear() - k, mo = date.getUTCMonth();
+  const leap = (yr: number) => (yr % 4 === 0 && yr % 100 !== 0) || yr % 400 === 0;
+  const day = mo === 1 && date.getUTCDate() === 29 && !leap(y) ? 28 : date.getUTCDate();
+  const target = new Date(Date.UTC(y, mo, day));
+  // Days from the target's weekday to the wanted one, as -3 to +3.
+  const shift = ((((date.getUTCDay() - target.getUTCDay()) % 7) + 10) % 7) - 3;
+  return new Date(target.getTime() + shift * DAY);
+}
+
 export interface Point {
   /** Position on the chart, in the current season's frame. */
   x: Date;
