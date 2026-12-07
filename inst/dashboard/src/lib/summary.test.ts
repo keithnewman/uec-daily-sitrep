@@ -57,6 +57,28 @@ describe("summarise()", () => {
     expect(txt).not.toContain("year earlier");
   });
 
+  it("gives the highest figure so far this season, not a peak", () => {
+    const falling = rows("2025-11-24", 5, 900).map((r, i) => ({ ...r, ga_total_beds_occupied: 950 - i * 10 }));
+    const txt = summarise({
+      m: MEASURE.occupancy,
+      current: { season: "2025-26", rows: falling },
+      placeIn: "in England",
+      byWeekday: false,
+    });
+    expect(txt).toContain("The highest figure so far this season was 95.0%, on 24 Nov 2025.");
+    expect(txt).not.toContain("peak");
+  });
+
+  it("says when the latest figure is the highest so far", () => {
+    const txt = summarise({
+      m: MEASURE.occupancy,
+      current: { season: "2025-26", rows: rows("2025-11-24", 5, 900) },
+      placeIn: "in England",
+      byWeekday: false,
+    });
+    expect(txt).toMatch(/ That is the highest so far this season\.$/);
+  });
+
   it("says when a place reported nothing", () => {
     const txt = summarise({
       m: MEASURE.rsv,

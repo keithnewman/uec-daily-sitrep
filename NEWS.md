@@ -1,3 +1,11 @@
+# uec.daily.sitrep (development version)
+
+* Dashboard summaries no longer call the season's highest figure its peak,
+  which can only be judged once a season is over (some seasons have two).
+  They say "The highest figure so far this season was …", or "That is the
+  highest so far this season" when the latest figure is the highest. The
+  Regions table's column is now "Highest so far" (#13).
+
 # uec.daily.sitrep 0.5.0
 
 * New soft data-quality checks for one-day glitches: a trust's figure that

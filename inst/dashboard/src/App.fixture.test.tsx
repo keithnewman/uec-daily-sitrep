@@ -721,7 +721,7 @@ describe("edge cases", () => {
     const hint = container.querySelector(".figures-hint")?.textContent;
     expect(hint).not.toContain("A week earlier");
     expect(hint).not.toContain("A year earlier");
-    expect(container.querySelector(".summary")?.textContent).toContain("This season's peak was 90.2% on 24 Nov 2025.");
+    expect(container.querySelector(".summary")?.textContent).toContain("That is the highest so far this season.");
   });
 
   it("leaves out week-earlier changes in a season's first week, but keeps year-earlier ones", async () => {
