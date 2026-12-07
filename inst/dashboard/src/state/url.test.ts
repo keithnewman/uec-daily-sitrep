@@ -10,7 +10,7 @@ afterEach(() => {
 describe("URL state", () => {
   it("defaults to the England overview of occupancy", () => {
     expect(readUrl("")).toEqual({
-      view: "overview", place: "ENG", measure: "occupancy", seasons: null, align: false,
+      view: "overview", place: "ENG", measure: "occupancy", seasons: null, align: true,
       beds: "ga", compare: "regions", areas: null, scale: "shared", season: null,
     });
   });
@@ -22,9 +22,9 @@ describe("URL state", () => {
   });
 
   it("round-trips, leaving defaults out of the URL", () => {
-    const search = "?place=RH8&measure=flu&seasons=2025-26%2C2023-24&align=1";
+    const search = "?place=RH8&measure=flu&seasons=2025-26%2C2023-24&align=0";
     const s = readUrl(search);
-    expect(s).toMatchObject({ view: "overview", place: "RH8", measure: "flu", seasons: ["2025-26", "2023-24"], align: true });
+    expect(s).toMatchObject({ view: "overview", place: "RH8", measure: "flu", seasons: ["2025-26", "2023-24"], align: false });
     expect(toHref(s)).toBe(`/${search}`);
     expect(toHref(readUrl(""))).toBe("/");
   });
@@ -60,10 +60,13 @@ describe("URL state", () => {
     expect(readUrl("?season=last").season).toBeNull();
   });
 
-  it("drops empty seasons, and reads only align=1 as on", () => {
+  it("drops empty seasons, and reads only align=0 as off, so old align=1 links still work", () => {
     expect(readUrl("?seasons=2025-26,,2024-25,").seasons).toEqual(["2025-26", "2024-25"]);
     expect(readUrl("?seasons=").seasons).toBeNull();
-    expect(readUrl("?align=true").align).toBe(false);
+    expect(readUrl("?align=0").align).toBe(false);
+    expect(readUrl("?align=1").align).toBe(true);
+    expect(readUrl("?align=false").align).toBe(true);
+    expect(toHref(readUrl("?align=1"))).toBe("/");
   });
 });
 
@@ -100,10 +103,10 @@ describe("useUrlState()", () => {
     const { result } = renderHook(() => useUrlState());
     act(() => {
       result.current[1]({ measure: "flu" });
-      result.current[1]({ align: true });
+      result.current[1]({ align: false });
     });
-    expect(window.location.search).toBe("?measure=flu&align=1");
-    expect(result.current[0]).toMatchObject({ measure: "flu", align: true });
+    expect(window.location.search).toBe("?measure=flu&align=0");
+    expect(result.current[0]).toMatchObject({ measure: "flu", align: false });
   });
 
   it("follows Back and Forward", () => {
@@ -114,8 +117,8 @@ describe("useUrlState()", () => {
     });
     expect(result.current[0].view).toBe("beds");
     // A later update starts from the restored state, not the old one.
-    act(() => result.current[1]({ align: true }));
-    expect(window.location.pathname + window.location.search).toBe("/beds/?align=1");
+    act(() => result.current[1]({ align: false }));
+    expect(window.location.pathname + window.location.search).toBe("/beds/?align=0");
   });
 
   it("still updates when the page may not change its history", () => {

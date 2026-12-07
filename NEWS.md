@@ -17,6 +17,10 @@
   seasons", explaining why year-earlier comparisons use the same day of the
   week and what the ISO week numbers mean. The year-earlier notes on the
   Overview, the Regions table and the same-week table link to it.
+* Dashboard charts now line previous seasons up by day of the week by
+  default, so a Monday sits above a Monday. `align=0` in the address, or
+  unticking the setting, lines them up by calendar date; old links with
+  `align=1` still work (#12).
 
 # uec.daily.sitrep 0.5.0
 

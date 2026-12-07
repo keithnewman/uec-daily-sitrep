@@ -216,8 +216,9 @@ export function About({ manifest, issues }: { manifest: Manifest; issues: Valida
             week with another number. In the example above, 31 December 2026 is in week 53 and 1 January 2026 in week 1.
           </p>
           <p>
-            Charts can line previous seasons up by day of the week in the same way, so that a Monday sits above a Monday, or
-            by calendar date. Choose in Settings. Hover text and tables always give each point&apos;s real date.
+            Charts line previous seasons up by day of the week in the same way, so that a Monday sits above a Monday. You
+            can line them up by calendar date instead in Settings. Hover text and tables always give each point&apos;s real
+            date.
           </p>
           <SectionHeading id="validation" />
           <Validation manifest={manifest} issues={issues} />
