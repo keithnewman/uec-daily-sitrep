@@ -2,7 +2,7 @@
 // (written by test-fixtures/make-gold.R), so these run in CI. The figures follow
 // the formulas in make-gold.R. On the current season's last day, 14 Dec 2025:
 // England has 1,560 of 1,640 G&A beds occupied (RAL 880 of 920, RH5 680 of 720);
-// a week earlier 1,532; a year earlier (14 Dec 2024) 1,904 of 2,030.
+// a week earlier 1,532; a year earlier (Sun 15 Dec 2024, the same day of the week) 1,910 of 2,030.
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { THEME_KEY } from "./state/theme";
@@ -41,17 +41,17 @@ describe("the England overview", () => {
     expect(occ.querySelector(".big")?.textContent).toBe("95.1%");
     expect(occ.querySelector(".sub-v")?.textContent).toBe("1,560 of 1,640 beds");
     expect(occ.textContent).toContain("up 1.7 points on a week earlier");
-    expect(occ.textContent).toContain("up 1.3 points on a year earlier");
+    expect(occ.textContent).toContain("up 1.0 points on a year earlier");
     const flu = tile(container, 1);
     expect(flu.querySelector(".big")?.textContent).toBe("62");
     expect(flu.textContent).toContain("up 12 on a week earlier");
     expect(flu.textContent).toContain("down 16 on a year earlier");
     const hint = container.querySelector(".figures-hint")?.textContent;
-    expect(hint).toContain("Latest figures: Sun 14 Dec 2025.");
+    expect(hint).toContain("Latest figures: Sun 14 Dec 2025 (week 50).");
     expect(hint).toContain("A week earlier: Sun 7 Dec 2025.");
-    expect(hint).toContain("A year earlier: Sat 14 Dec 2024 (same date).");
+    expect(hint).toContain("A year earlier: Sun 15 Dec 2024 (week 50, the same day of the week).");
     expect(container.querySelector(".summary")?.textContent).toMatch(
-      /^On 14 Dec 2025, 95\.1% of open general and acute beds were occupied in England, up 1\.7 points on a week earlier\. That is 1,560 occupied beds out of 1,640 open\./,
+      /^On Sunday, 14 Dec 2025, 95\.1% of open general and acute beds were occupied in England, up 1\.7 points on a week earlier\. That is 1,560 occupied beds out of 1,640 open\./,
     );
     expect(await axeViolations(container)).toEqual([]);
   });
@@ -97,11 +97,13 @@ describe("the England overview", () => {
 describe("settings", () => {
   it("lines previous seasons up by day of the week", async () => {
     const { container } = await ready();
+    const yearHint = "A year earlier: Sun 15 Dec 2024 (week 50, the same day of the week).";
+    expect(container.querySelector(".figures-hint")?.textContent).toContain(yearHint);
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Line up previous seasons by day of the week" }));
     await waitFor(() => expect(window.location.search).toContain("align=1"));
-    // 364 days before Sun 14 Dec 2025 is Sun 15 Dec 2024.
-    expect(container.querySelector(".figures-hint")?.textContent).toContain("A year earlier: Sun 15 Dec 2024 (same day of the week).");
+    // Year-earlier figures always use the same day of the week; only the charts change.
+    expect(container.querySelector(".figures-hint")?.textContent).toContain(yearHint);
     expect(container.textContent).toContain("Previous seasons are lined up by day of the week");
     await waitFor(() => expect(liveText()).toBe("Previous seasons lined up by day of the week."));
   });
@@ -168,9 +170,9 @@ describe("areas", () => {
   it("shows a region as the sum of its trusts", async () => {
     const { container } = await ready("?place=R%3ALondon");
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("London overview");
-    // Only RAL in 2025-26; RAL and RAP a year earlier (1,236 of 1,320, 93.6%).
+    // Only RAL in 2025-26; RAL and RAP a year earlier (Sun 15 Dec 2024: 1,240 of 1,320, 93.9%).
     expect(tile(container, 0).querySelector(".big")?.textContent).toBe("95.7%");
-    expect(tile(container, 0).textContent).toContain("up 2.0 points on a year earlier");
+    expect(tile(container, 0).textContent).toContain("up 1.7 points on a year earlier");
   });
 
   it("offers only the current season's trusts, and picks one by typing", async () => {
@@ -332,7 +334,7 @@ describe("the Beds view", () => {
     await waitFor(() => expect(window.location.search).toContain("beds=cc"));
     await waitFor(() => expect(liveText()).toBe("Showing Adult critical care beds for England."));
     // 34 of 40 beds at each of two trusts on the last day.
-    expect(container.querySelector(".summary")?.textContent).toMatch(/^On 14 Dec 2025, 85\.0% of open adult critical care beds were occupied in England/);
+    expect(container.querySelector(".summary")?.textContent).toMatch(/^On Sunday, 14 Dec 2025, 85\.0% of open adult critical care beds were occupied in England/);
     // No void, core or escalation beds for critical care.
     expect(keyRows(container, 0)).toEqual(["Occupied 68 85.0%", "Spare 12 15.0%", "Open beds 80 100%"]);
     expect(container.querySelectorAll(".comp")).toHaveLength(1);
@@ -370,7 +372,7 @@ describe("the Illness view", () => {
       "Unoccupied paediatric beds closed: RSV",
     ]);
     const summaries = [...container.querySelectorAll(".sm-sum")].map((p) => p.textContent);
-    expect(summaries[0]).toContain("On 14 Dec 2025, 60 general and acute beds were occupied by laboratory-confirmed cases of influenza in England");
+    expect(summaries[0]).toContain("On Sunday, 14 Dec 2025, 60 general and acute beds were occupied by laboratory-confirmed cases of influenza in England");
     expect(summaries[1]).toContain("2 critical care beds were occupied");
     expect(await axeViolations(container)).toEqual([]);
   });
@@ -379,7 +381,7 @@ describe("the Illness view", () => {
     const { container } = renderApp("illness/");
     await screen.findByRole("heading", { level: 3, name: /^Beds occupied by COVID-19, England/ }, T);
     // 10 + d % 6 at each of RAL and RH5, on day 20.
-    expect(container.textContent).toContain("On 14 Dec 2025, 24 beds were occupied by patients with confirmed COVID-19 in England");
+    expect(container.textContent).toContain("On Sunday, 14 Dec 2025, 24 beds were occupied by patients with confirmed COVID-19 in England");
     expect(container.textContent).toContain("Published only since 2026-27, so earlier seasons have no line.");
   });
 });
@@ -393,7 +395,7 @@ describe("the Staff view", () => {
     await screen.findByRole("heading", { level: 3, name: /^Staff absent, England/ }, T);
     // 50 + 2d at each of RAL and RH5, on day 20.
     expect(container.textContent).toContain(
-      "On 14 Dec 2025, 180 staff were absent from work through sickness or self-isolation in England",
+      "On Sunday, 14 Dec 2025, 180 staff were absent from work through sickness or self-isolation in England",
     );
     expect(await axeViolations(container)).toEqual([]);
   });
@@ -401,7 +403,7 @@ describe("the Staff view", () => {
   it("shows a trust's staff absences from staff_daily", async () => {
     const { container } = renderApp("staff/?place=RH5");
     await screen.findByRole("heading", { level: 3, name: /^Staff absent, Somerset NHS Foundation Trust/ }, T);
-    expect(container.textContent).toContain("On 14 Dec 2025, 90 staff were absent");
+    expect(container.textContent).toContain("On Sunday, 14 Dec 2025, 90 staff were absent");
   });
 });
 
@@ -418,11 +420,11 @@ describe("the Regions and trusts view", () => {
     const { container } = await regions();
     expect(document.title).toBe("Regions and trusts - UEC Daily SitRep Explorer");
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Regions and trusts: regions of England");
-    // London (RAL) 880 of 920; South West (RH5) 680 of 720. A year earlier London
-    // also had RAP: 1,236 of 1,320.
+    // London (RAL) 880 of 920; South West (RH5) 680 of 720. A year earlier (Sun 15 Dec
+    // 2024) London also had RAP: 1,240 of 1,320; South West 670 of 710.
     expect(bodyRows(/latest figures for the regions/)).toEqual([
-      "London95.7%880 of 920 beds▲ up 1.5 points93.6%95.7%on 14 Dec 2025",
-      "South West94.4%680 of 720 beds▲ up 1.9 points94.1%94.4%on 14 Dec 2025",
+      "London95.7%880 of 920 beds▲ up 1.5 points93.9%95.7%on 14 Dec 2025",
+      "South West94.4%680 of 720 beds▲ up 1.9 points94.4%94.4%on 14 Dec 2025",
     ]);
     expect(container.textContent).toContain("On 14 Dec 2025, London had the highest figure, 95.7%, and South West the lowest, 94.4%.");
     expect([...container.querySelectorAll(".sm h4")].map((h) => h.textContent)).toEqual(["London", "South West"]);
@@ -541,7 +543,7 @@ describe("the same week in each season", () => {
     const rows = within(table).getAllByRole("row").slice(1).map((r) => r.querySelector("th")?.textContent);
     expect(rows).toEqual(["2025-26", "2024-25"]);
     expect(container.textContent).toContain(
-      "In the 7 days to 14 Dec 2025, general and acute bed occupancy in England averaged 94.3%, against 92.9% in the same week of 2024-25.",
+      "In the 7 days to 14 Dec 2025, general and acute bed occupancy in England averaged 94.3%, against 93.2% a year ago, in the 7 days to 15 Dec 2024.",
     );
   });
 
@@ -554,28 +556,18 @@ describe("the same week in each season", () => {
       .slice(1)
       .map((r) => [r.querySelector("th")?.textContent, ...[...r.querySelectorAll("td")].slice(0, 3).map((td) => td.textContent)]);
 
-  it("includes any other season shown, on the same dates", async () => {
-    await ready("?seasons=2025-26,2024-25,2023-24");
-    // 8 to 14 Dec: days 13 to 19 of 2024-25, and 11 to 17 of 2023-24.
-    expect(weeks()).toEqual([
-      ["2025-26", "8 Dec to 14 Dec 2025", "94.3%", "1,509"],
-      ["2024-25", "8 Dec to 14 Dec 2024", "92.9%", "2,030"],
-      ["2023-24", "8 Dec to 14 Dec 2023", "92.2%", "2,000"],
-    ]);
-    expect(screen.getByRole("table", { name: /\(same dates\)$/ })).toBeTruthy();
-  });
-
-  it("compares the same days of the week when seasons are aligned", async () => {
-    const { container } = await ready("?seasons=2025-26,2024-25,2023-24&align=1");
-    // Sunday 14 Dec 2025 lines up with Sunday 15 Dec 2024 (days 14 to 20) and
-    // Sunday 17 Dec 2023, 2024 being a leap year (days 14 to 20 again).
+  it.each(["", "&align=1"])("includes any other season shown, on the same days of the week (%s)", async (align) => {
+    const { container } = await ready(`?seasons=2025-26,2024-25,2023-24${align}`);
+    // Whatever the charts' alignment, Sunday 14 Dec 2025 is compared with the
+    // Sunday nearest the same date: 15 Dec 2024 (days 14 to 20) and 17 Dec 2023
+    // (days 14 to 20 again).
     expect(weeks()).toEqual([
       ["2025-26", "8 Dec to 14 Dec 2025", "94.3%", "1,509"],
       ["2024-25", "9 Dec to 15 Dec 2024", "93.2%", "2,030"],
       ["2023-24", "11 Dec to 17 Dec 2023", "93.1%", "2,000"],
     ]);
     expect(screen.getByRole("table", { name: /\(same days of the week\)$/ })).toBeTruthy();
-    expect(container.textContent).toContain("averaged 94.3%, against 93.2% in the same week of 2024-25.");
+    expect(container.textContent).toContain("averaged 94.3%, against 93.2% a year ago, in the 7 days to 15 Dec 2024.");
   });
 });
 
@@ -709,7 +701,7 @@ describe("data-quality warnings", () => {
 });
 
 describe("edge cases", () => {
-  it("renders a season with a single day of data, leaving out every comparison", async () => {
+  it("renders a season with a single day of data, leaving out week-earlier comparisons", async () => {
     stubGoldFetch(FIXTURE_GOLD, (m) => {
       const cur = m.seasons[m.seasons.length - 1]!;
       cur.period_end = cur.period_start;
@@ -717,10 +709,11 @@ describe("edge cases", () => {
     const { container } = await ready();
     // Day 0: RAL 840 of 920, RH5 640 of 720.
     expect(tile(container, 0).querySelector(".big")?.textContent).toBe("90.2%");
-    expect(container.querySelectorAll(".tile .delta")).toHaveLength(0);
+    expect(container.querySelectorAll(".tile .delta:not(.delta-year)")).toHaveLength(0);
     const hint = container.querySelector(".figures-hint")?.textContent;
     expect(hint).not.toContain("A week earlier");
-    expect(hint).not.toContain("A year earlier");
+    // Mon 24 Nov 2025 is compared with Mon 25 Nov 2024, last season's first day.
+    expect(hint).toContain("A year earlier: Mon 25 Nov 2024");
     expect(container.querySelector(".summary")?.textContent).toContain("That is the highest so far this season.");
   });
 
@@ -733,7 +726,7 @@ describe("edge cases", () => {
     expect(container.querySelectorAll(".tile .delta-year").length).toBeGreaterThan(0);
     const hint = container.querySelector(".figures-hint")?.textContent;
     expect(hint).not.toContain("A week earlier");
-    expect(hint).toContain("A year earlier: Wed 27 Nov 2024");
+    expect(hint).toContain("A year earlier: Thu 28 Nov 2024");
   });
 
   it("explains when the manifest can't be loaded", async () => {

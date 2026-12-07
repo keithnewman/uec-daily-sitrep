@@ -153,7 +153,7 @@ export function Beds(view: ViewProps) {
           heading={`${Unit} open and occupied, ${name}`}
           measure={MEASURE[openKey]}
           series={lines}
-          summary={summarise({ m: MEASURE[occupancy], current: cur, previous: result.lastYear, placeIn: placeIn(place, trusts), byWeekday: state.align })}
+          summary={summarise({ m: MEASURE[occupancy], current: cur, previous: result.lastYear, placeIn: placeIn(place, trusts) })}
           notes={[
             zero
               ? "The y axis starts at zero, so the gap between the lines is thin. The spare chart below shows it at a readable scale."

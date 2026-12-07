@@ -6,8 +6,8 @@ import { SAME_WEEK, SameWeek } from "../components/SameWeek";
 import { warningsFor } from "../data/issues";
 import { HEADLINE, MEASURE, OVERVIEW_MENU, SMALL_MULTIPLES, type MeasureKey } from "../data/measures";
 import { ENGLAND, isRegion, isTrust, placeIn, type DayRow } from "../data/places";
-import { dLong, dMed } from "../lib/format";
-import { buildSeries, fromFrame, valueOn } from "../lib/seasons";
+import { dLong, dMed, weekLabel } from "../lib/format";
+import { buildSeries, sameWeekdayYearsEarlier, valueOn } from "../lib/seasons";
 import { chartNotes, summarise } from "../lib/summary";
 import { FilterBar, Pending, fileStemOf, mergersInto, usePlace, usePlaceSeasons, type ViewProps } from "./common";
 
@@ -82,9 +82,9 @@ export function Overview(view: ViewProps) {
 
   const lastRow = cur.rows[cur.rows.length - 1] as DayRow;
   const weekDate = new Date(lastRow.date.getTime() - 7 * DAY);
-  const yearDate = fromFrame(lastRow.date, 1, state.align);
+  const yearDate = sameWeekdayYearsEarlier(lastRow.date);
   const weekDates = weekSeasons.flatMap((s) => {
-    const end = fromFrame(lastRow.date, current.year_end - s.yearEnd, state.align).getTime();
+    const end = sameWeekdayYearsEarlier(lastRow.date, current.year_end - s.yearEnd).getTime();
     return [0, 1, 2, 3, 4, 5, 6].map((i) => new Date(end - i * DAY));
   });
   const figures: HeadlineFigureProps[] = HEADLINE.map((k) => ({
@@ -122,7 +122,7 @@ export function Overview(view: ViewProps) {
         heading={title}
         measure={mm}
         series={buildSeries(cur, shownPrevious, prevNames, mm, state.align)}
-        summary={summarise({ m: mm, current: cur, previous: ly, placeIn: where, byWeekday: state.align })}
+        summary={summarise({ m: mm, current: cur, previous: ly, placeIn: where })}
         notes={small ? [] : chartNotes({ m: mm, currentRows: cur.rows, visibleSeasons, byWeekday: state.align, isTrust: isTrust(place), mergers })}
         byWeekday={state.align}
         fileStem={`${key}_${fileStemOf(place)}`}
@@ -148,14 +148,14 @@ export function Overview(view: ViewProps) {
           ))}
         </dl>
         <p className="hint figures-hint">
-          Latest figures: {dLong.format(lastRow.date)}.{" "}
+          Latest figures: {dLong.format(lastRow.date)} ({weekLabel(lastRow.date)}).{" "}
           {anyWeek && <>A week earlier: {dLong.format(weekDate)}. </>}
-          {anyYear && <>A year earlier: {dLong.format(yearDate)} ({state.align ? "same day of the week" : "same date"}). </>}
+          {anyYear && <>A year earlier: {dLong.format(yearDate)} ({weekLabel(yearDate)}, the same day of the week). </>}
           Arrows show direction only; they don't mean better or worse.
         </p>
       </section>
       {block(m.key, false, `${m.label}, ${name}`)}
-      <SameWeek seasons={weekSeasons} currentYearEnd={current.year_end} end={lastRow.date} byWeekday={state.align} placeIn={where} onSort={announce} />
+      <SameWeek seasons={weekSeasons} currentYearEnd={current.year_end} end={lastRow.date} placeIn={where} onSort={announce} />
       <section className="block" aria-labelledby="sm-h">
         <h3 id="sm-h">Other winter pressures, {name}</h3>
         <p className="summary">Each chart has its own scale. Compare shapes over the winter, not heights between charts.</p>

@@ -10,7 +10,7 @@ import { MEASURE, OVERVIEW_MENU, type MeasureKey } from "../data/measures";
 import { filesFor, isRegion, isTrust, placeIn, placeName, rowsFor, type DayRow, type Place } from "../data/places";
 import { areaSlots, MAX_LINES } from "../lib/areas";
 import { dMed, delta, fmt } from "../lib/format";
-import { buildSeries, fromFrame, latest, valueOn, type Series } from "../lib/seasons";
+import { buildSeries, latest, sameWeekdayYearsEarlier, valueOn, type Series } from "../lib/seasons";
 import { summarise } from "../lib/summary";
 import { loadParquet, useAsync } from "../data/load";
 import { Swatch } from "../components/LineChart";
@@ -30,7 +30,7 @@ interface AreaRow {
   high: { date: Date; v: number } | null;
 }
 
-function areaRow(id: Place, name: string, r: PlaceSeasons | undefined, key: MeasureKey, byWeekday: boolean): AreaRow {
+function areaRow(id: Place, name: string, r: PlaceSeasons | undefined, key: MeasureKey): AreaRow {
   const m = MEASURE[key];
   const last = r ? latest(r.current.rows, m) : null;
   if (!r || !last) return { id, name, last: null, weekChange: null, yearBefore: null, high: null };
@@ -45,7 +45,7 @@ function areaRow(id: Place, name: string, r: PlaceSeasons | undefined, key: Meas
     name,
     last,
     weekChange: before == null ? null : last.v - before,
-    yearBefore: r.lastYear ? valueOn(r.lastYear.rows, fromFrame(last.date, 1, byWeekday), m) : null,
+    yearBefore: r.lastYear ? valueOn(r.lastYear.rows, sameWeekdayYearsEarlier(last.date), m) : null,
     high,
   };
 }
@@ -152,7 +152,7 @@ export function Regions(view: ViewProps) {
   }
 
   const visibleSeasons = [current?.season ?? "", ...visiblePrevious];
-  const rows = pool.map((o) => areaRow(o.id, nameOf(o.id), result.get(o.id), m.key, state.align));
+  const rows = pool.map((o) => areaRow(o.id, nameOf(o.id), result.get(o.id), m.key));
   const lastDate = rows.reduce<Date | null>((d, r) => (r.last && (!d || r.last.date > d) ? r.last.date : d), null);
 
   // Every area's current season is in the table; the charted areas' visible seasons are in the charts.
@@ -315,7 +315,7 @@ export function Regions(view: ViewProps) {
           {compare === "regions"
             ? "Select a region to see its overview. Region figures add up the trusts that reported each day."
             : "Select a trust to see its overview."}{" "}
-          A year earlier is {state.align ? "the same day of the week" : "the same date"} last season.
+          A year earlier is the same day of the week last season, nearest the same date.
         </p>
       </section>
 
@@ -445,7 +445,7 @@ export function Regions(view: ViewProps) {
               series={series}
               summary={(() => {
                 const r = result.get(o.id);
-                return r ? summarise({ m, current: r.current, previous: r.lastYear, placeIn: placeIn(o.id, trusts), byWeekday: state.align }) : "";
+                return r ? summarise({ m, current: r.current, previous: r.lastYear, placeIn: placeIn(o.id, trusts) }) : "";
               })()}
               notes={mergersInto(o.id, trusts).map(
                 (g) => `${g.name} (${g.code}) merged into this trust on ${dMed.format(g.on)}; expect a step change at the merger.`,

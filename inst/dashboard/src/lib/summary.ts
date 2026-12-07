@@ -1,8 +1,8 @@
 // Text summaries and notes for charts, generated from the data.
 import { DERIVED_TOTAL_SEASONS, MEASURE, NEW_IN_2026_27, type Measure } from "../data/measures";
 import type { DayRow } from "../data/places";
-import { dLong, dMed, delta, fmt, nf } from "./format";
-import { fromFrame, latest, valueOn } from "./seasons";
+import { dDay, dMed, delta, fmt, nf } from "./format";
+import { latest, sameWeekdayYearsEarlier, valueOn } from "./seasons";
 
 const DAY = 864e5;
 
@@ -12,7 +12,6 @@ export interface SummaryInput {
   /** The previous season, for the year-earlier comparison (always loaded). */
   previous?: { season: string; rows: DayRow[] };
   placeIn: string;
-  byWeekday: boolean;
 }
 
 /**
@@ -20,21 +19,22 @@ export interface SummaryInput {
  * figure so far this season. It isn't called a peak: a peak can only be judged
  * once the season is over, and some seasons have two.
  */
-export function summarise({ m, current, previous, placeIn, byWeekday }: SummaryInput): string {
+export function summarise({ m, current, previous, placeIn }: SummaryInput): string {
   const last = latest(current.rows, m);
   if (!last) return `No figures were reported for this measure ${placeIn} in ${current.season}.`;
-  let txt = `On ${dMed.format(last.date)}, ${fmt(m, last.v)} ${m.noun} ${placeIn}`;
+  let txt = `On ${dDay.format(last.date)}, ${fmt(m, last.v)} ${m.noun} ${placeIn}`;
   const week = delta(m, last.v, valueOn(current.rows, new Date(last.date.getTime() - 7 * DAY), m));
   txt += week ? `, ${week.dir === "same" ? "unchanged from" : `${week.text} on`} a week earlier.` : ".";
   if (m.key === "occupancy" && last.row.ga_total_beds_occupied != null && last.row.ga_total_beds_open != null) {
     txt += ` That is ${nf.format(last.row.ga_total_beds_occupied)} occupied beds out of ${nf.format(last.row.ga_total_beds_open)} open.`;
   }
   if (previous) {
-    const d = fromFrame(last.date, 1, byWeekday);
+    // Always the same day of the week, whatever the charts' alignment: daily
+    // figures have a weekly pattern.
+    const d = sameWeekdayYearsEarlier(last.date);
     const v = valueOn(previous.rows, d, m);
     if (v != null) {
-      const how = byWeekday ? "the same day of the week a year earlier" : "the same date a year earlier";
-      txt += ` On ${dLong.format(d)}, ${how}, the figure was ${fmt(m, v)}.`;
+      txt += ` A year earlier, on ${dDay.format(d)} (the same day of the week), the figure was ${fmt(m, v)}.`;
     }
   }
   let high = last;

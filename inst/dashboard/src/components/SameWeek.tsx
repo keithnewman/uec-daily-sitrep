@@ -1,6 +1,6 @@
 import { MEASURE, type MeasureKey } from "../data/measures";
 import { dMed, dShort, fmt } from "../lib/format";
-import { fromFrame, weekMean, type SeasonRows } from "../lib/seasons";
+import { sameWeekdayYearsEarlier, weekMean, type SeasonRows } from "../lib/seasons";
 import { Abbr } from "./Abbr";
 import { DataTable, type Column } from "./DataTable";
 
@@ -20,7 +20,6 @@ interface SameWeekProps {
   currentYearEnd: number;
   /** The current season's latest day. */
   end: Date;
-  byWeekday: boolean;
   placeIn: string;
   onSort?: (message: string) => void;
 }
@@ -28,11 +27,13 @@ interface SameWeekProps {
 /**
  * The latest 7 days, and the same 7 days in previous seasons: the average a
  * day of the key measures, as a table with a sentence comparing occupancy.
+ * Previous seasons' weeks end on the same day of the week, nearest the same
+ * date, whatever the charts' alignment.
  */
-export function SameWeek({ seasons, currentYearEnd, end, byWeekday, placeIn, onSort }: SameWeekProps) {
+export function SameWeek({ seasons, currentYearEnd, end, placeIn, onSort }: SameWeekProps) {
   const rows: Row[] = seasons.map((s) => {
     const k = currentYearEnd - s.yearEnd;
-    const e = fromFrame(end, k, byWeekday);
+    const e = k === 0 ? end : sameWeekdayYearsEarlier(end, k);
     return { season: s.season, end: e, values: SAME_WEEK.map((key) => weekMean(s.rows, e, MEASURE[key].get)?.mean ?? null) };
   });
   const week = (e: Date) => `${dShort.format(new Date(e.getTime() - 6 * DAY))} to ${dMed.format(e)}`;
@@ -59,7 +60,7 @@ export function SameWeek({ seasons, currentYearEnd, end, byWeekday, placeIn, onS
         : `In the 7 days to ${dMed.format(now.end)}, general and acute bed occupancy ${placeIn} averaged ${fmt(MEASURE.occupancy, occ)}`;
     if (occ != null) {
       const then = before?.values[0];
-      summary += then != null && before ? `, against ${fmt(MEASURE.occupancy, then)} in the same week of ${before.season}.` : ".";
+      summary += then != null && before ? `, against ${fmt(MEASURE.occupancy, then)} a year ago, in the 7 days to ${dMed.format(before.end)}.` : ".";
     }
   }
 
@@ -70,7 +71,7 @@ export function SameWeek({ seasons, currentYearEnd, end, byWeekday, placeIn, onS
         <Abbr text={summary} />
       </p>
       <DataTable
-        caption={`Average a day: the latest 7 days and the same 7 days in previous seasons (${byWeekday ? "same days of the week" : "same dates"})`}
+        caption={`Average a day: the latest 7 days and the same 7 days in previous seasons (same days of the week)`}
         columns={columns}
         rows={rows}
         onSort={onSort}
