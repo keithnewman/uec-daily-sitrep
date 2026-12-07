@@ -1,4 +1,4 @@
-# uec.daily.sitrep (development version)
+# uec.daily.sitrep 0.5.1
 
 * Dashboard summaries no longer call the season's highest figure its peak,
   which can only be judged once a season is over (some seasons have two).
