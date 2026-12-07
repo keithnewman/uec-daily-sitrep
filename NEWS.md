@@ -13,6 +13,10 @@
   same-week table. Chart summaries now open with the day of the week, for
   example "On Sunday, 29 Nov 2026, …". The Overview's dates are labelled with
   their ISO week (Monday to Sunday), for reference only (#12).
+* The dashboard's About page has a new section, "Comparing with earlier
+  seasons", explaining why year-earlier comparisons use the same day of the
+  week and what the ISO week numbers mean. The year-earlier notes on the
+  Overview, the Regions table and the same-week table link to it.
 
 # uec.daily.sitrep 0.5.0
 

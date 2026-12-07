@@ -14,7 +14,7 @@ import { buildSeries, latest, sameWeekdayYearsEarlier, valueOn, type Series } fr
 import { summarise } from "../lib/summary";
 import { loadParquet, useAsync } from "../data/load";
 import { Swatch } from "../components/LineChart";
-import { toHref } from "../state/url";
+import { toHref, viewHref } from "../state/url";
 import { fileStemOf, mergersInto, Pending, useAreaSeasons, usePlace, type PlaceSeasons, type ViewProps } from "./common";
 
 const DAY = 864e5;
@@ -315,7 +315,8 @@ export function Regions(view: ViewProps) {
           {compare === "regions"
             ? "Select a region to see its overview. Region figures add up the trusts that reported each day."
             : "Select a trust to see its overview."}{" "}
-          A year earlier is the same day of the week last season, nearest the same date.
+          A year earlier is the same day of the week last season, nearest the same date (
+          <a href={`${viewHref("about")}#comparisons`}>how seasons are compared</a>).
         </p>
       </section>
 
