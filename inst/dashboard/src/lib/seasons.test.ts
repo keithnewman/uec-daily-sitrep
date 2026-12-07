@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MEASURE } from "../data/measures";
 import { parseDate, type DayRow } from "../data/places";
-import { buildSeries, fromFrame, latest, toFrame, weekMean } from "./seasons";
+import { buildSeries, fromFrame, latest, sameWeekdayYearsEarlier, toFrame, weekMean } from "./seasons";
 
 const d = parseDate;
 
@@ -62,5 +62,33 @@ describe("weekMean()", () => {
 
   it("is null when no day in the week has a figure", () => {
     expect(weekMean(rows, d("2025-12-31"), get)).toBeNull();
+  });
+});
+
+describe("sameWeekdayYearsEarlier()", () => {
+  const days = (a: Date, b: Date) => Math.round((a.getTime() - b.getTime()) / 864e5);
+
+  it("gives the same weekday nearest the same date a year earlier", () => {
+    expect(sameWeekdayYearsEarlier(d("2026-12-31"))).toEqual(d("2026-01-01")); // Thursdays
+    expect(sameWeekdayYearsEarlier(d("2025-12-03"))).toEqual(d("2024-12-04")); // Wednesdays
+  });
+
+  it("is 2 days later in the calendar across 29 February, and handles 29 February itself", () => {
+    expect(sameWeekdayYearsEarlier(d("2025-03-01"))).toEqual(d("2024-03-02"));
+    expect(sameWeekdayYearsEarlier(d("2024-02-29"))).toEqual(d("2023-03-02"));
+    expect(sameWeekdayYearsEarlier(d("2028-02-29"), 4)).toEqual(d("2024-02-27"));
+  });
+
+  it("keeps the weekday and stays within 3 days of the calendar date, however far back", () => {
+    for (let t = d("2026-11-23").getTime(); t < d("2027-05-01").getTime(); t += 864e5) {
+      const x = new Date(t);
+      for (const k of [1, 2, 3, 4, 5]) {
+        const e = sameWeekdayYearsEarlier(x, k);
+        expect(e.getUTCDay()).toBe(x.getUTCDay());
+        const calendar = new Date(Date.UTC(x.getUTCFullYear() - k, x.getUTCMonth(), x.getUTCDate()));
+        expect(Math.abs(days(e, calendar))).toBeLessThanOrEqual(3);
+      }
+      expect(days(x, sameWeekdayYearsEarlier(x))).toBe(364);
+    }
   });
 });

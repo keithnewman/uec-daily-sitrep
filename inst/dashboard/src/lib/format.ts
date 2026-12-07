@@ -8,6 +8,24 @@ const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", ...utc });
 /** "Tue 3 Dec 2024": built by hand, as some ICU versions add a comma after the weekday. */
 export const dLong = { format: (d: Date) => `${weekday.format(d)} ${dMed.format(d)}` };
 export const dShort = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", ...utc });
+const weekdayLong = new Intl.DateTimeFormat("en-GB", { weekday: "long", ...utc });
+/** "Sunday, 29 Nov 2026", built by hand like dLong. */
+export const dDay = { format: (d: Date) => `${weekdayLong.format(d)}, ${dMed.format(d)}` };
+
+/**
+ * The ISO 8601 week of a (UTC midnight) date: weeks run Monday to Sunday, and
+ * week 1 is the one with the year's first Thursday, as UKHSA reports use. A
+ * year has 52 or 53 weeks, and days around New Year can belong to the
+ * neighbouring year's weeks. For labels only: comparisons between seasons
+ * match the day of the week, not the week number.
+ */
+export function isoWeek(date: Date): { year: number; week: number } {
+  const day = (date.getUTCDay() + 6) % 7; // Monday 0 … Sunday 6
+  const thursday = new Date(date.getTime() + (3 - day) * 864e5);
+  const year = thursday.getUTCFullYear();
+  const jan1 = Date.UTC(year, 0, 1);
+  return { year, week: Math.floor((thursday.getTime() - jan1) / (7 * 864e5)) + 1 };
+}
 
 export function fmt(m: Measure, v: number | null | undefined): string {
   if (v == null) return "no data";

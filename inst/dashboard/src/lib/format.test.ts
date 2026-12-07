@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MEASURE } from "../data/measures";
-import { dLong, dMed, dShort, delta, fmt } from "./format";
+import { dDay, dLong, dMed, dShort, delta, fmt, isoWeek } from "./format";
+import { parseDate } from "../data/places";
 
 const pct = MEASURE.occupancy;
 const count = MEASURE.flu;
@@ -52,5 +53,21 @@ describe("date formats", () => {
     expect(dLong.format(d)).toBe("Tue 3 Dec 2024");
     expect(dMed.format(d)).toBe("3 Dec 2024");
     expect(dShort.format(d)).toBe("3 Dec");
+  });
+});
+
+describe("dates", () => {
+  it("writes the weekday in full", () => {
+    expect(dDay.format(parseDate("2026-11-29"))).toBe("Sunday, 29 Nov 2026");
+  });
+
+  it("gives ISO weeks, Monday to Sunday, as lubridate::isoweek() does", () => {
+    expect(isoWeek(parseDate("2026-12-31"))).toEqual({ year: 2026, week: 53 });
+    expect(isoWeek(parseDate("2027-01-03"))).toEqual({ year: 2026, week: 53 });
+    expect(isoWeek(parseDate("2027-01-04"))).toEqual({ year: 2027, week: 1 });
+    expect(isoWeek(parseDate("2026-01-01"))).toEqual({ year: 2026, week: 1 });
+    expect(isoWeek(parseDate("2025-12-29"))).toEqual({ year: 2026, week: 1 });
+    expect(isoWeek(parseDate("2025-11-24"))).toEqual({ year: 2025, week: 48 });
+    expect(isoWeek(parseDate("2025-11-30"))).toEqual({ year: 2025, week: 48 });
   });
 });
