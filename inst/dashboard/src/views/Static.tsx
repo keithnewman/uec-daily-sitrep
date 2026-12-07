@@ -93,6 +93,7 @@ const SECTIONS = {
   footnotes: "Footnotes",
   definitions: "Definitions",
   method: "How the figures are built",
+  comparisons: "Comparing with earlier seasons",
   validation: "Validation",
   accessibility: "Accessibility",
   acknowledgements: "Acknowledgements",
@@ -199,6 +200,24 @@ export function About({ manifest, issues }: { manifest: Manifest; issues: Valida
           <p>
             The files behind every page, and what each of their columns holds, are listed on the{" "}
             <a href={viewHref("dictionary")}>Data files and dictionary</a> page.
+          </p>
+          <SectionHeading id="comparisons" />
+          <p>
+            Daily figures have a weekly pattern: for example, fewer patients tend to be discharged at weekends. Comparing a
+            Sunday with a Saturday a year earlier would mix that pattern into the change. So every year-earlier figure and
+            sentence on this site uses the same day of the week, the one nearest the same date. That is 364 days earlier, so
+            1 or 2 days later in the calendar: Thursday 31 December 2026 is compared with Thursday 1 January 2026. Further
+            back, the day stays within 3 days of the same date.
+          </p>
+          <p>
+            The Overview also gives its dates&apos; ISO weeks. ISO weeks run Monday to Sunday, as in UKHSA&apos;s surveillance
+            reports, and week 1 is the week with the year&apos;s first Thursday. Week numbers are for reference only, and
+            aren&apos;t used to match days: some years have 53 weeks, so the same day of the week a year earlier can be in a
+            week with another number. In the example above, 31 December 2026 is in week 53 and 1 January 2026 in week 1.
+          </p>
+          <p>
+            Charts can line previous seasons up by day of the week in the same way, so that a Monday sits above a Monday, or
+            by calendar date. Choose in Settings. Hover text and tables always give each point&apos;s real date.
           </p>
           <SectionHeading id="validation" />
           <Validation manifest={manifest} issues={issues} />

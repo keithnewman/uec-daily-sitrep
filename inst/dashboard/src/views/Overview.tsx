@@ -9,6 +9,7 @@ import { ENGLAND, isRegion, isTrust, placeIn, type DayRow } from "../data/places
 import { dLong, dMed, weekLabel } from "../lib/format";
 import { buildSeries, sameWeekdayYearsEarlier, valueOn } from "../lib/seasons";
 import { chartNotes, summarise } from "../lib/summary";
+import { viewHref } from "../state/url";
 import { FilterBar, Pending, fileStemOf, mergersInto, usePlace, usePlaceSeasons, type ViewProps } from "./common";
 
 const DAY = 864e5;
@@ -151,7 +152,8 @@ export function Overview(view: ViewProps) {
           Latest figures: {dLong.format(lastRow.date)} ({weekLabel(lastRow.date)}).{" "}
           {anyWeek && <>A week earlier: {dLong.format(weekDate)}. </>}
           {anyYear && <>A year earlier: {dLong.format(yearDate)} ({weekLabel(yearDate)}, the same day of the week). </>}
-          Arrows show direction only; they don't mean better or worse.
+          Arrows show direction only; they don't mean better or worse.{" "}
+          <a href={`${viewHref("about")}#comparisons`}>How seasons are compared</a>.
         </p>
       </section>
       {block(m.key, false, `${m.label}, ${name}`)}

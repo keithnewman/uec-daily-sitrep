@@ -582,6 +582,17 @@ describe("the About view", () => {
     expect(links.map((a) => a.textContent)).toEqual(headings.map((h) => h.textContent));
   });
 
+  it("explains how seasons are compared, and the Overview links to it", async () => {
+    const { container } = await ready();
+    const link = within(container.querySelector(".figures-hint") as HTMLElement).getByRole("link", { name: "How seasons are compared" });
+    expect(link.getAttribute("href")).toBe("/about/#comparisons");
+    cleanup();
+    renderApp("about/");
+    const h = await screen.findByRole("heading", { level: 3, name: "Comparing with earlier seasons" }, T);
+    expect(h.id).toBe("comparisons");
+    expect(document.body.textContent).toContain("Thursday 31 December 2026 is compared with Thursday 1 January 2026");
+  });
+
   it("opens at the section a link names, without gliding to it", async () => {
     // jsdom has no layout, so no scrollIntoView: record which element it is called on.
     const scrolled: { id: string; options: unknown }[] = [];

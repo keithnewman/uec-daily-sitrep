@@ -1,6 +1,7 @@
 import { MEASURE, type MeasureKey } from "../data/measures";
 import { dMed, dShort, fmt } from "../lib/format";
 import { sameWeekdayYearsEarlier, weekMean, type SeasonRows } from "../lib/seasons";
+import { viewHref } from "../state/url";
 import { Abbr } from "./Abbr";
 import { DataTable, type Column } from "./DataTable";
 
@@ -77,7 +78,8 @@ export function SameWeek({ seasons, currentYearEnd, end, placeIn, onSort }: Same
         onSort={onSort}
       />
       <p className="note">
-        Averages leave out days with no figure. Last season is always included; switch others on in a chart legend.
+        Averages leave out days with no figure. Last season is always included; switch others on in a chart legend.{" "}
+        <a href={`${viewHref("about")}#comparisons`}>How seasons are compared</a>.
       </p>
     </section>
   );
