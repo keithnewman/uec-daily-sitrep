@@ -203,8 +203,8 @@ export function About({ manifest, issues }: { manifest: Manifest; issues: Valida
           </p>
           <SectionHeading id="comparisons" />
           <p>
-            Daily figures have a weekly pattern: for example, fewer patients tend to be discharged at weekends. Comparing a
-            Sunday with a Saturday a year earlier would mix that pattern into the change. So every year-earlier figure and
+            Most daily figures have a weekly pattern: for example, fewer beds tend to be occupied at weekends. Comparing a
+            Monday with a Sunday a year earlier would mix that pattern into the change. So every year-earlier figure and
             sentence on this site uses the same day of the week, the one nearest the same date. That is 364 days earlier, so
             1 or 2 days later in the calendar: Thursday 31 December 2026 is compared with Thursday 1 January 2026. Further
             back, the day stays within 3 days of the same date.
