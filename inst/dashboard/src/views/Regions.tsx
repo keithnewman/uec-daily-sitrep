@@ -26,18 +26,19 @@ interface AreaRow {
   /** Latest value minus the value a week before it. */
   weekChange: number | null;
   yearBefore: number | null;
-  peak: { date: Date; v: number } | null;
+  /** The highest figure so far this season. */
+  high: { date: Date; v: number } | null;
 }
 
 function areaRow(id: Place, name: string, r: PlaceSeasons | undefined, key: MeasureKey, byWeekday: boolean): AreaRow {
   const m = MEASURE[key];
   const last = r ? latest(r.current.rows, m) : null;
-  if (!r || !last) return { id, name, last: null, weekChange: null, yearBefore: null, peak: null };
+  if (!r || !last) return { id, name, last: null, weekChange: null, yearBefore: null, high: null };
   const before = valueOn(r.current.rows, new Date(last.date.getTime() - 7 * DAY), m);
-  let peak = { date: last.date, v: last.v };
+  let high = { date: last.date, v: last.v };
   for (const row of r.current.rows) {
     const v = m.get(row);
-    if (v != null && v > peak.v) peak = { date: row.date, v };
+    if (v != null && v > high.v) high = { date: row.date, v };
   }
   return {
     id,
@@ -45,7 +46,7 @@ function areaRow(id: Place, name: string, r: PlaceSeasons | undefined, key: Meas
     last,
     weekChange: before == null ? null : last.v - before,
     yearBefore: r.lastYear ? valueOn(r.lastYear.rows, fromFrame(last.date, 1, byWeekday), m) : null,
-    peak,
+    high,
   };
 }
 
@@ -227,17 +228,17 @@ export function Regions(view: ViewProps) {
       sortValue: (r) => r.yearBefore,
     },
     {
-      key: "peak", name: "season peak", label: "Season peak",
+      key: "high", name: "highest so far", label: "Highest so far",
       render: (r) =>
-        r.peak ? (
+        r.high ? (
           <>
-            {fmt(m, r.peak.v)}
-            <span className="sub">on {dMed.format(r.peak.date)}</span>
+            {fmt(m, r.high.v)}
+            <span className="sub">on {dMed.format(r.high.date)}</span>
           </>
         ) : (
           "–"
         ),
-      sortValue: (r) => r.peak?.v ?? null,
+      sortValue: (r) => r.high?.v ?? null,
     },
   ];
 

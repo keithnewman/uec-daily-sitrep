@@ -15,7 +15,11 @@ export interface SummaryInput {
   byWeekday: boolean;
 }
 
-/** One paragraph: latest value, week and year comparisons, and the season's peak. */
+/**
+ * One paragraph: latest value, week and year comparisons, and the highest
+ * figure so far this season. It isn't called a peak: a peak can only be judged
+ * once the season is over, and some seasons have two.
+ */
 export function summarise({ m, current, previous, placeIn, byWeekday }: SummaryInput): string {
   const last = latest(current.rows, m);
   if (!last) return `No figures were reported for this measure ${placeIn} in ${current.season}.`;
@@ -33,12 +37,15 @@ export function summarise({ m, current, previous, placeIn, byWeekday }: SummaryI
       txt += ` On ${dLong.format(d)}, ${how}, the figure was ${fmt(m, v)}.`;
     }
   }
-  let peak = last;
+  let high = last;
   for (const row of current.rows) {
     const v = m.get(row);
-    if (v != null && v > peak.v) peak = { date: row.date, v, row };
+    if (v != null && v > high.v) high = { date: row.date, v, row };
   }
-  txt += ` This season's peak was ${fmt(m, peak.v)} on ${dMed.format(peak.date)}.`;
+  txt +=
+    high === last
+      ? " That is the highest so far this season."
+      : ` The highest figure so far this season was ${fmt(m, high.v)}, on ${dMed.format(high.date)}.`;
   return txt;
 }
 
